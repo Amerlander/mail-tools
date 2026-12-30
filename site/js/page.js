@@ -137,10 +137,10 @@ function goStep(i) {
   i = clamp(i, 0, LAST + 1); step = Math.min(i, LAST); jump = i; jumpEnd = performance.now() + 1500
   scrollTo({ top: i > LAST ? paperTop : tops[i][0], behavior: still ? 'auto' : 'smooth' })
 }
-// The next step counts only once the film has nearly arrived; turning back is possible at any time, and the dots lead anywhere.
+// The next step counts only once the film has arrived; turning back is possible at any time, and the dots lead anywhere.
 function ask(by) {
   const way = still ? 0 : STEPS[step] - second, out = scrollY >= paperTop - 2
-  if (jump !== null || (!out && way * by > 1.1)) return
+  if (jump !== null || (!out && way * by > .25)) return
   goStep((out ? LAST + 1 : step) + by)
 }
 // A swipe is one step, however far or fast it is, on every phone the same: inside the film the page reads the finger itself
