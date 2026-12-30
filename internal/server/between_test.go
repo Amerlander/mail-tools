@@ -181,7 +181,7 @@ func TestBetweenInbox(t *testing.T) {
 	}
 }
 
-// „Alle paar Minuten nachsehen“ holds no connection, „Erst beim nächsten Lauf“ leaves the mail there, and a change counts at once.
+// „alle paar Minuten“ holds no connection, „gar nicht“ leaves the mail there, and a change counts at once.
 func TestBetweenSettings(t *testing.T) {
 	h, s, name := betweenServer(t, imaptest.Options{}, `{"intervalHours":24}`)
 	between(t, h, 50*time.Millisecond)

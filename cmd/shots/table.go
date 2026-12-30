@@ -127,7 +127,7 @@ func guidePictures(l lang.Language) []shot {
 			cut: cut{".er-kopf", "#er-aktion", 14, 20, 20}},
 		{file: "docs/guide/postfaecher.png", demo: "--methoden", alone: true, hash: "#postfaecher", window: guide, steps: []step{
 			see("#pf-liste", say("Alles abgeglichen: heute", "Everything matched: today")), see("#pf-liste", say("Zuletzt", "Last run")),
-			fill("#zp-abstand", "24"), see("#zp-stand", say("Nächster Lauf", "Next run")), see("#zp-neu", say("Verbindung", "connection")),
+			fill("#zp-abstand", "24"), see("#zp-stand", say("Nächster Lauf", "Next run")), see("#zp-neu", say("Gesichert", "backed up")),
 			hide("#zp-master")}, // only the demo has a master password
 			cut: cut{"#t-postfaecher", "#pf-liste", 14, 16, 14}},
 	}

@@ -1233,11 +1233,19 @@ button.ob-klapp[aria-expanded="true"]::before { transform: translateY(-2px) rota
 .programm .blatt > h4 { margin-bottom: 8px; }
 
 /* --- „Postfächer“ (postfaecher.js): one row for each mailbox, its method, how it stands and „⋯“, below that what needs the owner */
-.pf-takt { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 8px; font-size: var(--t-neben); }
+.pf-takte { display: grid; grid-template-columns: max-content max-content minmax(0, 1fr); gap: 8px 10px; margin-top: 8px; }
+.pf-takt { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: center; font-size: var(--t-neben); }
 .pf-takt label { font-size: inherit; }
 .seitenkopf[data-teil="automatik"] > div { flex: 1 1 26rem; min-width: 0; } /* the button stays beside it */
-.pf-notiz { margin-top: 6px; max-width: 75ch; font-size: var(--t-neben); }
+.pf-notiz { grid-column: 1 / -1; max-width: 75ch; font-size: var(--t-neben); }
 .pf-notiz p { margin: 0 0 4px; }
+@container seite (max-width: 900px) { /* no room beside it: what it does stands below */
+  .pf-takte { grid-template-columns: max-content minmax(0, 1fr); }
+  .pf-takt select { justify-self: start; }
+  .pf-takt .hinweis { grid-column: 1 / -1; }
+  .pf-takt { row-gap: 4px; }
+}
+@container seite (max-width: 480px) { .pf-takte { grid-template-columns: minmax(0, 1fr); } }
 .pf-zurueck { margin: 0 0 12px; }
 .pf-zurueck:not(:hover) { background: none; } /* it lies on the mist */
 .pf-hinweise > p { margin: 0 0 12px; max-width: 75ch; }

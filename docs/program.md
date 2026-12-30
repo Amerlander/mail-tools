@@ -524,8 +524,8 @@ Eine mit der frueheren Node-Fassung angelegte `vault.json` bleibt lesbar.
 
 ## Die Seite „Postfächer“
 
-One list of all mailboxes (`postfaecher.html`, `postfaecher.js`). **„Jetzt synchronisieren“** does in each what its method says (“Konten” above), and **„Von selbst“** beside it says how often that happens without anybody,
-„Neue Mails sortieren“ below it how soon mails are sorted that come in meanwhile (both under „Hintergrund, Tray-Symbol und Zeitplan“ below).
+One list of all mailboxes (`postfaecher.html`, `postfaecher.js`). **„Jetzt synchronisieren“** does in each what its method says (“Konten” above), and **„Automatisch synchronisieren“** beside it says how often that happens without anybody,
+„Dazwischen neue Mails sortieren“ below it how soon mails are sorted that come in meanwhile (both under „Hintergrund, Tray-Symbol und Zeitplan“ below).
 
 - **How a mailbox stands:** „Neues und Verschobenes: heute 9:00“ for the fast sync, „Alles abgeglichen: Sonntag“ for the full match, with „Backup sortieren“ only „Neue Mails: heute 9:00“, and in a third line what the last run did there. The same row says what is wrong with
   the way to put it right: the password is missing, the last run failed, a chosen folder is gone, a question of the full match is open. The server names the account at every such problem (`internal/server/uebersicht.go`), so overview, sidebar and page say the same.
@@ -666,7 +666,7 @@ Stern werden nie angefasst. Fehlende Zielordner legt das Verschieben selbst an.
   rules are then deleted, too, or sort into another folder, as the user chooses. The key never changes, and nothing changes on the mail server: a new folder is created there with
   the first mail, an old one keeps its mails. The folder „Als Spam markieren“ sorts into cannot be deleted.
 - **Rules for folders** (`internal/rules/place.go`, `internal/sorter/folderrules.go`): a rule applies in the default folder of an account, or in the folder it names („Gilt in“, `sources` in the file), and only there. So everything of one
-  customer can go into a folder where further rules sort it finer (a chain), and a mail dragged into a folder in the mail program goes on from there, at once or with the next run („Neue Mails sortieren“ below). For a folder a rule may take all mails.
+  customer can go into a folder where further rules sort it finer (a chain), and a mail dragged into a folder in the mail program goes on from there, at once or with the next run („Dazwischen neue Mails sortieren“ below). For a folder a rule may take all mails.
   - **A chain** is worked out before anything moves: the dry run shows the way („Posteingang → Kunde Muster → Rechnungen“), and the mail moves once, to where it ends up. No rule puts a mail back into a folder a rule took it out of, so nothing goes
     round in circles; if the owner drags it back, it counts as new. Folders sorted again follow the chains, too.
   - **Which mails:** those that come in after the rule was saved, however old they are. The dialog says how many lie there already and takes them along on request. For that the next UID of the folder is written down for each rule and account
@@ -943,13 +943,13 @@ Einstellungen › Taskleiste › Andere Symbole). Klick öffnet die Oberfläche;
 den Lauf ab), zeigt Zeitplan und letzten Lauf, schaltet „Mit Windows starten“ und „Zugang für Agenten“ und beendet Mail-Tools. Das Ergebnis eines Laufs aus dem Menü oder
 dem Zeitplan kommt als Windows-Benachrichtigung. Für die Meldung, dass ein Agent fragt, trägt sich Mail-Tools unter `HKCU\Software\Classes\AppUserModelId\MailTools` ein (Name und Bild), sonst zeigt Windows sie nicht. Läuft Mail-Tools für den Datenordner schon, öffnet ein zweiter Start nur dessen Oberfläche.
 
-- **„Von selbst“** under „Postfächer“: backing up and sorting by themselves, in each account what its method says, every hour to once a day. It counts from the last run (also one by hand); a run that was missed comes shortly after the next
+- **„Automatisch synchronisieren“** under „Postfächer“: backing up and sorting by themselves, in each account what its method says, every hour to once a day. It counts from the last run (also one by hand); a run that was missed comes shortly after the next
   start. Sorting takes the whole inbox, or the mails from the date set in the account; only a deletion period deletes on the server (“Backup”). Setting and last run: `schedule.json` in the data folder.
-- **„Neue Mails sortieren“** (`internal/server/between.go`, `internal/lookout`, `between` in `schedule.json`): where the schedule sorts a mailbox, mails that come in between two runs are sorted soon after, as long as Mail-Tools runs. It looks at the default
+- **„Dazwischen neue Mails sortieren“** (`internal/server/between.go`, `internal/lookout`, `between` in `schedule.json`): where the schedule sorts a mailbox, mails that come in between two runs are sorted soon after, as long as Mail-Tools runs. It looks at the default
   folder of each account and at the folders with rules of their own ("Rules for folders"), so a mail dragged into one of them in the mail program goes on from there without a click.
   - **„sofort“** (`now`, the default) keeps one connection per account open, on the default folder (IMAP IDLE). When a mail arrives there or leaves, all these folders are looked at, because it may have been dragged into one of them; what is dragged there
     from elsewhere is noticed within five minutes. Never more than this one connection: providers limit them, and the mail program needs some. If the server knows no IDLE or refuses a connection, Mail-Tools looks every five minutes instead, and the page says so.
-  - **„alle paar Minuten nachsehen“** (`minutes`) asks each folder every five minutes how far it has got (`STATUS` with `UIDNEXT`) and signs out again, **„stündlich nachsehen“** (`hourly`) does so every hour, **„erst beim nächsten Lauf“** (`never`) not at all.
+  - **„alle paar Minuten“** (`minutes`) asks each folder every five minutes how far it has got (`STATUS` with `UIDNEXT`) and signs out again, **„jede Stunde“** (`hourly`) does so every hour, **„gar nicht“** (`never`) not at all.
   - **Only what just came in moves**, not what lay there before. How far each folder has been looked through is in `state/sorter/between.json`, so what came in while Mail-Tools was closed is sorted once it runs again; without the file, looking begins anew from then on.
   - **It is a run like any other** for the log („between“ in `moves.jsonl`; in the list it is part of its day), undo and the backup, which follows. It backs nothing up, and it does not count as a run of the schedule. After undo the mails stay until the next whole run; so does a mail
     somebody moves back three times within an hour (another program with rules of its own, say).
@@ -1013,7 +1013,7 @@ dem Zeitplan kommt als Windows-Benachrichtigung. Für die Meldung, dass ein Agen
 Plan-Docs fuer groessere Vorhaben liegen in `docs/plan/`:
 
 - [`docs/plan/go-portierung-plan.md`](plan/go-portierung-plan.md): Mail-Tools nach Go portiert, eine Datei ohne Node.
-- [`docs/plan/hintergrund-plan.md`](plan/hintergrund-plan.md): im Hintergrund mit Windows starten, Tray-Symbol, Zeitplan (heute „Von selbst“ unter „Postfächer“).
+- [`docs/plan/hintergrund-plan.md`](plan/hintergrund-plan.md): im Hintergrund mit Windows starten, Tray-Symbol, Zeitplan (heute „Automatisch synchronisieren“ unter „Postfächer“).
 - [`docs/plan/overhaul-plan.md`](plan/overhaul-plan.md): overhaul in four areas (overview, sorting, archive, settings), own rules, restoring, second copy, PDF search;
   then a new look, a newsletters page, correcting wrongly sorted mails.
 - [`docs/plan/mcp-agents-plan.md`](plan/mcp-agents-plan.md): MCP server for AI agents (search, rules, sorting, drafts), with toolsets per agent and a passkey.

@@ -21,17 +21,20 @@ export const wasGeschieht = does => ({
 }[does] ?? 'Sichert neue Mails. Dein Postfach bleibt, wie es ist.')
 
 // How soon mails are sorted that come in between two runs (internal/server/between.go), there to choose only where the schedule sorts a mailbox
-const ZWISCHEN = {
-  now: 'Auch in Ordnern mit eigenen Regeln. Je Postfach bleibt dafür eine Verbindung offen.',
-  minutes: 'Auch in Ordnern mit eigenen Regeln. Es bleibt keine Verbindung offen.',
-  hourly: 'Auch in Ordnern mit eigenen Regeln. Es bleibt keine Verbindung offen.',
-  never: 'Bis dahin bleiben sie liegen, auch in Ordnern mit eigenen Regeln.',
-}
+const zwischen = between => between === 'never' ? 'Neue Mails bleiben bis zum nächsten Lauf liegen.'
+  : 'Nur was gerade ankommt. Gesichert wird es beim nächsten Lauf.'
+
+/** The same as wasGeschieht in a few words, beside how often it happens */
+const kurzGesagt = does => ({
+  'sort-server': 'Sichert neue Mails und sortiert den Posteingang.',
+  'sort-backup': 'Sichert neue Mails und sortiert sie im Backup.',
+  mixed: 'Sichert neue Mails und sortiert, wo du es eingestellt hast.',
+}[does] ?? 'Sichert neue Mails.')
 
 function zeigeZwischen(z) {
   $('#zp-neu').hidden = !z.sorts
   if (document.activeElement !== $('#zp-zwischen')) $('#zp-zwischen').value = z.between
-  $('#zp-zwischen-stand').textContent = ZWISCHEN[z.between] ?? ''
+  $('#zp-zwischen-stand').textContent = zwischen(z.between)
   const notizen = z.betweenNotes ?? []
   $('#zp-zwischen-notiz').hidden = !z.sorts || !notizen.length
   $('#zp-zwischen-notiz').replaceChildren(...notizen.map(n => el('p', {}, n)))
@@ -46,8 +49,8 @@ function zeigeZeitplan(z) {
   zeitplan = z
   const abstand = $('#zp-abstand')
   if (document.activeElement !== abstand) abstand.value = String(z.intervalHours ?? 0)
-  $('#zp-stand').textContent = !z.intervalHours ? 'Läuft nur, wenn du synchronisierst.'
-    : z.running ? 'Läuft gerade.' : z.nextRunAt && new Date(z.nextRunAt) > Date.now() ? `Nächster Lauf ${wann(z.nextRunAt)}.` : 'Nächster Lauf in Kürze.'
+  const naechster = z.running ? 'Läuft gerade.' : z.nextRunAt && new Date(z.nextRunAt) > Date.now() ? `Nächster Lauf ${wann(z.nextRunAt)}.` : 'Nächster Lauf in Kürze.'
+  $('#zp-stand').textContent = z.intervalHours ? `${kurzGesagt(z.does)} ${naechster}` : 'Läuft nur, wenn du synchronisierst.'
   zeigeZwischen(z)
   const l = z.lastRun
   $('#zp-letzter').hidden = !l?.problem // one that went well shows at every mailbox

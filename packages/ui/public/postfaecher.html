@@ -3,9 +3,9 @@
     <div>
       <h2 id="t-postfaecher">Postfächer</h2>
       <!-- zeitplan.js -->
-      <div data-sicht="liste">
+      <div class="pf-takte" data-sicht="liste">
         <div class="pf-takt">
-          <label for="zp-abstand">Von selbst</label>
+          <label for="zp-abstand">Automatisch synchronisieren</label>
           <select id="zp-abstand" aria-describedby="zp-stand">
             <option value="0">nie</option>
             <option value="1">jede Stunde</option>
@@ -20,12 +20,12 @@
           <span id="zp-stand" class="hinweis"></span>
         </div>
         <div class="pf-takt" id="zp-neu" hidden>
-          <label for="zp-zwischen">Neue Mails sortieren</label>
+          <label for="zp-zwischen">Dazwischen neue Mails sortieren</label>
           <select id="zp-zwischen" aria-describedby="zp-zwischen-stand">
             <option value="now">sofort</option>
-            <option value="minutes">alle paar Minuten nachsehen</option>
-            <option value="hourly">stündlich nachsehen</option>
-            <option value="never">erst beim nächsten Lauf</option>
+            <option value="minutes">alle paar Minuten</option>
+            <option value="hourly">jede Stunde</option>
+            <option value="never">gar nicht</option>
           </select>
           <span id="zp-zwischen-stand" class="hinweis"></span>
         </div>
