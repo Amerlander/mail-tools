@@ -20,7 +20,7 @@ import (
 )
 
 // What nobody reads in the interface: tools for the terminal and for building, tests, the stand-in of the demo
-var skip = regexp.MustCompile(`^(?:cmd/(?:build|demo|shots|rules|texts)|cmd/mail-tools/(?:check|sort|regeln|rules)\.go|internal/(?:backup/measure|rules/install)\.go|site|` +
+var skip = regexp.MustCompile(`^(?:cmd/(?:build|demo|release|rules|shots|texts)|cmd/mail-tools/(?:check|sort|regeln|rules)\.go|internal/(?:backup/measure|rules/install)\.go|site|` +
 	`internal/(?:lang|nodegold|mailparse|jsonx|filetext|assistant/standin|\w+/\w+test))(?:/|$)`)
 
 // Looks German: a letter only German has, or a word that is in most of its sentences
