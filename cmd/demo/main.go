@@ -357,7 +357,7 @@ func run(args []string) error {
 	dataDir := func() (home.DataDir, error) {
 		return home.ResolveDataDir(os.Getenv, h.Dir)
 	}
-	upkeep := backup.NewUpkeep(backup.UpkeepConfig{DataDir: dataDir, CopyFile: filepath.Join(h.Dir, "copy.json")})
+	upkeep := backup.NewUpkeep(backup.UpkeepConfig{DataDir: dataDir, Accounts: store.List, CopyFile: filepath.Join(h.Dir, "copy.json")})
 	suche := search.New(search.Options{DataDir: func() (string, error) {
 		d, err := dataDir()
 		return d.Path, err
@@ -451,6 +451,11 @@ func run(args []string) error {
 	}
 	if *backupSort {
 		if err := backupSortAfterwards(t); err != nil {
+			return err
+		}
+	}
+	if *altbestand {
+		if err := oldStockGone(t, p, token, filepath.Join(h.Dir, "MAIL")); err != nil {
 			return err
 		}
 	}

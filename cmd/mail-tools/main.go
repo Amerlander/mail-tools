@@ -194,7 +194,7 @@ func run(args []string) error {
 		return home.ResolveDataDir(os.Getenv, h.Dir)
 	}
 	store, v := accounts.Open(h.Dir), vault.Open(h.Dir)
-	upkeep := backup.NewUpkeep(backup.UpkeepConfig{DataDir: dataDir, CopyFile: filepath.Join(h.Dir, "copy.json")})
+	upkeep := backup.NewUpkeep(backup.UpkeepConfig{DataDir: dataDir, Accounts: store.List, CopyFile: filepath.Join(h.Dir, "copy.json")})
 	suche := search.New(search.Options{DataDir: func() (string, error) {
 		d, err := dataDir()
 		return d.Path, err

@@ -198,7 +198,7 @@ A click on the method opens the choice: three methods with one sentence each, an
 ## Effects on the rest
 
 - **[`archive-follows-plan.md`](archive-follows-plan.md):** “the backup always follows, without a setting” no longer holds with „Backup sortieren“, and “a mail that is
-  nowhere on the server stays where it is” becomes a setting. “Nothing is deleted in the backup” stays. The package that replaces something there says so in that plan.
+  nowhere on the server stays where it is” becomes a setting. “Nothing is deleted in the backup” stays (since 2026-12-30: nothing without an explicit confirmation). The package that replaces something there says so in that plan.
 - **Second copy:** new files that only grow go along like the logs. A mail that is only in the second copy keeps its folder there, also when it vanished from the server.
 - **Restoring:** „Wo fehlt etwas?“ cannot tell today which mails a deletion period took off the server. With the line per mail it can.
 - **Counting without sorting** („28 Mails könnten auf dem Server sortiert werden“) goes with the tick of step 2. A mailbox that only backs up is not measured by the

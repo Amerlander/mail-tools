@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"mail-tools/internal/accounts"
 	"mail-tools/internal/home"
 )
 
@@ -22,6 +23,7 @@ type upkeepEnv struct {
 	home, data, dir string        // dir: the second copy
 	root            string        // account folder „a“ in the backup
 	later           time.Duration // the clock is this much ahead
+	mailboxes       []accounts.Account
 }
 
 func newUpkeep(t *testing.T) *upkeepEnv {
@@ -41,6 +43,7 @@ func (e *upkeepEnv) fresh() {
 		e.Idle()
 	}
 	e.Upkeep = NewUpkeep(UpkeepConfig{DataDir: func() (home.DataDir, error) { return home.DataDir{Path: e.data}, nil },
+		Accounts: func() ([]accounts.Account, error) { return e.mailboxes, nil },
 		CopyFile: filepath.Join(e.home, "copy.json"), Now: func() time.Time { return time.Now().Add(e.later) }})
 }
 

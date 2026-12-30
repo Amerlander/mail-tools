@@ -13,7 +13,7 @@ import (
 	"mail-tools/internal/lang"
 )
 
-// Why is a mail no longer on the server? Two files in the backup folder say so, both only appended to.
+// Why is a mail no longer on the server, or in the backup? Three files in the backup folder say so, all only appended to.
 //
 // <account>_deleted.jsonl: mails that Mail-Tools deleted there. The line is on the drive before the deletion starts, so a crash between the two leaves
 // no mail that the full match (match.go) would take for one the owner deleted.
@@ -25,7 +25,12 @@ import (
 //	{"key": "…", "at": "…", "folder": "INBOX", "to": "Auf dem Server gelöscht"}  folder: in the backup until then; to: where it went, without it the mail stayed
 //	{"key": "…", "at": "…", "folder": "INBOX", "before": true}                   it was gone before the first full match, nobody knows since when
 //
-// Both take a line back with {"key": "…", "at": "…", "back": true} once the mail was seen on the server again: the server refused the deletion, somebody
+// <account>_expired.jsonl: mails that Mail-Tools deleted for good in the backup, because the owner confirmed it (expire.go). The line is on the drive before the
+// mail goes. The full match does not look for these, and a deletion that broke off knows by them where to go on.
+//
+//	{"key": "…", "at": "…", "folder": "INBOX", "path": "INBOX/2014-03-02_…"}  folder and path: in the backup
+//
+// All take a line back with {"key": "…", "at": "…", "back": true} once the mail was seen on the server again: the server refused the deletion, somebody
 // put the mail back, or it was restored. For a deletion that matters, or a later one by the owner would count as that of Mail-Tools.
 
 // DeletedFileFor: <dataDir>/<account>_deleted.jsonl
@@ -36,6 +41,11 @@ func DeletedFileFor(dataDir, name string) string {
 // VanishedFileFor: <dataDir>/<account>_vanished.jsonl
 func VanishedFileFor(dataDir, name string) string {
 	return filepath.Join(dataDir, name+"_vanished.jsonl")
+}
+
+// ExpiredFileFor: <dataDir>/<account>_expired.jsonl
+func ExpiredFileFor(dataDir, name string) string {
+	return filepath.Join(dataDir, name+"_expired.jsonl")
 }
 
 // VanishRule is the rule ID in sortlog and sortmap for a mail that was moved because it is nowhere on the server any more.
@@ -49,6 +59,7 @@ type goneLine struct {
 	At     string `json:"at"`
 	Folder string `json:"folder,omitempty"`
 	To     string `json:"to,omitempty"`
+	Path   string `json:"path,omitempty"`
 	Before bool   `json:"before,omitempty"`
 	Back   bool   `json:"back,omitempty"`
 }
@@ -121,7 +132,7 @@ func (l *look) returned() error {
 	if len(l.seen) == 0 {
 		return nil
 	}
-	for _, file := range []string{DeletedFileFor(l.dataDir, l.account), VanishedFileFor(l.dataDir, l.account)} {
+	for _, file := range []string{DeletedFileFor(l.dataDir, l.account), VanishedFileFor(l.dataDir, l.account), ExpiredFileFor(l.dataDir, l.account)} {
 		g, err := readGone(file)
 		if err != nil {
 			return err

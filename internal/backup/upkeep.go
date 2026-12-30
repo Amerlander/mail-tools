@@ -7,6 +7,7 @@ import (
 	"sync"
 	"time"
 
+	"mail-tools/internal/accounts"
 	"mail-tools/internal/home"
 )
 
@@ -42,11 +43,16 @@ type Upkeep struct {
 
 	reachMu sync.Mutex
 	reach   *reachTry
+
+	expiry  expiry // the period of the last place (expire.go)
+	deleted func() // OnDeleted
 }
 
-// UpkeepConfig: DataDir is the backup folder, CopyFile holds the settings and state of the second copy (copy.json).
+// UpkeepConfig: DataDir is the backup folder, CopyFile holds the settings and state of the second copy (copy.json). Accounts says whose mails may expire (nil:
+// nobody's).
 type UpkeepConfig struct {
 	DataDir  func() (home.DataDir, error)
+	Accounts func() ([]accounts.Account, error)
 	CopyFile string
 	Now      func() time.Time
 }
@@ -63,6 +69,9 @@ const (
 	stepBack   = "back" // and come back
 
 	stepCopyCheck = "copycheck"
+
+	stepExpired = "expired" // which mails are older than the period of the last place? (expire.go)
+	stepDelete  = "delete"  // those the owner confirmed go for good (expiredelete.go)
 )
 
 type upkeepRun struct {
@@ -210,9 +219,9 @@ func backupAccountNames(dataDir string) ([]string, error) {
 	return out, nil
 }
 
-// work: first record what is not recorded yet (the copy takes only files whose state is known), then the copy, then older
-// mails leave the backup folder if the owner wants that (cold.go), then the check, and last a portion of the check of the
-// copy, which takes longest. A check the owner asked for (force) comes first, one of the copy (copyForce) as soon as the copy is up to date.
+// work: what the owner confirmed to delete goes first (expiredelete.go). Then record what is not recorded yet (the copy takes only files whose state is known),
+// then the copy, then older mails leave the backup folder if the owner wants that (cold.go), then it looks what is too old for the last place (expire.go), then
+// the check, and last a portion of the check of the copy, which takes longest. A check the owner asked for (force) comes first, one of the copy (copyForce) as soon as the copy is up to date.
 func (u *Upkeep) work(ctx context.Context, force, copyForce bool) {
 	dd, err := u.c.DataDir()
 	if err != nil {
@@ -242,6 +251,7 @@ func (u *Upkeep) work(ctx context.Context, force, copyForce bool) {
 			return
 		}
 	}
+	u.deleteExpired(ctx, dd.Path)
 	for _, n := range names {
 		if never := readCheck(dd.Path, n).FinishedAt == ""; never {
 			u.checkAccount(ctx, dd.Path, n, stepRecord)
@@ -256,6 +266,7 @@ func (u *Upkeep) work(ctx context.Context, force, copyForce bool) {
 	}
 	u.copyAll(ctx, dd.Path, names, force)
 	u.place(ctx, dd.Path, names)
+	u.reckon(ctx, dd.Path, names)
 	u.checkCopies(ctx, dd.Path, names, true)
 	for _, n := range names {
 		if ctx.Err() == nil && readCheck(dd.Path, n).due(u.c.Now()) {
@@ -270,6 +281,7 @@ type UpkeepStatus struct {
 	Running *UpkeepProgress `json:"running"` // nil: nothing runs
 	Copy    CopyStatus      `json:"copy"`
 	Check   CheckStatus     `json:"check"`
+	Expiry  ExpiryStatus    `json:"expiry"`
 }
 
 func (u *Upkeep) Status() (*UpkeepStatus, error) {
@@ -293,6 +305,9 @@ func (u *Upkeep) Status() (*UpkeepStatus, error) {
 		return nil, err
 	}
 	st.Check = checkStatus(dd.Path, names)
+	if st.Expiry, err = u.Expiry(); err != nil {
+		return nil, err
+	}
 	st.Copy.Check = u.copyCheckStatus(dd.Path, names, u.copySettings(), st.Check.Findings)
 	if err := u.coldStatus(&st.Copy, dd.Path, names); err != nil {
 		return nil, err

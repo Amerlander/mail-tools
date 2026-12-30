@@ -48,7 +48,8 @@ Not part of this plan:
 - **The backup always follows,** without a tick and without a setting. The tick of „Sortieren › Probelauf“ went with W2.
 - **It follows the mail program too,** also into trash and spam.
 - **The mailbox decides on the folders** of every account that is sorted on the server; in one that is not, the rules may sort the whole backup, by hand (2026-12-29, see W5).
-- **No mail is ever deleted in the backup.**
+- **No mail is ever deleted in the backup without the owner's explicit confirmation.** Until 2026-12-30 it was “no mail is ever deleted in the backup”. Since then the owner may set a period for the last place, and what is
+  older and no longer on the server goes once the owner confirmed exactly that list ([`docs/backup.md`](../backup.md), “The period of the last place”). Following the server and the runs, which this plan is about, still deletes nothing.
 
 ### What “nothing is deleted” means
 

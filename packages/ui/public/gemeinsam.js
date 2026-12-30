@@ -201,13 +201,20 @@ export async function beschaeftigt(knopf, text, fn) {
   try { return await fn() } finally { knopf.textContent = alt; knopf.disabled = false }
 }
 
-// --- Bestaetigungsdialog (statt confirm()). art 'gefahr' (red) only for what cannot be undone.
-export function bestaetige({ titel, zeilen, ok, art = 'primaer' }) {
+// --- Bestaetigungsdialog (statt confirm()). art 'gefahr' (red) only for what cannot be undone. haken: what has to be ticked before ok works; nein: the other button
+export function bestaetige({ titel, zeilen, ok, art = 'primaer', haken = '', nein = 'Abbrechen' }) {
   const dlg = $('#bestaetigung')
   $('#dlg-titel').textContent = titel
   $('#dlg-text').replaceChildren(...zeilen.map(z => (z instanceof Node ? z : el('p', {}, z))))
+  $('#dlg-abbrechen').textContent = nein
   $('#dlg-ok').textContent = ok
   $('#dlg-ok').className = art
+  $('#dlg-ok').disabled = !!haken
+  if (haken) {
+    const feld = el('input', { type: 'checkbox', autocomplete: 'off' })
+    feld.addEventListener('change', () => { $('#dlg-ok').disabled = !feld.checked })
+    $('#dlg-text').append(el('label', { className: 'haken dlg-haken' }, feld, haken))
+  }
   dlg.returnValue = ''
   dlg.showModal()
   $('#dlg-abbrechen').focus()

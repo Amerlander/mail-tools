@@ -68,7 +68,7 @@ function zeigeKopie() {
   }
   $('#kp-stand').replaceChildren(...zeilen)
   $('#kp-frist').hidden = offen
-  zeigeFristen(c, neueFrist)
+  zeigeFristen(c, st.expiry, neueFrist)
   zeigeAbstand(c, st.running?.step === 'copycheck')
   $('#kp-form').hidden = !offen
   $('#kp-ok').textContent = c.dir ? 'Ordner wechseln' : 'Kopie einrichten'
@@ -123,7 +123,9 @@ function neueFrist(antwort) {
 }
 
 const setzeOrdner = async (dir) => {
+  const frist = st.copy.lastMonths
   st = await api('/api/backup/copy', { method: 'PUT', body: { dir } })
+  if (frist && !st.copy.lastMonths) melde('Mails bleiben jetzt wieder für immer. Unter „Wie lange Mails bleiben“ kannst du es neu einstellen.') // the last place is another one
   aendern = false
   $('#kp-ordner').value = ''
   naechste = 0
@@ -166,7 +168,7 @@ $('#kp-nochmal').addEventListener('click', aktion(async () => {
 // --- File check
 function zeigePruefung() {
   const c = st.check
-  const r = st.running && !KOPIE_LAUF[st.running.step] ? st.running : null
+  const r = st.running && !KOPIE_LAUF[st.running.step] && !['expired', 'delete'].includes(st.running.step) ? st.running : null // fristen.js says these two
   const n = c.findings.length + c.more
   const zeilen = []
   if (r) {
@@ -243,7 +245,7 @@ async function gibAuf(f, mailWeg) {
     zeilen: [el('p', {}, el('strong', {}, f.subject || f.path.split('/').pop())),
       mailWeg ? 'Mail-Tools meldet sie dann nicht mehr, und die Suche findet sie nicht mehr. Liegt sie noch auf dem Mailserver, sichert Mail-Tools sie von dort wieder, sobald eine Sicherung sie sieht.'
         : 'Mail-Tools vermisst die betroffenen Dateien dann nicht mehr. Die Mail selbst bleibt und lässt sich weiter finden und öffnen.',
-      'In der zweiten Kopie wird nichts gelöscht.'],
+      'In der zweiten Kopie wird dabei nichts gelöscht.'],
     ok: mailWeg ? 'Nicht mehr erwarten' : 'Behalten',
   })
   if (!ja) return
@@ -276,7 +278,7 @@ async function uebernehme(f) {
   const ja = await bestaetige({
     titel: 'Als richtig übernehmen?',
     zeilen: [weg ? 'Mail-Tools vermisst dann nichts mehr an dieser Mail.' : 'Mail-Tools merkt sich die Mail dann so, wie sie jetzt im Backup liegt.',
-      st.copy.dir ? 'Die Fassung in der zweiten Kopie bleibt dort in jedem Fall erhalten.' : 'Eine zweite Kopie mit der früheren Fassung gibt es nicht.'],
+      st.copy.dir ? 'Die Fassung in der zweiten Kopie bleibt dabei, wie sie ist.' : 'Eine zweite Kopie mit der früheren Fassung gibt es nicht.'],
     ok: 'Übernehmen',
   })
   if (!ja) return

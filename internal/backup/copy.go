@@ -21,7 +21,7 @@ import (
 // Second copy: the backup once more, in a folder of the owner's choice (another drive, a network folder). It has the
 // same layout and can take the place of the backup folder. Its own <account>_files.jsonl says what is in it.
 //
-// Nothing in the copy is ever deleted or overwritten; there is no code here that does it:
+// Nothing in the copy is ever deleted or overwritten but what the owner confirmed (expire.go); there is no code here that does it:
 //   - A mail moved in the backup (re-sorting) is moved in the copy as well.
 //   - A mail gone from the backup stays in the copy.
 //   - A file goes into the copy only if it still has its recorded checksum, so a damaged one never gets there.
@@ -54,6 +54,7 @@ type copyConfig struct {
 	Accounts   map[string]*copyAccount `json:"accounts,omitempty"`
 	KeepMonths int                     `json:"keepMonths,omitempty"` // the backup folder keeps only this long (cold.go); 0: everything
 	CheckEvery string                  `json:"checkEvery,omitempty"` // how often its files are checked (copycheck.go); empty: monthly
+	LastMonths int                     `json:"lastMonths,omitempty"` // so long mails stay at the last place, the copy or without one this computer (expire.go); 0: for good
 }
 
 type copyAccount struct {
@@ -94,6 +95,7 @@ type CopyStatus struct {
 	Held       int    `json:"held"`
 	SameDrive  bool   `json:"sameDrive"` // as the backup: no help if that drive fails
 
+	LastMonths int   `json:"lastMonths"` // the last place, the copy or without one the backup folder, keeps only this long; 0: everything
 	KeepMonths int   `json:"keepMonths"` // the backup folder keeps only this long; 0: everything
 	Cold       int   `json:"cold"`       // mails that are only in the copy
 	ColdBytes  int64 `json:"coldBytes"`
@@ -154,7 +156,7 @@ func (u *Upkeep) updateCopy(dir string, fn func(c *copyConfig)) {
 func (u *Upkeep) copyStatus(dataDir string) CopyStatus {
 	c := u.copySettings()
 	st := CopyStatus{Dir: c.Dir, CompleteAt: c.CompleteAt, TriedAt: c.TriedAt, Error: c.Error, SameDrive: sameDrive(c.Dir, dataDir),
-		KeepMonths: c.KeepMonths}
+		KeepMonths: c.KeepMonths, LastMonths: c.LastMonths}
 	for _, a := range c.Accounts {
 		st.Mails += a.Mails
 		st.Pending += a.Pending
@@ -220,11 +222,11 @@ func (u *Upkeep) SetCopyDir(dir string) error {
 	u.copyMu.Lock()
 	u.loadCopyLocked()
 	if dir != u.copy.Dir {
-		keep := u.copy.KeepMonths
-		if dir == "" {
-			keep = 0
+		keep, last := u.copy.KeepMonths, u.copy.LastMonths
+		if dir == "" || u.copy.Dir == "" { // the last place is another one now, and what holds there is for the owner to say
+			keep, last = 0, 0
 		}
-		u.copy = copyConfig{Dir: dir, Accounts: map[string]*copyAccount{}, KeepMonths: keep, CheckEvery: u.copy.CheckEvery}
+		u.copy = copyConfig{Dir: dir, Accounts: map[string]*copyAccount{}, KeepMonths: keep, CheckEvery: u.copy.CheckEvery, LastMonths: last}
 		err = writeJSON(u.c.CopyFile, u.copy)
 	}
 	u.copyMu.Unlock()
@@ -657,7 +659,7 @@ func setAside(file, suffix string) error {
 // logs copies the files beside the account folder, so that the copy can take the place of the backup.
 func (r *copyRun) logs(ctx context.Context, dataDir, dir string) error {
 	for _, file := range []func(string, string) string{IndexFileFor, SortmapFileFor, SortlogFileFor, SortundoneFileFor, RestoredFileFor, KnownFileFor,
-		DeletedFileFor, VanishedFileFor} {
+		DeletedFileFor, VanishedFileFor, ExpiredFileFor} {
 		var b []byte
 		var err error
 		if !r.u.touch(ctx, func() { b, err = os.ReadFile(file(dataDir, r.account)) }) {

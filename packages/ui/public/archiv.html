@@ -136,7 +136,7 @@
         <label>Ordner auf einem anderen Laufwerk oder im Netz
           <input id="kp-ordner" type="text" autocomplete="off" spellcheck="false" placeholder="E:\Mail-Kopie oder \\server\ordner" data-mac-placeholder="/Volumes/Festplatte/Mail-Kopie" aria-describedby="kp-hinweis">
         </label>
-        <p id="kp-hinweis" class="hinweis">Jede Sicherung kommt danach auch dorthin. In der Kopie wird nie etwas gelöscht, und beschädigte Dateien kommen nicht hinein.</p>
+        <p id="kp-hinweis" class="hinweis">Jede Sicherung kommt danach auch dorthin. Gelöscht wird dort nur, was du ausdrücklich bestätigst, und beschädigte Dateien kommen nicht hinein.</p>
         <div class="knopf-zeile">
           <button type="submit" id="kp-ok">Kopie einrichten</button>
           <button type="button" id="kp-abbrechen" hidden>Abbrechen</button>
@@ -163,6 +163,8 @@
       <div id="fr-server"></div>
       <h4 class="fr-alle">Für alle Postfächer</h4>
       <div id="fr-backup"></div>
+      <p class="hinweis fr-ende">Was noch auf dem Server liegt, bleibt auch im Backup. Ältere Mails löschen wir erst, wenn du es bestätigst.</p>
+      <div id="fr-stand"></div>
     </div>
   </div>
 

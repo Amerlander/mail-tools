@@ -19,8 +19,14 @@ import (
 // saveFrom backs up a mail with a date this many days ago.
 func (e *upkeepEnv) saveFrom(mailbox, id string, days int) string {
 	e.t.Helper()
-	src := []byte("Message-ID: <" + id + ">\r\nFrom: a@b.de\r\nTo: x@y.de\r\nSubject: " + id + "\r\nDate: " +
-		time.Now().AddDate(0, 0, -days).Format(time.RFC1123Z) + "\r\n\r\nHallo " + id + "\r\n")
+	return e.saveAs(mailbox, id, "Message-ID: <"+id+">\r\nFrom: a@b.de\r\nTo: x@y.de\r\nSubject: "+id+"\r\nDate: "+
+		time.Now().AddDate(0, 0, -days).Format(time.RFC1123Z)+"\r\n\r\nHallo "+id+"\r\n")
+}
+
+// saveAs: id is its key.
+func (e *upkeepEnv) saveAs(mailbox, id, source string) string {
+	e.t.Helper()
+	src := []byte(source)
 	m, err := mailparse.Parse(src, mailparse.Options{})
 	if err != nil {
 		e.t.Fatal(err)

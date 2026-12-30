@@ -181,6 +181,11 @@ func (f *fetching) folder(ctx context.Context, mb mailboxInfo) error {
 		f.Events.log(fmt.Sprintf("Found %d messages in %s.", len(heads), mb.path))
 	}
 	f.marks[mb.path] = look.marked(validity, heads)
+	if f.look != nil {
+		for _, h := range heads {
+			f.look.there[h.Key] = true
+		}
+	}
 
 	var load []Head
 	for _, h := range heads {

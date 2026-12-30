@@ -387,6 +387,11 @@ func New(c Config) *Server {
 		mux.HandleFunc("POST /api/backup/restore/cancel", s.restoreCancel)
 	}
 	if c.Upkeep != nil {
+		c.Upkeep.OnDeleted(func() { // expired mails: the search forgets them
+			s.mu.Lock()
+			defer s.mu.Unlock()
+			s.indexNachholen(true)
+		})
 		mux.HandleFunc("GET /api/backup/files", s.upkeepGet)
 		mux.HandleFunc("POST /api/backup/files/check", s.upkeepCheck)
 		mux.HandleFunc("POST /api/backup/files/accept", s.upkeepAccept)
@@ -396,6 +401,8 @@ func New(c Config) *Server {
 		mux.HandleFunc("POST /api/backup/copy/run", s.copyRun)
 		mux.HandleFunc("POST /api/backup/copy/check", s.copyCheck)
 		mux.HandleFunc("POST /api/backup/copy/accept", s.copyAccept)
+		mux.HandleFunc("GET /api/backup/expired", s.expiredMails)
+		mux.HandleFunc("POST /api/backup/expired", s.expiredAnswer)
 	}
 	mux.HandleFunc("POST /api/kurz/run", s.kurzRun)
 	mux.HandleFunc("POST /api/kurz/cancel", s.kurzCancel)

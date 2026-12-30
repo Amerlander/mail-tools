@@ -14,6 +14,7 @@ import { suchen } from './suche.js'
 import { echtText, oeffneUnbestaetigt } from './unbestaetigt.js'
 import { zeigeVorschlaege } from './durchgehen.js'
 import { zeigeAbgleichFragen } from './abgleichfrage.js'
+import { vergissAbgelaufen, zeigeAbgelaufen } from './abgelaufen.js'
 import { antwortLaeuft, beiAntworten, nachAntwort, offeneFragen, vergissFertige } from './abgleichantworten.js'
 import { zeigeRegelHinweis } from './regelhinweis.js'
 import { wasGeschieht } from './zeitplan.js'
@@ -44,6 +45,7 @@ function zeige() {
   zeigeStatus(eingerichtet)
   zeigeEinrichtung(eingerichtet)
   zeigeAbgleichFragen(eingerichtet ? daten.matches : [], lade)
+  zeigeAbgelaufen(eingerichtet ? daten.expiry : null, lade)
   zeigeRegelHinweis($('#ue-regelhinweis'), eingerichtet ? daten.hint : null, $('#ue-titel'))
   zeigeSchritte()
   zeigeBraucht(eingerichtet)
@@ -85,7 +87,7 @@ function zeigeStatus(eingerichtet) {
       daten.next ? el('p', { className: 'hinweis' }, 'Was noch fehlt, steht unter „Nächste Schritte“.') : '')
   }
   const w = wartende().length + ausSpam().length
-  const f = daten.matches.length
+  const f = daten.matches.length + (daten.expiry?.question ? 1 : 0)
   const probleme = n === 1 ? 'Ein Problem' : `${n} Probleme`
   const titel = !w ? (n ? probleme : f ? (f === 1 ? 'Eine Frage an dich' : `${zahl(f)} Fragen an dich`) : 'Alles läuft')
     : n ? `${probleme}, dazu ${w === 1 ? 'wartet ein' : `warten ${zahl(w)}`} Absender auf dich`
@@ -571,6 +573,6 @@ beiAntworten(() => {
 })
 nachAntwort(() => { if (sichtbar('uebersicht')) guard(lade)() })
 
-beimZeigen('uebersicht', () => { vergissFertige(); gezeigt = ''; zeigeLauf(); guard(lade)() })
+beimZeigen('uebersicht', () => { vergissFertige(); vergissAbgelaufen(); gezeigt = ''; zeigeLauf(); guard(lade)() })
 // Tray, schedule and the search index change it too
 setInterval(() => { if (sichtbar('uebersicht') && !document.hidden && !belegt() && !menueOffen()) lade({ abfrage: true }).catch(() => {}) }, 10_000)

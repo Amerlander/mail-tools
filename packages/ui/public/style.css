@@ -1067,6 +1067,24 @@ label.ml-zeile:hover { background: linear-gradient(var(--weich), var(--weich)) 0
 #chk-ergebnis.kein-treffer { color: var(--muted); }
 #chk-ergebnis .ordner { font-weight: 600; }
 
+/* --- Mails too old for the last place of the backup (abgelaufen.js) */
+#abl-hinweis { flex: none; margin: 0 0 10px; }
+#abl-hinweis:empty { display: none; }
+#abgelaufen-dialog { height: auto; max-height: min(50rem, calc(100dvh - 32px)); } /* grows with the mails shown */
+.abl-liste { flex: 0 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+.abl-postfach { padding: 10px 0; border-top: 1px solid var(--line); }
+.abl-kopf { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
+.abl-kopf > label { font-size: var(--t-text); overflow-wrap: anywhere; }
+.abl-kopf > button { margin-left: auto; }
+.abl-postfach .ml-gruppe { margin-top: 14px; }
+.abl-postfach .ml-zeile { grid-template-columns: 32px minmax(0, 4fr) minmax(0, 6fr) 5em 5.6em; }
+.abl-postfach .ml-regel { text-align: right; }
+@media (max-width: 760px) {
+  .abl-postfach .ml-zeile { grid-template-columns: 32px minmax(0, 1fr) 5.6em; }
+  .abl-postfach .ml-regel { display: none; }
+  .abl-postfach .ml-betreff { grid-row: 2; grid-column: 2 / -1; }
+}
+
 /* --- Backup */
 #backup-ordner { overflow-wrap: anywhere; }
 .bk-schutz { display: grid; align-items: start; gap: 0 20px; }
@@ -1087,6 +1105,7 @@ label.ml-zeile:hover { background: linear-gradient(var(--weich), var(--weich)) 0
 .fr-zeile > :is(label, span:first-child) { font-size: var(--t-text); font-weight: 400; overflow-wrap: anywhere; }
 .fr-fest { padding-left: 11px; } /* below the words in the fields */
 .bk-fristen .hinweis { grid-column: 1 / -1; margin: 0 0 4px; }
+.bk-fristen .fr-ende { margin-top: 10px; }
 .bk-schutz code, :is(#dp-befunde, #kp-befunde) code { overflow-wrap: anywhere; }
 :is(#dp-befunde, #kp-befunde) ul { list-style: none; padding: 0; }
 :is(#dp-befunde, #kp-befunde) .knopf-zeile { margin-top: 10px; }

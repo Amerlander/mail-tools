@@ -16,7 +16,7 @@ import (
 )
 
 // Hot and cold: the owner may keep only the mails of the last months in the backup folder (hot). Older ones are then
-// only in the second copy (cold), which always has everything.
+// only in the second copy (cold), which has everything that the owner did not have deleted for good (expire.go).
 //
 // A mail leaves the backup folder only after its files were read from the second copy, just then, and matched their
 // recorded checksums, and only if nothing but these files is in its folder here. So nothing goes while the copy is out of
@@ -272,6 +272,9 @@ func (u *Upkeep) SetKeep(months int) error {
 		return &StatusError{400, lang.T("Dafür braucht es zuerst eine zweite Kopie.")}
 	}
 	u.copy.KeepMonths = months
+	if last := u.copy.LastMonths; last > 0 && (months == 0 || last < months) { // the copy keeps at least as long as this computer
+		u.copy.LastMonths = longEnough(months)
+	}
 	err := writeJSON(u.c.CopyFile, u.copy)
 	u.copyMu.Unlock()
 	if err != nil {

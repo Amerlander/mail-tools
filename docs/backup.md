@@ -309,7 +309,9 @@ line `mail-tools match` (`cmd/mail-tools/match.go`) says the same in words and w
 - `<konto>_unfiled.jsonl`: new mails still to be filed: `{"key"}`, before the mail itself is written (“The rules at the backup”). It goes when nothing is left, or when the account has another method.
 - `<konto>_deleted.jsonl`: mails Mail-Tools deleted on the server: `{"key","at","folder"}`, `folder` on the server, on the drive before the deletion begins (“A line before every deletion”).
 - `<konto>_vanished.jsonl`: mails that vanished from the server: `{"key","at","folder"[,"to"][,"before":true]}`, `folder` in the backup until then, `to` where it went (without it the mail stayed), `before` if it was gone before the first match.
-  In both `{"key","at","back":true}` takes the line back, because the mail was seen on the server again. If one of the two cannot be read, nothing is matched.
+- `<konto>_expired.jsonl`: mails deleted for good in the backup: `{"key","at","folder","path"}`, on the drive before the deletion begins (“The period of the last place”).
+- `<konto>_there.jsonl`: the mails that are on the server: `{"server","user","at","n"}`, then `n` times `{"key"}` as the last complete pass saw them, then those every sync saw since. Written anew by the next pass. The second copy leaves it out.
+  In the first three `{"key","at","back":true}` takes the line back, because the mail was seen on the server again. If one of these cannot be read, nothing is matched.
 
 Four files here are written anew instead of growing: `<konto>_sync.json` (“The fast sync”), `<konto>_folders.json` (“One path per folder”), `<konto>_match.json` (“The full match”:
 `{"server","user"[,"moves"][,"baseline"][,"matchedAt"][,"triedAt","error"][,"preview":{"at","moves","resorted"}][,"missing":{"at","n","of"[,"accepted"]}]}`) and `<konto>_follow.json`, up to where the backup followed the runs on the server:
@@ -359,7 +361,7 @@ as they are, and the second copy is only read.
 
 **Second copy:** a folder outside the backup folder (another drive, `\\server\folder`), chosen under „Backup“. Same layout as the
 backup folder, with its own `<konto>_files.jsonl` that says what is in it, so it can take the place of the backup. Settings and state are
-in `copy.json` in the data folder of Mail-Tools. Nothing in it is deleted or overwritten:
+in `copy.json` in the data folder of Mail-Tools. Nothing in it is overwritten, and nothing is deleted except what the owner confirmed (“The period of the last place”):
 
 - A file is copied only if it still has its recorded checksum. A mail with a damaged file is held back and reported at once.
 - A mail moved by re-sorting, or when folders were brought together, is moved in the copy too. A mail gone from the backup stays in the copy.
@@ -396,7 +398,7 @@ counted from the beginning of the last round. „Kopie jetzt prüfen“ starts a
   `copy.check` in `GET /api/backup/files`.
 
 **Hot and cold** (`cold.go`): „Auf diesem Rechner“ on the sheet „Wie lange Mails bleiben“ limits the backup folder (hot) to the mails of the last months; older ones are
-then only in the second copy (cold), which always has everything. `keepMonths` in `copy.json`, 0 (the default) keeps everything. A mail's
+then only in the second copy (cold), which has everything that is in the backup. `keepMonths` in `copy.json`, 0 (the default) keeps everything. A mail's
 age goes by the date in the name of its folder, that is the date of the mail; without one, by the time it was recorded.
 
 - **Leaving** is a step of its own after the copy. A mail goes only if the records of the copy have it, every file of it was read from the
@@ -419,6 +421,38 @@ What the others do with a mail that is only in the copy:
 - *File check:* covers the backup folder only and does not miss it; the check of the second copy reads it there.
 - *Re-sorting* and its undo leave it in the folder it is in, and say how many.
 - *Search and restoring* read it from the copy. Out of reach, they say so within seconds (HTTP 409); the hits stay ([`suche.md`](suche.md)).
+
+### The period of the last place
+
+(`expire.go`, `expiredelete.go`, `there.go`) The last place is the second copy, without one the backup folder. How long mails stay there is `lastMonths` in `copy.json`: 0 (for good, the default) or 12, 24, 36, 60 or 120, one setting for all mailboxes. This is the only way
+a mail is ever deleted in the backup, and never by itself: the owner confirms the very list.
+
+**The setting:** in the copy never shorter than on this computer. A longer `keepMonths` takes it along, „immer“ there means „immer“ here. With another last place (a copy is set up or given up) it is off again. Setting it deletes nothing.
+
+**Which mails** are on the list. All of this has to hold:
+
+- The `Date` line is valid, from 1970 or later, and before the day the period begins. It counts, not the name of the folder and not when the mail came or moved. If the mail set out more than a week after its date (`mailparse.Dating`), it stays, and so does one without a valid date.
+- It is not on the server, wherever: `<konto>_there.jsonl` does not have its key. That also protects mails with a star and restored ones. The file is written by every complete pass, that of the full match or of the first backup, and every sync adds what it sees. A mail deleted there meanwhile stays in it
+  until the next pass, so the question comes after that one.
+- The pass is at most 62 days old and of the same mailbox (server and user). Where nothing is matched („Backup sortieren“, or the match switched off), a sync makes a pass of its own once a month while there is a period. Everything of a mailbox that is paused, removed, or was not read as a whole
+  for so long stays, and the sheet says of which. If the match asks whether too many mails are gone, its pass does not count until the answer.
+- Without a Message-ID the key comes from the content, and some servers write that anew each time. Such a mail is only on the list if it was recognised on the server once (`<konto>_known.jsonl`).
+- The records of the backup have it. What only the records of the copy know, because somebody deleted it in the backup folder by hand, is not asked about.
+
+**The question** (`expired.json` beside `copy.json`, with its list in `expired-<id>.jsonl`; on this computer only) is on the overview, one for all mailboxes. „Später“ and a confirmation both put the next one off for a month, unless the period changes. One that waits for a month gets a new list. It is worked out by the upkeep
+after every backup, at most once a day unless a pass or the setting changed.
+
+**Deleting** is the first step of an upkeep run. Each mail is looked at again: still the same `.eml`, still not on the server, nothing but its own files in its folder. If not, it stays, and the next question decides. Then, in this order:
+
+1. Its line goes into `<konto>_expired.jsonl` and onto the drive.
+2. Its folder here is renamed to `MAIL/.mt-umzug/<n>` and removed, and its record becomes `gone`.
+3. The same in the second copy, also if the mail still lies in another folder there. What was set aside there as `.frueher-…` goes along, a file of somebody else keeps the folder.
+
+So after a crash the next run sees by the line and the records what is left. With a copy nothing begins while it is out of reach or behind; if it goes away midway, the rest waits. If the drive of the copy does not let go of a mail for a week, it stays there and the sheet says so. Another period or folder stops what has not begun.
+By the records neither the file check, the check of the copy nor restoring misses the mail, by the line the full match does not, and the search is brought up to date right after. If the mail is on the server again later, it is saved anew and the line is taken back.
+
+**API:** `PUT /api/backup/copy` with `{lastMonths}`; `expiry` in `GET /api/backup/files` and `GET /api/uebersicht` (`question`, `deleting`, `last`, `unknown`); `GET /api/backup/expired?id=…&account=…` is the list; `POST /api/backup/expired` answers, with `{id, answer: "later"}` or `{id, answer: "delete", accounts, confirm: true}`.
+There is no tool for agents.
 
 ## Restore to the server (`restore.go`)
 

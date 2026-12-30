@@ -455,6 +455,11 @@ func (s *Service) BackupAccount(ctx context.Context, k accounts.Account, o Accou
 			run.Status = "abgebrochen"
 		}
 	}
+	if run.Status == "ok" {
+		if s.passFor(ctx, dd.Path, k, o); ctx.Err() != nil {
+			run.Status = "abgebrochen"
+		}
+	}
 	return run
 }
 
@@ -608,6 +613,15 @@ func (s *Service) fetchAccount(ctx context.Context, k accounts.Account, o Accoun
 				o.Events.log(lang.T("Es wurde nicht vermerkt, welche Mails auf dem Server liegen: ") + err.Error())
 			}
 		}
+		var noted error
+		if l != nil {
+			// The backup was empty, so it has no mail that this run did not see
+			whole := run.first && looks.Marks == nil && res != nil && res.Marks != nil && !l.hidesArchive(k.Imap.Host)
+			noted = l.noteThere(k, iso(now), whole)
+		}
+		if noted != nil {
+			o.Events.log(lang.T("Es wurde nicht vermerkt, welche Mails auf dem Server liegen: ") + noted.Error())
+		}
 		switch {
 		case ctx.Err() != nil || (res != nil && res.Aborted):
 			run.Status = "abgebrochen"
@@ -615,7 +629,7 @@ func (s *Service) fetchAccount(ctx context.Context, k accounts.Account, o Accoun
 			fail(errorText(err, k.Imap))
 		case res != nil && res.Marks != nil && res.FollowError == "" && (l != nil || s.c.StateDir == "") && !maps.EqualFunc(res.Marks, looks.Marks, SyncMark.same):
 			// Only now, or the next run would not look again at what this one saw. Without them it does, and nothing is lost
-			err := errors.Join(index.flush(), files.flush())
+			err := errors.Join(noted, index.flush(), files.flush())
 			if err == nil {
 				err = writeSync(dataDir, k.Name, k.Imap, res.Marks)
 			}

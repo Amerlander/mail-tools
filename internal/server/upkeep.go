@@ -59,6 +59,7 @@ func (s *server) uebersichtDateien(u *uebersicht, add func(area, format string, 
 	if err != nil {
 		return err
 	}
+	u.Expiry = &st.Expiry
 	if n := len(st.Check.Findings) + st.Check.More; n > 0 {
 		add(bereichBackup, "%s", befundText(st.Check))
 	}
@@ -225,14 +226,16 @@ func (s *server) upkeepRepair(w http.ResponseWriter, r *http.Request) {
 }
 
 // copyPut: {dir} chooses the folder of the second copy, {keepMonths} how long the backup folder keeps mails (0: all),
-// {checkEvery} how often the files of the copy are checked (week, month, quarter).
+// {checkEvery} how often the files of the copy are checked (week, month, quarter), {lastMonths} how long mails stay at the last place, the copy or without one
+// the backup folder (0: for good). The last one deletes nothing, it only makes the overview ask (expiry.go).
 func (s *server) copyPut(w http.ResponseWriter, r *http.Request) {
 	var b struct {
 		Dir        *string
 		KeepMonths *int
 		CheckEvery *string
+		LastMonths *int
 	}
-	if err := body(r, &b); err != nil || b.Dir == nil && b.KeepMonths == nil && b.CheckEvery == nil {
+	if err := body(r, &b); err != nil || b.Dir == nil && b.KeepMonths == nil && b.CheckEvery == nil && b.LastMonths == nil {
 		sendJSON(w, 400, apiError{Error: lang.T("Bitte einen Ordner angeben."), Field: "dir"})
 		return
 	}
@@ -245,6 +248,9 @@ func (s *server) copyPut(w http.ResponseWriter, r *http.Request) {
 	}
 	if err == nil && b.CheckEvery != nil {
 		err = s.Upkeep.SetCheckEvery(*b.CheckEvery)
+	}
+	if err == nil && b.LastMonths != nil {
+		err = s.Upkeep.SetLast(*b.LastMonths)
 	}
 	if err != nil {
 		statusFehler(w, err)

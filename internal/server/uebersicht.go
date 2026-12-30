@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"mail-tools/internal/accounts"
+	"mail-tools/internal/backup"
 	"mail-tools/internal/lang"
 	"mail-tools/internal/rules"
 	"mail-tools/internal/sorter"
@@ -35,8 +36,10 @@ type uebersicht struct {
 	Next     *naechsteSchritte `json:"next,omitempty"` // „Nächste Schritte“ (schritte.go), nil without them
 	Problems []problem         `json:"problems"`
 	Matches  []abgleichFrage   `json:"matches"` // what the full match has to ask (abgleich.go)
-	States   []kontoStand      `json:"states"`  // every account, for the sidebar
-	Sorted   struct {
+	// Mails that are too old for the last place of the backup (expiry.go), nil without a backup
+	Expiry *backup.ExpiryStatus `json:"expiry,omitempty"`
+	States []kontoStand         `json:"states"` // every account, for the sidebar
+	Sorted struct {
 		Count  int    `json:"count"`            // since the owner last looked at them (gesehen.go), without undone runs
 		SeenAt string `json:"seenAt,omitempty"` // when that was; empty: never, then since the start of the day
 		From   int64  `json:"from"`             // the mails counted: from this place in the log

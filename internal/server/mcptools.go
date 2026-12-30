@@ -1008,7 +1008,7 @@ func toolOhneRegel(ctx context.Context, c *aufruf, in ohneRegelIn) (any, error) 
 	return map[string]any{"accounts": out, "moved": 0, "note": fremd}, nil
 }
 
-// --- New mails: a backup that never deletes. There is no way to pass a deletion period.
+// --- New mails. There is no way to pass a deletion period, nor to confirm a deletion in the backup (expiry.go).
 
 type fetchIn struct {
 	Account string `json:"account,omitempty" jsonschema:"only this account (name from list_accounts)"`
