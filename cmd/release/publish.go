@@ -110,8 +110,10 @@ func (r *releaser) check() error {
 	if err := os.WriteFile(r.manifestFile(), update.Manifest(r.tag, sums), 0o644); err != nil {
 		return err
 	}
-	fmt.Printf("Alle %d Dateien sind aus diesem Quelltext gebaut. Jetzt unterschreiben und veröffentlichen, mit dem Schlüssel in %s:\n  go run ./cmd/release sign %s\n",
-		len(sums), keyEnv, r.tag)
+	fmt.Printf("Alle %d Dateien sind aus diesem Quelltext gebaut.\n", len(sums))
+	if rel.Draft {
+		fmt.Printf("Jetzt unterschreiben und veröffentlichen, mit dem Schlüssel in %s:\n  go run ./cmd/release sign %s\n", keyEnv, r.tag)
+	}
 	return nil
 }
 
@@ -210,12 +212,13 @@ func (r *releaser) download(rel *ghRelease, dir string) error {
 	return nil
 }
 
-// clone the tag into an empty folder: nothing that lies about in the working folder gets into the programs.
+// clone the tag into an empty folder: nothing that lies about in the working folder gets into the programs. Only this one commit, as in the workflow.
 func (r *releaser) clone(dir string) error {
-	if _, err := r.git("clone", "--quiet", "--no-checkout", "--no-hardlinks", ".", dir); err != nil {
+	here, err := filepath.Abs(".")
+	if err != nil {
 		return err
 	}
-	_, err := r.git("-C", dir, "checkout", "--quiet", "--detach", "refs/tags/"+r.tag)
+	_, err = r.git("-c", "advice.detachedHead=false", "clone", "--quiet", "--depth", "1", "--branch", r.tag, "file:///"+strings.TrimPrefix(filepath.ToSlash(here), "/"), dir)
 	return err
 }
 

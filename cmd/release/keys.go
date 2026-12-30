@@ -47,7 +47,7 @@ func readKey(text string) (ed25519.PrivateKey, error) {
 	text = strings.NewReplacer("-", "", " ", "", "\t", "", "\r", "", "\n", "", "0", "O", "1", "I", "8", "B").Replace(strings.ToUpper(text))
 	b, err := base32.StdEncoding.DecodeString(text)
 	if err != nil || len(b) != ed25519.SeedSize+checkLen || subtle.ConstantTimeCompare(b[ed25519.SeedSize:], checkSum(b[:ed25519.SeedSize])) != 1 {
-		return nil, errors.New("das ist kein Schlüssel oder er ist falsch abgeschrieben (14 Gruppen aus 4 Zeichen)")
+		return nil, errors.New("das ist kein Schlüssel, oder er ist falsch abgeschrieben (14 mal 4 Zeichen)")
 	}
 	return ed25519.NewKeyFromSeed(b[:ed25519.SeedSize]), nil
 }
@@ -195,18 +195,18 @@ var keyTexts = map[string]string{
 Er gehört an drei Stellen:
   1. auf Papier oder einen USB-Stick, zu Hause aufbewahrt
   2. in den Passwortmanager
-  3. in den Geheimnis-Tresor dieses Computers (danach, in einem zweiten Fenster):
+  3. in den Tresor dieses Computers, in einem zweiten Fenster:
      claude-secrets setup secret mail-tools-release ` + keyEnv,
-	update.SpareKey: `ERSATZSCHLÜSSEL (spare): nur für den Tag, an dem der Hauptschlüssel verloren oder gestohlen ist.
+	update.SpareKey: `ERSATZSCHLÜSSEL (spare): nur für den Tag, an dem der Hauptschlüssel weg ist.
 
-Er gehört auf Papier oder einen USB-Stick, getrennt vom Hauptschlüssel aufbewahrt,
-und weder in den Tresor noch auf diesen Computer.`,
+Er gehört auf Papier oder einen USB-Stick, getrennt vom Hauptschlüssel
+aufbewahrt, und weder in den Tresor noch auf diesen Computer.`,
 }
 
 func handOver(name string, key ed25519.PrivateKey) error {
 	fmt.Print(alternateScreen) // a screen of its own, which leaves nothing in the history of the window
 	defer fmt.Print(normalScreen)
-	fmt.Printf("%s\n\n    %s\n\nNur Buchstaben und die Ziffern 2 bis 7. Kein Foto und kein Bildschirmfoto davon machen.\n", keyTexts[name], written(key))
+	fmt.Printf("%s\n\n    %s\n\nNur Buchstaben und die Ziffern 2 bis 7. Bitte nicht fotografieren.\n", keyTexts[name], written(key))
 	fmt.Print("\nWenn er gesichert ist: Enter. Danach verschwindet er und kommt nie wieder.")
 	if _, err := bufio.NewReader(os.Stdin).ReadString('\n'); err != nil {
 		return err
