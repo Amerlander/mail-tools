@@ -98,7 +98,7 @@ func TestAgentEntwurf(t *testing.T) {
 	}
 
 	// A reply goes to the Reply-To, and the page says so
-	id := mails(f.ok(cs, "search_mails", map[string]any{"query": "Wann kommt"}))[0]["id"]
+	id := mails(f.ok(cs, "search_mails", f.nach("Wann kommt")))[0]["id"]
 	go func() { ch <- rufe(cs, "draft_reply", map[string]any{"id": id, "text": "Morgen."}) }()
 	_, inhalt = f.frei("once")
 	if a := <-ch; a.fehler || !strings.Contains(a.text, "asks for replies to another address") {
@@ -261,7 +261,7 @@ func TestAgentEntwurfOhneOrdner(t *testing.T) {
 	if !strings.Contains(string(b), f.privat) {
 		t.Fatal("no second account")
 	}
-	if m := f.ok(cs, "search_mails", map[string]any{"query": "Befund"}); m["total"] != 0.0 {
+	if m := f.ok(cs, "search_mails", f.nach("Befund")); m["total"] != 0.0 {
 		t.Errorf("%v", m)
 	}
 }
@@ -279,7 +279,7 @@ func TestEntwurfImBackup(t *testing.T) {
 	f.sichern()
 	treffer := func(q string) float64 {
 		t.Helper()
-		return f.ok(cs, "search_mails", map[string]any{"query": q})["total"].(float64)
+		return f.ok(cs, "search_mails", f.nach(q))["total"].(float64)
 	}
 	if treffer("Entwurfsfassung") != 1 {
 		t.Fatal("the draft is not in the backup")

@@ -896,6 +896,10 @@ rules and sort by them. They never send or delete a mail. Off by default.
 - **What an agent knows from the start:** name and address of its accounts, without an approval, and what the owner writes for them: what each account is for, as its „Beschreibung“ under „Postfächer“, „⋯“, „Bearbeiten …“
   (`accountNotes` in `agents.json`; an agent gets those of its own accounts only), and under „Was Agenten über deine Postfächer wissen sollen“ one text for all agents (`note`), for example that the mails of a club are not here. All of it stands in the instructions of the MCP server and with `search_mails` (`kontenText` in `internal/server/mcp.go`), so
   that it searches where a mail can be, or asks the user. Agents read them when they connect; while the access is off they get neither.
+  For the same reason `list_accounts` never asks (`ohneFrage`), also without a passkey set up: it adds only the method and the time of the last backup. With „Suchen und lesen“ off there is no such tool.
+- **Searching:** `search_mails` has to name the mailboxes it searches (`accounts`), and takes up to ten searches at once (`queries`), of which a mail has to fit one (`search.Params.AnyOf`), and a period.
+  The approval page shows each mailbox and each search for itself, how many of the agent's mailboxes those are („2 von 6“, „alle 6“), and the period or that there is none („ohne Grenze“). „Mit Passkey freigeben“ still opens reading in all
+  mailboxes of the agent, which the sentence above the buttons says.
 - **Approving:** a notification opens the page „Anfragen von Agenten“ with what the agent wants. „Mit Passkey freigeben“ opens the
   toolset for its time, „Nur dieses Mal“ approves this one request, „Ablehnen …“ refuses it. A call waits for 3 minutes; an approval that comes
   later counts for the same request for 15 minutes.

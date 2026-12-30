@@ -68,6 +68,50 @@ func TestScope(t *testing.T) {
 	}
 }
 
+// Several searches at once: a mail has to fit one of them, each with its own phrases, exclusions and similar words.
+func TestAnyOf(t *testing.T) {
+	fx := newFixture(t)
+	fx.run(IndexOptions{})
+	c := NewScope([]string{kontoA, kontoB})
+	find := func(q ...string) (int, string) {
+		t.Helper()
+		res, err := fx.s.ScopedSearch(c, Params{AnyOf: q})
+		if err != nil {
+			t.Fatalf("%q: %v", q, err)
+		}
+		out := []string{}
+		for _, h := range res.Hits {
+			out = append(out, h.Subject)
+		}
+		return res.Total, strings.Join(out, "|")
+	}
+	if n, l := find("Projektplan Alpha", "Zebra"); n != 3 || !strings.Contains(l, "Projektplan Alpha") || !strings.Contains(l, "Zebra Fütterung heute") || !strings.Contains(l, "Wochenrückblick") {
+		t.Errorf("one of two: %d %s", n, l)
+	}
+	if n, l := find(`"Alpha Projektplan"`, "Zebra -Fütterung"); n != 1 || !strings.HasPrefix(l, "Wochenrückblick") {
+		t.Errorf("phrase and exclusion stay with their search: %d %s", n, l)
+	}
+	one, first := find("Zebra")
+	if n, l := find("Zebra", "zebra", "!!"); n != one || l != first {
+		t.Errorf("twice the same, and one without words: %d %s", n, l)
+	}
+	if _, l := find("Projektplam", "Wochenrückblik"); !strings.Contains(l, "Projektplan Alpha") || !strings.Contains(l, "Wochenrückblick") {
+		t.Errorf("similar words of each: %s", l)
+	}
+	if n, _ := find("!!"); n != len(fx.scopedAll(t, c)) {
+		t.Errorf("nothing to find lists the newest: %d", n)
+	}
+}
+
+func (fx *fixture) scopedAll(t *testing.T, c Scope) []ScopedHit {
+	t.Helper()
+	res, err := fx.s.ScopedSearch(c, Params{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return res.Hits
+}
+
 func TestScopedMessage(t *testing.T) {
 	fx := newFixture(t)
 	fx.run(IndexOptions{})

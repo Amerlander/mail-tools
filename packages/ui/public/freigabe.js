@@ -26,9 +26,14 @@ function satz(q) {
   const teile = Object.entries(FREI).map(([stufe, text]) => [q.opens.filter(o => o.level === stufe), text]).filter(([l]) => l.length)
     .map(([l, text]) => `${liste(l.map(o => `„${o.label}“`))} ${text}`)
   const konten = q.accounts.map(kontoName)
-  return `„Mit Passkey freigeben“ macht für ${q.agent} ${liste(teile)}, ${konten.length === 1 ? 'im Postfach' : 'in den Postfächern'} ${liste(konten)}. `
-    + '„Nur dieses Mal“ gilt allein für diese Anfrage.'
+  const wo = konten.length === 1 ? `im Postfach ${konten[0]}` : konten.length === 2 ? `in den Postfächern ${liste(konten)}` : `in allen ${zahl(konten.length)} Postfächern dieses Agenten`
+  return `„Mit Passkey freigeben“ macht für ${q.agent} ${liste(teile)}, ${wo}. „Nur dieses Mal“ gilt allein für diese Anfrage.`
 }
+
+/** The value of a line: a text, or several things (mailboxes, searches), each for itself so that they are seen at a glance */
+const wertVon = d => (d.values ? el('ul', { className: 'fg-werte' },
+  d.values.map((w, i) => el('li', {}, d.or && i ? el('span', { className: 'hinweis' }, 'oder') : '', el('span', { className: 'fg-wert' }, w))),
+  d.note ? el('li', { className: 'hinweis' }, d.note) : '') : d.value || el('span', { className: 'hinweis' }, d.note))
 
 function frei(q) {
   if (!q.opens.length) return 'Freigegeben, nur dieses eine Mal.'
@@ -106,7 +111,7 @@ function neuesBlatt(q) {
   const listen = el('div', {})
   const unten = el('div', {},
     q.reason ? el('p', { className: 'fg-grund lesebreite' }, `${q.agent} sagt dazu: „${q.reason}“`) : '',
-    q.details.length ? el('dl', { className: 'fg-angaben' }, q.details.flatMap(d => [el('dt', {}, d.label), el('dd', {}, d.value)])) : '',
+    q.details.length ? el('dl', { className: 'fg-angaben' }, q.details.flatMap(d => [el('dt', {}, d.label), el('dd', {}, wertVon(d))])) : '',
     inhalt,
     el('p', { className: 'lesebreite' }, satz(q)),
     q.vault ? el('p', { className: 'hinweis lesebreite' }, `Danach fragt ${q.vault}, weil Mail-Tools dafür das Passwort des Postfachs braucht.`) : '',

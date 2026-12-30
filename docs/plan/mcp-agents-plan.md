@@ -53,6 +53,7 @@ Not part of this plan: that the interface itself asks for the passkey before mov
 | Rules | create, change, delete own rules | changes | passkey, then free for 1 hour |
 | Sort | move the mails of a dry run, undo a run | changes | passkey, then free for 1 hour |
 
+- **Since then: listing the accounts never asks** (`list_accounts`), so that an agent can choose where to search before it asks for anything.
 - **The default is the owner's choice,** for reading as well as for changes. Asking every time was the alternative for changes: more
   control, more requests. It can still be set.
 - **Each toolset is set per agent** to *off*, *no passkey*, *passkey for a while* (15 minutes, 1 hour, 4 hours, until Mail-Tools closes) or

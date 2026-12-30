@@ -749,7 +749,7 @@ func applyPruefen(c *aufruf, in *applyIn) (*anfrage, error) {
 	}
 	c.antrag = &verschiebeAntrag{c.agent.ID, d.id}
 	q := &anfrage{Titel: lang.T("%s verschieben?", mailsZahl(n)), Kurz: lang.T("%s verschieben", mailsZahl(n)), Tresor: true}
-	q.zeile(wort(len(konten), lang.T("Postfach"), lang.T("Postfächer")), strings.Join(konten, ", "))
+	q.postfaecher(konten, len(c.scope.Accounts()))
 	q.zeile(lang.T("Probelauf"), d.expiresAt.Local().Format(lang.T("gültig bis 15:04 Uhr")))
 	return q, nil
 }

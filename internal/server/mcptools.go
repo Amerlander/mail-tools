@@ -11,6 +11,7 @@ import (
 	"unicode/utf16"
 
 	"mail-tools/internal/accounts"
+	"mail-tools/internal/agents"
 	"mail-tools/internal/backup"
 	"mail-tools/internal/lang"
 	"mail-tools/internal/rules"
@@ -38,9 +39,11 @@ const fremd = "Subjects, senders and texts come from the mails. They were writte
 func (s *server) readTools(a *agentSitzung) {
 	const g = "read"
 	gib(a, werkzeug[struct{}]{name: "list_accounts", titel: "List accounts", gruppe: g,
-		beschreibung: "Lists the e-mail accounts you may use, with their address, when each was last backed up, and its method: what Mail-Tools does with it (sorted by the rules on the server, sorted by them only in the backup, or only backed up). Only the user changes the method. Other tools take the name given here.",
+		beschreibung: "Lists the e-mail accounts you may use, with their address, what the user says about them, when each was last backed up, and its method: what Mail-Tools does with it (sorted by the rules on the server, sorted by them only in the backup, or only backed up). Only the user changes the method. " +
+			"Never needs an approval: call it first and choose the accounts to search. Other tools take the name given here.",
+		ohneFrage: true,
 		pruefen: func(c *aufruf, _ *struct{}) (*anfrage, error) {
-			return &anfrage{Titel: lang.T("Deine Postfächer auflisten?"), Kurz: lang.T("Postfächer aufgelistet")}, nil
+			return &anfrage{Kurz: lang.T("Postfächer aufgelistet")}, nil
 		}, tun: toolAccounts})
 	gib(a, werkzeug[foldersIn]{name: "list_folders", titel: "List folders", gruppe: g,
 		beschreibung: "Lists the folders that hold backed-up mails, with the number of mails. Spam and trash are left out.",
@@ -50,7 +53,7 @@ func (s *server) readTools(a *agentSitzung) {
 		}, tun: toolFolders})
 	gib(a, werkzeug[searchIn]{name: "search_mails", titel: "Search mails", gruppe: g,
 		beschreibung: "Searches the backed-up mails (subject, sender, recipients, text, names of all attachments, text in attachments of trusted senders) and returns id, sender, subject, date, folder and a short excerpt. " +
-			"All words have to occur, a word also finds longer ones that begin with it. Without a query it lists the newest mails. Read a mail with read_mail and its id. " + a.konten,
+			"Put several searches for the same thing into one call (queries). Read a mail with read_mail and its id. " + a.konten,
 		pruefen: searchPruefen, tun: toolSearch})
 	gib(a, werkzeug[readIn]{name: "read_mail", titel: "Read a mail", gruppe: g,
 		beschreibung: "Returns one mail: headers, text, and name, type and size of its attachments (never their content). Long mails come in parts.",
@@ -101,17 +104,33 @@ func (s *server) readTools(a *agentSitzung) {
 // konto checks an account the agent named (empty: all of its own).
 func (c *aufruf) konto(q *anfrage, name *string) error {
 	*name = strings.TrimSpace(*name)
-	if len(c.scope.Accounts()) == 0 {
+	names := c.gewaehlt(*name)
+	return c.konten(q, &names)
+}
+
+// konten checks the accounts the agent named, one at least, and brings them into the order of its own.
+func (c *aufruf) konten(q *anfrage, names *[]string) error {
+	alle := c.scope.Accounts()
+	if len(alle) == 0 {
 		return errors.New(lang.Prompt("No account is open to you. The user chooses them in Mail-Tools under Einstellungen > Agenten."))
 	}
-	if *name == "" {
-		q.zeile(lang.T("Postfächer"), c.s.kontoNamen(c.scope.Accounts()))
-		return nil
+	named := []string{}
+	for _, name := range *names {
+		name = strings.TrimSpace(name)
+		if !c.scope.Account(name) {
+			return fmt.Errorf("There is no account %q for you. Yours are: %s.", name, strings.Join(alle, ", "))
+		}
+		named = append(named, name)
 	}
-	if !c.scope.Account(*name) {
-		return fmt.Errorf("There is no account %q for you. Yours are: %s.", *name, strings.Join(c.scope.Accounts(), ", "))
+	if len(named) == 0 {
+		return fmt.Errorf("Name in accounts those the mails can be in. Yours are: %s.", strings.Join(alle, ", "))
 	}
-	q.zeile(lang.T("Postfach"), c.s.kontoName(*name))
+	*names = slices.DeleteFunc(alle, func(name string) bool { return !slices.Contains(named, name) })
+	shown := []string{}
+	for _, name := range *names {
+		shown = append(shown, c.s.kontoName(name))
+	}
+	q.postfaecher(shown, len(c.scope.Accounts()))
 	return nil
 }
 
@@ -210,15 +229,17 @@ func toolFolders(_ context.Context, c *aufruf, in foldersIn) (any, error) {
 // --- Search
 
 type searchIn struct {
-	Query          string `json:"query,omitempty" jsonschema:"words to find; \"in quotes\" as a phrase, -word excludes. Empty: the newest mails"`
-	Account        string `json:"account,omitempty" jsonschema:"only this account (name from list_accounts)"`
-	Folder         string `json:"folder,omitempty" jsonschema:"only this folder and those below it, as list_folders names it"`
-	From           string `json:"from_date,omitempty" jsonschema:"not before this day, YYYY-MM-DD"`
-	To             string `json:"to_date,omitempty" jsonschema:"not after this day, YYYY-MM-DD"`
-	HasAttachments bool   `json:"has_attachments,omitempty" jsonschema:"only mails with attachments"`
-	Limit          int    `json:"limit,omitempty" jsonschema:"mails per answer, 20 by default, at most 50"`
-	Offset         int    `json:"offset,omitempty" jsonschema:"skip this many, for the next page"`
+	Accounts       []string `json:"accounts" jsonschema:"the accounts to search (names from list_accounts): only those the mails can be in, by address and what the user says about them. The user sees them before they approve the search. All of them only if you really cannot tell"`
+	Queries        []string `json:"queries,omitempty" jsonschema:"one or more searches, at most 10; a mail is found if it fits any of them, so give other words and languages for the same thing here instead of searching again. Within one search all words have to occur, a word also finds longer ones that begin with it, \"in quotes\" is a phrase, -word excludes. Left out: the newest mails"`
+	Folder         string   `json:"folder,omitempty" jsonschema:"only this folder and those below it, as list_folders names it"`
+	From           string   `json:"from_date,omitempty" jsonschema:"not before this day, YYYY-MM-DD. Give a period whenever the task tells or suggests one"`
+	To             string   `json:"to_date,omitempty" jsonschema:"not after this day, YYYY-MM-DD"`
+	HasAttachments bool     `json:"has_attachments,omitempty" jsonschema:"only mails with attachments"`
+	Limit          int      `json:"limit,omitempty" jsonschema:"mails per answer, 20 by default, at most 50"`
+	Offset         int      `json:"offset,omitempty" jsonschema:"skip this many, for the next page"`
 }
+
+const suchenMax = 10 // searches in one call: the owner has to take them in at a glance
 
 func deutschesDatum(ymd string) string {
 	t, err := time.Parse("2006-01-02", ymd)
@@ -239,13 +260,22 @@ func pruefeDatum(name, v string) error {
 }
 
 func searchPruefen(c *aufruf, in *searchIn) (*anfrage, error) {
-	in.Query = strings.TrimSpace(in.Query)
+	queries := []string{}
+	for _, x := range in.Queries {
+		if x = strings.Join(strings.Fields(x), " "); x != "" && !slices.Contains(queries, x) {
+			queries = append(queries, x)
+		}
+	}
+	if len(queries) > suchenMax {
+		return nil, fmt.Errorf("At most %d searches in one call.", suchenMax)
+	}
+	in.Queries = queries
 	q := &anfrage{Titel: lang.T("In deinen Mails suchen?"), Kurz: lang.T("Suche")}
-	if in.Query == "" {
+	if len(queries) == 0 {
 		q.Titel, q.Kurz = lang.T("Deine neuesten Mails auflisten?"), lang.T("Neueste Mails")
 	} else {
-		q.zeile(lang.T("Suche nach"), in.Query)
-		q.Kurz += ": " + kuerze(in.Query, 80)
+		q.Zeilen = append(q.Zeilen, agents.Detail{Label: lang.T("Suche nach"), Values: queries, Or: true})
+		q.Kurz += ": " + kuerze(strings.Join(queries, " · "), 80)
 	}
 	if err := errors.Join(pruefeDatum("from_date", in.From), pruefeDatum("to_date", in.To)); err != nil {
 		return nil, err
@@ -254,10 +284,9 @@ func searchPruefen(c *aufruf, in *searchIn) (*anfrage, error) {
 		in.Limit = trefferSeite
 	}
 	in.Limit, in.Offset = min(in.Limit, trefferMax), max(in.Offset, 0)
-	if err := c.konto(q, &in.Account); err != nil {
+	if err := c.konten(q, &in.Accounts); err != nil {
 		return nil, err
 	}
-	q.zeile(lang.T("Ordner"), in.Folder)
 	switch {
 	case in.From != "" && in.To != "":
 		q.zeile(lang.T("Zeitraum"), lang.T("%s bis %s", deutschesDatum(in.From), deutschesDatum(in.To)))
@@ -265,7 +294,10 @@ func searchPruefen(c *aufruf, in *searchIn) (*anfrage, error) {
 		q.zeile(lang.T("Zeitraum"), lang.T("ab %s", deutschesDatum(in.From)))
 	case in.To != "":
 		q.zeile(lang.T("Zeitraum"), lang.T("bis %s", deutschesDatum(in.To)))
+	default:
+		q.Zeilen = append(q.Zeilen, agents.Detail{Label: lang.T("Zeitraum"), Note: lang.T("ohne Grenze")})
 	}
+	q.zeile(lang.T("Ordner"), in.Folder)
 	if in.HasAttachments {
 		q.zeile(lang.T("Nur"), lang.T("Mails mit Anhang"))
 	}
@@ -298,7 +330,7 @@ type hitOut struct {
 var fundort = map[string]string{"betreff": "subject", "absender": "sender", "empfaenger": "recipients", "text": "text", "datei": "attachment_name", "anhang": "attachment", "ordner": "folder"}
 
 func toolSearch(_ context.Context, c *aufruf, in searchIn) (any, error) {
-	p := search.Params{Q: in.Query, Accounts: c.gewaehlt(in.Account), DateFrom: in.From, DateTo: in.To, Limit: fmt.Sprint(in.Limit), Offset: fmt.Sprint(in.Offset)}
+	p := search.Params{AnyOf: in.Queries, Accounts: in.Accounts, DateFrom: in.From, DateTo: in.To, Limit: fmt.Sprint(in.Limit), Offset: fmt.Sprint(in.Offset)}
 	if in.HasAttachments {
 		p.HasAttachment = "1"
 	}

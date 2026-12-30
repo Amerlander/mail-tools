@@ -16,6 +16,10 @@ import (
 type Detail struct {
 	Label string `json:"label"`
 	Value string `json:"value"`
+
+	Values []string `json:"values,omitempty"` // instead of Value several things, each shown for itself
+	Or     bool     `json:"or,omitempty"`     // one of Values is enough
+	Note   string   `json:"note,omitempty"`   // beside it, quieter
 }
 
 // Call is what an agent wants to do.
