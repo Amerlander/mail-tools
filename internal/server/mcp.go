@@ -464,8 +464,10 @@ func (c *aufruf) aenderung(what string, effect agents.Effect, fehler bool, titel
 	c.s.Agents.Record(e)
 	if c.s.MeldeAgenten != nil {
 		klick := lang.T("\nHier klicken, um es anzusehen oder zurückzunehmen.")
-		if effect.Undone || effect.Draft != nil {
+		if effect.Undone {
 			klick = lang.T("\nHier klicken, um es anzusehen.")
+		} else if effect.Draft != nil {
+			klick = lang.T("\nHier klicken, um ihn in ein anderes Postfach zu legen.")
 		}
 		go c.s.MeldeAgenten("aenderungen", c.agent.Name+" "+titel, text+klick)
 	}

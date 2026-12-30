@@ -114,7 +114,9 @@ Not part of this plan: that the interface itself asks for the passkey before mov
 
 - **Drafts are never sent.** They land in the account's drafts folder; the owner checks and sends them in Mailbird.
 - Plain text, no attachments: an attachment would let an agent take any file from this PC into a mail.
-- An agent cannot change or delete a draft. A better version is a second draft.
+- An agent cannot delete a draft. At first it could not change one either, a better version was a second draft. **Since 2026-12-30** it changes its own as long as the owner has not,
+  and the owner brings a draft into another mailbox from the log (`docs/program.md` “Agents”).
+- **Since 2026-12-30** a draft is text and HTML: a mail program that edits drafts as HTML made one paragraph of the plain text.
 
 ### Technology
 

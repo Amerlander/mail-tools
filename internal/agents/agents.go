@@ -75,7 +75,7 @@ type Toolset struct {
 var Toolsets = []Toolset{
 	{Key: "read", Label: "Suchen und lesen", Hint: "Mails suchen und lesen, Ordner und Regeln ansehen, Probelauf, neue Mails holen. Verändert nichts.",
 		Unlock: "reading"},
-	{Key: "drafts", Label: "Entwürfe", Hint: "Neue Mails und Antworten in den Entwurfsordner legen. Verschicken kannst nur du, im Mailprogramm.", Unlock: "reading"},
+	{Key: "drafts", Label: "Entwürfe", Hint: "Neue Mails und Antworten in den Entwurfsordner legen und sie danach verbessern, solange du sie nicht selbst änderst. Verschicken kannst nur du, im Mailprogramm.", Unlock: "reading"},
 	{Key: "rules", Label: "Regeln", Hint: "Eigene Regeln anlegen, ändern und löschen. Sie gelten ab dem nächsten Lauf.", Unlock: "changes"},
 	{Key: "sort", Label: "Sortieren", Hint: "Die Mails eines Probelaufs verschieben und Läufe rückgängig machen.", Unlock: "changes"},
 }

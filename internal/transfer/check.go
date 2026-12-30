@@ -217,9 +217,23 @@ func newMailbox(list []*imap.ListData) *Mailbox {
 
 // DraftsFolder finds the folder for drafts: the one the server marks, otherwise the one with a usual name. name is how to call
 // it, without the server's prefix. Both are empty if there is none.
-func DraftsFolder(list []*imap.ListData) (path, name string) {
+func DraftsFolder(list []*imap.ListData) (path, name string) { return folderOf(list, Drafts) }
+
+// TrashFolder finds the trash in the same way.
+func TrashFolder(list []*imap.ListData) (path, name string) {
+	for _, l := range list { // several may look like one
+		if slices.ContainsFunc(l.Attrs, func(a imap.MailboxAttr) bool { return strings.EqualFold(string(a), string(imap.MailboxAttrTrash)) }) {
+			if path, name = folderOf([]*imap.ListData{l}, Trash); path != "" {
+				return path, name
+			}
+		}
+	}
+	return folderOf(list, Trash)
+}
+
+func folderOf(list []*imap.ListData, kind string) (path, name string) {
 	for _, f := range newMailbox(list).Folders {
-		if f.Kind == Drafts {
+		if f.Kind == kind {
 			return f.Path, strings.Join(f.Segments, "/")
 		}
 	}

@@ -310,9 +310,9 @@ func (c *Conn) watch(ctx context.Context, interruptible bool, limit time.Duratio
 
 // Select waehlt einen Ordner (readOnly: EXAMINE) und liefert dessen UIDValidity. Ist er schon ausgewaehlt
 // (schreibend, oder lesend und nur Lesen verlangt), bleibt es dabei, wie getMailboxLock in imapflow.
-// For writing only a connection that may move or delete opens it (Access): every move and every deletion passes here.
+// For writing only a connection that may move, delete or put a draft away opens it (Access): every move and every deletion passes here.
 func (c *Conn) Select(ctx context.Context, mailbox string, readOnly bool) (uint32, error) {
-	if !readOnly && c.access&(Move|Delete) == 0 {
+	if !readOnly && c.access&(Move|Delete|PutAway) == 0 {
 		return 0, &DeniedError{Move}
 	}
 	if c.sel == mailbox && (!c.selRO || readOnly) {

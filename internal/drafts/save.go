@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -27,8 +28,9 @@ import (
 // looks for that Message-ID in the drafts folder first, right away or when the same draft is asked for again, also after a
 // restart.
 
-// keep: how long a draft is remembered. Until then the same one is not written a second time while the first is still there.
-const keep = 7 * 24 * time.Hour
+// keep: how long a draft is remembered, from its last version on. Until then the same one is not written a second time while the first is still
+// there, and it can be changed and brought into another account.
+const keep = 30 * 24 * time.Hour
 
 // retries: how long to wait before connecting again after the connection broke while sending
 var retries = []time.Duration{time.Second, 5 * time.Second, 20 * time.Second}
@@ -40,26 +42,57 @@ var (
 	ErrUnclear = errors.New("unclear whether the draft arrived")
 )
 
-// Box remembers what was written. File is drafts.json in the data folder; it holds no text of a mail.
+// Box remembers what was written. File is drafts.json in the data folder. It holds the drafts themselves: only so it is known what is to stay when
+// an agent changes a part of one, and whether the owner has changed it.
 type Box struct {
 	File string
 	mu   sync.Mutex // one draft after another
+	file sync.Mutex // reading and writing File; nobody waits for the mail server to read it
 }
+
+// Connect logs in to an account.
+type Connect func(ctx context.Context, account string, access imapx.Access) (*imapx.Conn, error)
 
 // Saved says where a draft lies.
 type Saved struct {
+	Key    string // names the draft from now on, whatever becomes of it
 	Folder string // the name to show
 	Before bool   // it was known to be there already, nothing was written
+	Left   bool   // a former version could not be put into the trash and still lies beside it (change.go)
 }
 
+// version of a draft, as it was written. Another one has another Message-ID.
+type version struct {
+	Draft   string `json:"draft"` // checksum of account and draft
+	ID      string `json:"messageId"`
+	Account string `json:"account,omitempty"`
+	Content *Draft `json:"content,omitempty"`
+}
+
+// entry is a draft. Those written by an earlier Mail-Tools have only a version without account and content.
 type entry struct {
-	Draft string    `json:"draft"` // checksum of account and draft
-	ID    string    `json:"messageId"`
+	version
 	At    time.Time `json:"at"`
 	There bool      `json:"there"` // the server has confirmed it
+	Key   string    `json:"key,omitempty"`
+	Agent string    `json:"agent,omitempty"` // the ID of the agent that wrote it
+	Old   []version `json:"old,omitempty"`   // former ones that are still to go into the trash, oldest first
+}
+
+func newVersion(account string, d Draft) (version, error) {
+	same := d
+	same.From.Name = "" // comes from the newest sent mail, which may be another one at the next try
+	raw, err := json.Marshal(same)
+	if err != nil {
+		return version{}, err
+	}
+	sum := sha256.Sum256(append([]byte(account+"\x00"), raw...))
+	return version{Draft: hex.EncodeToString(sum[:]), Account: account, Content: &d}, nil
 }
 
 func (b *Box) read(now time.Time) ([]entry, error) {
+	b.file.Lock()
+	defer b.file.Unlock()
 	raw, err := os.ReadFile(b.File)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, nil
@@ -85,6 +118,8 @@ func (b *Box) write(list []entry) error {
 	if err != nil {
 		return err
 	}
+	b.file.Lock()
+	defer b.file.Unlock()
 	tmp := b.File + ".tmp"
 	f, err := os.OpenFile(tmp, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o600)
 	if err != nil {
@@ -103,44 +138,49 @@ func newMessageID(from string) string {
 	return "<" + hex.EncodeToString(b) + from[strings.LastIndexByte(from, '@'):] + ">"
 }
 
-// Save writes d into the drafts folder of the account that connect logs in to. Nothing was written if it fails, unless the
-// error is ErrUnclear.
-func (b *Box) Save(ctx context.Context, account string, d Draft, connect func(context.Context) (*imapx.Conn, error)) (Saved, error) {
+// Save writes d into the drafts folder of the account, for the agent with this ID. Nothing was written if it fails, unless the error is ErrUnclear.
+func (b *Box) Save(ctx context.Context, account, agent string, d Draft, connect Connect) (Saved, error) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	same := d
-	same.From.Name = "" // comes from the newest sent mail, which may be another one at the next try
-	raw, err := json.Marshal(same)
+	v, err := newVersion(account, d)
 	if err != nil {
 		return Saved{}, err
 	}
-	sum := sha256.Sum256(append([]byte(account+"\x00"), raw...))
-	e := entry{Draft: hex.EncodeToString(sum[:])}
 	now := time.Now()
 	list, err := b.read(now)
 	if err != nil {
 		return Saved{}, err
 	}
-	others := []entry{}
+	e, others := entry{version: v}, []entry{}
 	for _, x := range list {
-		if x.Draft == e.Draft {
+		if x.Draft == v.Draft {
 			e = x
+			e.Account, e.Content = v.Account, v.Content
 		} else {
 			others = append(others, x)
 		}
 	}
-	note := func() error { return b.write(append(others, e)) }
+	if e.Key == "" {
+		e.Key, e.Agent = rand.Text()[:12], agent
+	}
+	return b.put(ctx, &e, others, others, now, d.raw, connect)
+}
 
+// put brings the version of e to the server, as mail makes it. others are the drafts beside it, before is what drafts.json holds again if the
+// server refuses it.
+func (b *Box) put(ctx context.Context, e *entry, others, before []entry, now time.Time, mail func(id string, now time.Time) []byte, connect Connect) (Saved, error) {
+	note := func() error { return b.write(append(slices.Clip(others), *e)) }
 	maybe := e.ID != "" && !e.There // sent before, without an answer
 	for i := 0; ; i++ {
-		s, sent, err := b.attempt(ctx, d, &e, maybe, now, note, connect)
+		s, sent, err := b.attempt(ctx, e, maybe, now, note, mail, connect)
+		s.Key = e.Key
 		maybe = maybe || sent
 		var no *imap.Error
 		switch {
 		case err == nil:
 			return s, nil
 		case errors.As(err, &no) && no.Type != imap.StatusResponseTypeBye && sent:
-			b.write(others) // the server refused it, so it is not there
+			b.write(before) // the server refused it, so it is not there
 			return s, err
 		case !maybe, errors.Is(err, ErrNoFolder):
 			return s, err
@@ -156,9 +196,9 @@ func (b *Box) Save(ctx context.Context, account string, d Draft, connect func(co
 }
 
 // attempt: once with one connection. sent is true as soon as the server may have the draft.
-func (b *Box) attempt(ctx context.Context, d Draft, e *entry, maybe bool, now time.Time, note func() error,
-	connect func(context.Context) (*imapx.Conn, error)) (s Saved, sent bool, err error) {
-	conn, err := connect(ctx)
+func (b *Box) attempt(ctx context.Context, e *entry, maybe bool, now time.Time, note func() error, mail func(id string, now time.Time) []byte,
+	connect Connect) (s Saved, sent bool, err error) {
+	conn, err := connect(ctx, e.Account, imapx.Add)
 	if err != nil {
 		return s, false, err
 	}
@@ -191,13 +231,13 @@ func (b *Box) attempt(ctx context.Context, d Draft, e *entry, maybe bool, now ti
 		}
 	}
 	if e.ID == "" {
-		e.ID = newMessageID(d.From.Address)
+		e.ID = newMessageID(e.Content.From.Address)
 	}
 	e.At, e.There = now, false
 	if err := note(); err != nil {
 		return s, false, err
 	}
-	src := d.raw(e.ID, now)
+	src := mail(e.ID, now)
 	err = conn.Do(ctx, true, func(cl *imapclient.Client) error {
 		cmd := cl.Append(folder, int64(len(src)), &imap.AppendOptions{Flags: []imap.Flag{imap.FlagDraft, imap.FlagSeen}, Time: now})
 		_, werr := cmd.Write(src)
@@ -218,13 +258,18 @@ func has(ctx context.Context, conn *imapx.Conn, folder, id string) (bool, error)
 	if _, err := conn.Select(ctx, folder, true); err != nil {
 		return false, err
 	}
-	found := false
-	err := conn.Do(ctx, true, func(cl *imapclient.Client) error {
+	uids, err := find(ctx, conn, id)
+	return len(uids) > 0, err
+}
+
+// find: the mails with this Message-ID in the open folder.
+func find(ctx context.Context, conn *imapx.Conn, id string) (uids []imap.UID, err error) {
+	err = conn.Do(ctx, true, func(cl *imapclient.Client) error {
 		data, err := cl.UIDSearch(&imap.SearchCriteria{Header: []imap.SearchCriteriaHeaderField{{Key: "Message-ID", Value: id}}}, nil).Wait()
 		if err == nil {
-			found = len(data.AllUIDs()) > 0
+			uids = data.AllUIDs()
 		}
 		return err
 	})
-	return found, err
+	return uids, err
 }

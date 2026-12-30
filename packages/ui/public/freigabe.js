@@ -128,7 +128,7 @@ async function ladeInhalt(b) {
     if (b.fertig) return
     if (x.verschieben) zeigeMails(b, x.verschieben, { neu: true })
     else if (x.zurueck) zeigeMails(b, [x.zurueck], { zurueck: true })
-    else if (x.entwurf) b.inhalt.replaceChildren(...entwurfTeile(x.entwurf))
+    else if (x.entwurf) b.inhalt.replaceChildren(...entwurfTeile(x.entwurf, b.q.agent))
     else b.inhalt.replaceChildren(...regelTeile(x))
     b.gesehen = true
   } catch (e) {
@@ -175,7 +175,7 @@ function regelTeile({ vorher, nachher, treffer, trefferFehler, ort, ordner }) {
 }
 
 /** The whole mail as it will lie in the drafts folder. The address always stands beside the name, which anybody can choose */
-function entwurfTeile({ konto, von, an, cc, betreff, text, zitat, hinweise }) {
+function entwurfTeile({ konto, von, an, cc, betreff, text, zitat, hinweise, ersetzt, aus }, wer) {
   const adressen = l => l.map(a => el('div', {}, a.name ? `${a.name} <${a.address}>` : a.address))
   const angabe = (wort, wert) => [el('dt', {}, wort), el('dd', {}, wert)]
   return [
@@ -185,6 +185,7 @@ function entwurfTeile({ konto, von, an, cc, betreff, text, zitat, hinweise }) {
       angabe('An', an.length ? adressen(an) : 'noch niemand, das trägst du im Mailprogramm ein'),
       cc.length ? angabe('Kopie an', adressen(cc)) : [],
       angabe('Betreff', el('b', {}, betreff))),
+    ersetzt ? el('p', { className: 'lesebreite' }, `So sieht er danach aus. Das ersetzt den Entwurf, den ${wer} ${vorWann(ersetzt)} geschrieben hat${aus ? `, bisher in ${kontoName(aus)}` : ''}. Die bisherige Fassung kommt in den Papierkorb. Hast du ihn inzwischen selbst geändert, bleibt er, wie er ist.`) : '',
     ...hinweise.map(h => el('p', { className: 'warnung lesebreite' }, h)),
     el('div', { className: 'fg-text lesebreite' }, text),
     zitat ? el('details', { className: 'fg-zitat' }, el('summary', {}, 'Darunter: die Mail, auf die er antwortet'), el('div', { className: 'fg-text lesebreite' }, zitat)) : '',

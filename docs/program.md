@@ -485,7 +485,7 @@ Alle Werkzeuge lesen die Konten aus `accounts.json` im Datenordner (nicht im Git
     “The rules at the backup”). Before there were methods, an account got it where the owner had sorted the backup, but not the mailbox; it also has it if its method was lost.
 - **Only „Postfach sortieren“ can move on the server.** The connection itself refuses it for all others: `imapx.Dial` gets what the caller may do (`internal/imapx/access.go`), only reading if it does not say.
   That holds for every run, agents, the assistant, the command line, undo, „Falscher Ordner“, „Unbestätigt“ and „Vielleicht kein Spam“, and the page does not offer them there. Three things the owner asks for still
-  add mails to any mailbox: restoring, copying to another account and the draft of an agent. One thing deletes there, with every method, and only once the owner has switched it on: the deletion period („Auf dem Server“ under „Wie lange Mails bleiben“, see “Backup”). Undoing an earlier run works again once the account is back on „Postfach sortieren“.
+  add mails to any mailbox: restoring, copying to another account and the draft of an agent. One thing moves there: the former version of such a draft goes to the trash (“Agents”). One thing deletes there, with every method, and only once the owner has switched it on: the deletion period („Auf dem Server“ under „Wie lange Mails bleiben“, see “Backup”). Undoing an earlier run works again once the account is back on „Postfach sortieren“.
 - **`sorter.enabled` and `backup.enabled`** are the two switches of earlier versions. They are written to match, so that such a version on the same folder sorts nothing it must not. If the fields contradict each other,
   because an earlier version or a hand changed them, the more careful one counts: without `sorter.enabled` nothing is sorted. `account-methods.json` beside it remembers the methods, because an earlier version drops the
   field when it saves an account. At the first start with methods each account got the one that matches what its runs did before.
@@ -916,15 +916,21 @@ rules and sort by them. They never send or delete a mail. Off by default.
   does. One approval is for both, and the approval page names the folder and its group beside the rule; without it neither is made. For a chain into a new folder the agent saves the rule that makes the folder first, then the one that applies in it. Icon and colour are the plain ones,
   or the colour of the folders beside it. Changing and deleting target folders stays with the user.
 - **Drafts:** a new mail or a reply lands in the drafts folder of the account, the one the server marks or one with a usual name. Without such a folder
-  nothing is written. The owner checks it in the mail program and sends it from there. Plain text, no attachments. The approval page shows the whole
+  nothing is written. The owner checks it in the mail program and sends it from there. No attachments. The agent writes plain text; the draft holds it as text and as HTML
+  with a line for each line (`internal/drafts/html.go`), because some mail programs edit a draft as HTML and lose the paragraphs of plain text. The approval page shows the whole
   mail with every address. A reply goes to the `Reply-To` of the mail, otherwise to its sender, and to all only when the agent asks for that; the page
   says so if the `Reply-To` is not the sender. The name in the sender field comes from the newest sent mail in the backup. If the connection breaks
   while a draft is written, Mail-Tools looks for it by its Message-ID before it writes it again (`drafts.json`), so there is one draft and not two. An
-  agent cannot change or delete a draft.
+  agent cannot delete a draft.
+- **Another version of a draft:** `change_draft` changes text, subject, recipients or the account of a draft the same agent wrote in the last 30 days, named by the `draft_id` it got or by the id the search gives the draft. The approval page shows the
+  whole mail as it will be. A mail on the server cannot be changed, so the new version is written first and the former one then goes to the trash of its account (`internal/drafts/change.go`); without a trash nothing is changed. That works in every
+  mailbox, whatever its method (`imapx.PutAway`). Once the owner has edited the draft, it is theirs: the agent is refused. A mail program may save it under another Message-ID then, and Mail-Tools no longer finds it.
+- **Into another mailbox:** in the log each draft has „In anderes Postfach …“ at its newest change. It goes there as it lies in the mail program, with what the owner has changed or attached; only the sender becomes that of the other mailbox. An agent whose
+  accounts do not include that one can no longer change it.
 - **Taking it back:** every change gives a notification, also in the free time and without a passkey. A click on it opens the log under „Einstellungen ›
   Programm“ with the changes alone. There a new rule is deleted, a changed one gets its former version back, a deleted one returns to its
   place, and a run is undone. That goes as long as the rule is still what the agent made of it. A target folder
-  made with the rule goes back with it. If another rule sorts into it or applies in it by then, only the first rule goes, and the folder has a button of its own there once no rule needs it. A folder the user has changed is theirs and stays. A draft is deleted in the mail program.
+  made with the rule goes back with it. If another rule sorts into it or applies in it by then, only the first rule goes, and the folder has a button of its own there once no rule needs it. A folder the user has changed is theirs and stays. A draft is deleted in the mail program, and from the log it can go into another mailbox.
 - **Ending it:** „Jetzt sperren“ ends the free time of an agent, „Entfernen“ (menu „⋯“) cuts it off at once, and switching the access off, on the page or in
   the tray menu, or restarting Mail-Tools ends all approvals. What loosens the protection (another agent, more accounts, a choice or level
   that allows more or asks less, another passkey) needs the passkey itself.
@@ -939,7 +945,8 @@ rules and sort by them. They never send or delete a mail. Off by default.
   need the passkey are refused; they keep their accounts and levels.
 - Files in the data folder: `agents.json` (agents and levels), `passkeys.json`, `agents-log.jsonl` (the last 1,000 calls and, counted
   apart, the last 1,000 changes with the former version of a rule; without mail text; the page shows them under „Protokoll“; of a new draft it holds
-  recipients and subject, which the agent wrote itself), `drafts.json` (checksum and Message-ID of the drafts of the last 7 days).
+  recipients and subject, which the agent wrote itself), `drafts.json` (the drafts of the last 30 days with their text and Message-ID,
+  so that a change of one part keeps the rest and an edit of the owner is noticed).
 
 ## Hintergrund, Tray-Symbol und Zeitplan
 
@@ -1011,7 +1018,7 @@ dem Zeitplan kommt als Windows-Benachrichtigung. Für die Meldung, dass ein Agen
   `internal/publicnet`, which keeps them out of the home network. The way around that for demo and tests is `internal/unsub/unsubtest`, which the program must not import (a test watches over it).
 - `internal/agents`: who may do what: agents, passkeys, open requests, log. The MCP address and its tools are in `internal/server`
   (`mcp.go`, `mcptools.go`, `mcpaendern.go` for rules and sorting, `mcpentwurf.go` for drafts, `agentenlog.go` for the approval page and the log); whatever they read goes through `search.Scope`, which leaves out other accounts, spam and trash.
-- `internal/drafts`: composes a draft or a reply and writes it into the drafts folder, once and not twice.
+- `internal/drafts`: composes a draft or a reply and writes it into the drafts folder, once and not twice, and puts another version in its place.
 - `internal/update`: looks for releases on GitHub and replaces the program file, also for `cmd/build -install`.
 - `internal/desktop`: symbol, notifications and start at sign-in, for Windows (user32/shell32) and the Mac (AppKit), both without cgo.
 - `internal/macapp`: the program as an app of the Mac: where it lies, unpacking an update, the move into the folder „Programme“.

@@ -391,6 +391,32 @@ const nimmZurueck = e => aktion(async () => {
   fokusRetten($('#ag-protokoll > summary'))
 })
 
+/** Brings a draft into another mailbox, as it lies in the mail program now */
+const legeUm = (e, andere) => aktion(async () => {
+  const wahl = el('select', { id: 'ag-ziel', autocomplete: 'off' }, andere.map(k => el('option', { value: k.name }, k.display)))
+  if (!await bestaetige({
+    titel: 'In welches Postfach soll der Entwurf?', ok: 'Umlegen',
+    zeilen: [`Er liegt jetzt in ${kontoName(e.entwurf.konto)}.`, el('div', { className: 'dialog-felder' }, el('label', {}, 'Postfach', wahl)),
+      'Als Absender steht danach die Adresse des neuen Postfachs darin, alles andere bleibt. Die bisherige Fassung kommt in den Papierkorb.'],
+  })) return
+  const ziel = wahl.value
+  try {
+    melde('Lege den Entwurf um …')
+    const { rest } = await api(`/api/agenten/entwuerfe/${e.entwurf.key}/postfach`, { method: 'POST', body: { konto: ziel } })
+    melde(rest ? `Der Entwurf liegt jetzt in ${kontoName(ziel)}. Die bisherige Fassung ließ sich nicht in den Papierkorb legen, lösche sie im Mailprogramm.` : `Der Entwurf liegt jetzt in ${kontoName(ziel)}.`)
+  } finally {
+    await ladeProtokoll()
+  }
+  fokusRetten($('#ag-protokoll > summary'))
+})
+
+/** Of a draft: the button, and where it lies by now */
+function entwurfAktion(e) {
+  const andere = konten().filter(k => k.name !== e.entwurf.konto)
+  return [andere.length ? knopf('In anderes Postfach …', legeUm(e, andere)) : '',
+    e.entwurf.konto !== e.change.draft.account ? el('span', { className: 'unterzeile' }, `liegt jetzt in ${kontoName(e.entwurf.konto)}`) : '']
+}
+
 function protokollZeile(e) {
   const nein = NEIN.includes(e.how)
   const zurueck = e.zurueck === 'lauf' && e.laeufe.every(l => nichtSortiert(l.account)) ? el('span', { className: 'hinweis' }, NUR_SORTIERT) : e.zurueck ? knopf(zurueckWie(e)?.text ?? 'Lauf rückgängig machen', nimmZurueck(e)) : ''
@@ -402,7 +428,7 @@ function protokollZeile(e) {
     el('td', { className: 'ag-aufruf', attrs: { 'data-label': 'Aufruf' } }, el('div', {}, e.what || e.tool, was, e.what ? el('span', { className: 'unterzeile' }, e.tool) : '')),
     el('td', { attrs: { 'data-label': 'Freigabe' } }, el('div', { className: nein ? 'warnung' : '' }, WIE[e.how] ?? e.how,
       e.failed && !nein ? el('span', { className: 'unterzeile warnung' }, 'mit Fehler beendet') : '')),
-    el('td', { className: 'aktionen' }, zurueck, e.stand ? el('span', { className: zurueck ? 'unterzeile' : 'hinweis' }, e.stand) : ''))
+    el('td', { className: 'aktionen' }, zurueck, e.entwurf ? entwurfAktion(e) : '', e.stand ? el('span', { className: zurueck ? 'unterzeile' : 'hinweis' }, e.stand) : ''))
 }
 
 let protokollGezeigt = ''

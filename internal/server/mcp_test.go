@@ -35,6 +35,7 @@ type agentTest struct {
 	key           *agentstest.Key
 	info, privat  string // account names
 	infoIMAP      *imaptest.Server
+	privatIMAP    *imaptest.Server
 	letzteAntwort string
 }
 
@@ -57,15 +58,14 @@ func agentServer(t *testing.T) *agentTest {
 		}
 		return name, s
 	}
-	var privat *imaptest.Server
 	f.info, f.infoIMAP = account("info@beispiel.de")
-	f.privat, privat = account("privat@beispiel.de")
+	f.privat, f.privatIMAP = account("privat@beispiel.de")
 	f.infoIMAP.Add(t, "INBOX", mailRaw(1, "REWE eBon <ebon@rewe.de>", "Dein REWE eBon vom 12.10."))
 	f.infoIMAP.Add(t, "INBOX", mailRaw(2, "Oma <oma@example.org>", "Kuchen am Sonntag"))
 	f.infoIMAP.Add(t, "Kunden", mailRaw(3, "Berger <berger@example.org>", "Angebot Kuchen"))
 	f.infoIMAP.Add(t, "Spam", mailRaw(4, "GEHEIM Spam <x@spam.example>", "Kuchen GEHEIM gewonnen"))
 	f.infoIMAP.Add(t, "Papierkorb", mailRaw(5, "GEHEIM Weg <y@example.org>", "Kuchen GEHEIM weg"))
-	privat.Add(t, "INBOX", mailRaw(6, "GEHEIM Arzt <arzt@example.org>", "Kuchen GEHEIM Befund"))
+	f.privatIMAP.Add(t, "INBOX", mailRaw(6, "GEHEIM Arzt <arzt@example.org>", "Kuchen GEHEIM Befund"))
 	start(t, h, "/api/backup/run", `{}`)
 	warteAuf(t, h, "/api/backup/job")
 	warteIndex(t, h)
@@ -212,7 +212,7 @@ func TestAgentFreigabe(t *testing.T) {
 	id, token := f.agent("Claude Code", "")
 	cs := f.sitzung(token)
 	tools, err := cs.ListTools(context.Background(), nil)
-	if err != nil || len(tools.Tools) != 18 {
+	if err != nil || len(tools.Tools) != 19 {
 		t.Fatalf("tools: %+v %v", tools, err)
 	}
 	if _, warnung := json.Marshal(tools); warnung != nil {
