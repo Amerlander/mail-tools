@@ -5,6 +5,7 @@ import { ladeOrdnerBilder, ordnerMarke, regelSatz } from './bausteine.js'
 import { mailListen, nachOrdner } from './mailliste.js'
 import { beimZeigen, sichtbar } from './navigation.js'
 import { apiMitPasskey, keinPasskeyHier, nachLocalhost } from './passkey.js'
+import { symbol } from './symbole.js'
 import { trefferTeile } from './regeleditor.js'
 import { verfolgeSortieren } from './sortieren.js'
 import { verfolgeSichern } from './sichern.js'
@@ -30,9 +31,13 @@ function satz(q) {
   return `„Mit Passkey freigeben“ macht für ${q.agent} ${liste(teile)}, ${wo}. „Nur dieses Mal“ gilt allein für diese Anfrage.`
 }
 
-/** The value of a line: a text, or several things (mailboxes, searches), each for itself so that they are seen at a glance */
-const wertVon = d => (d.values ? el('ul', { className: 'fg-werte' },
-  d.values.map((w, i) => el('li', {}, d.or && i ? el('span', { className: 'hinweis' }, 'oder') : '', el('span', { className: 'fg-wert' }, w))),
+/**
+ * The value of a line: a text, or several things (mailboxes, searches), each for itself so that they are seen at a glance. Mailboxes that are
+ * closed to the agent come with the way to open them.
+ */
+const wertVon = (q, d) => (d.values ? el('ul', { className: `fg-werte${d.locked ? ' gesperrt' : ''}` },
+  d.values.map((w, i) => el('li', {}, d.or && i ? el('span', { className: 'hinweis' }, 'oder') : '', el('span', { className: 'fg-wert' }, d.locked ? symbol('gesperrt') : '', w))),
+  d.locked ? el('li', {}, el('a', { href: `#einstellungen/programm?agenten&agent=${q.agentId}` }, 'Postfächer ändern')) : '',
   d.note ? el('li', { className: 'hinweis' }, d.note) : '') : d.value || el('span', { className: 'hinweis' }, d.note))
 
 function frei(q) {
@@ -111,7 +116,7 @@ function neuesBlatt(q) {
   const listen = el('div', {})
   const unten = el('div', {},
     q.reason ? el('p', { className: 'fg-grund lesebreite' }, `${q.agent} sagt dazu: „${q.reason}“`) : '',
-    q.details.length ? el('dl', { className: 'fg-angaben' }, q.details.flatMap(d => [el('dt', {}, d.label), el('dd', {}, wertVon(d))])) : '',
+    q.details.length ? el('dl', { className: 'fg-angaben' }, q.details.flatMap(d => [el('dt', {}, d.label), el('dd', {}, wertVon(q, d))])) : '',
     inhalt,
     el('p', { className: 'lesebreite' }, satz(q)),
     q.vault ? el('p', { className: 'hinweis lesebreite' }, `Danach fragt ${q.vault}, weil Mail-Tools dafür das Passwort des Postfachs braucht.`) : '',

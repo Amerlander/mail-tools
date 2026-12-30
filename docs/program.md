@@ -898,7 +898,9 @@ rules and sort by them. They never send or delete a mail. Off by default.
   that it searches where a mail can be, or asks the user. Agents read them when they connect; while the access is off they get neither.
   For the same reason `list_accounts` never asks (`ohneFrage`), also without a passkey set up: it adds only the method and the time of the last backup. With „Suchen und lesen“ off there is no such tool.
 - **Searching:** `search_mails` has to name the mailboxes it searches (`accounts`), and takes up to ten searches at once (`queries`), of which a mail has to fit one (`search.Params.AnyOf`), and a period.
-  The approval page shows each mailbox and each search for itself, how many of the agent's mailboxes those are („2 von 6“, „alle 6“), and the period or that there is none („ohne Grenze“). „Mit Passkey freigeben“ still opens reading in all
+  The approval page shows each mailbox and each search for itself, how many of the agent's mailboxes those are („2 von 6“, „alle 6“), and the period or that there is none („ohne Grenze“).
+  Mailboxes that are closed to the agent stand there greyed with a no-entry sign („Gesperrt“), at every request that is about mailboxes, with a link to the dialog that opens them. The agent learns nothing of them. When its mailboxes change, its open
+  requests end and it is told to ask anew. „Mit Passkey freigeben“ still opens reading in all
   mailboxes of the agent, which the sentence above the buttons says.
 - **Approving:** a notification opens the page „Anfragen von Agenten“ with what the agent wants. „Mit Passkey freigeben“ opens the
   toolset for its time, „Nur dieses Mal“ approves this one request, „Ablehnen …“ refuses it. A call waits for 3 minutes; an approval that comes

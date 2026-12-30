@@ -1504,6 +1504,7 @@
     "Nach vorn holen": "Bring to front",
     "Postfächer": "Mailboxes",
     "Postfächer vergleichen": "Compare mailboxes",
+    "Postfächer ändern": "Change mailboxes",
     "Postfächer, Passwörter und gesicherte Mails legt Mail-Tools neben sich ab. Zieh es deshalb zuerst um: Es kopiert sich in den neuen Ordner, macht dort weiter und steht im Startmenü.": "Mail-Tools keeps mailboxes, passwords and backed-up mails beside itself. So move it first: it copies itself into the new folder, goes on there and is in the start menu.",
     "Postfächer, Regeln und Backup bleiben, wie sie sind.": "Mailboxes, rules and backup stay as they are.",
     "Postfächer: ${konten.map(([k, m]) => `${kontoName(k)} (${zahl(m)})`).join(', ')}": "Mailboxes: ${konten.map(([k, m]) => `${kontoName(k)} (${zahl(m)})`).join(', ')}",

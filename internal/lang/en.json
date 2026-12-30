@@ -724,6 +724,7 @@
   "Gerade wird geprüft, welche Mails auf dem Server fehlen. Bitte warten, bis das fertig ist (oder es unter „Backup“ abbrechen).": "Mail-Tools is checking which mails are missing on the server right now. Please wait until that is done (or cancel it under “Backup”).",
   "Gerade ändert sich das Backup. Bitte warten, bis das fertig ist, dann prüfen.": "The backup is changing right now. Please wait until that is done, then check.",
   "Gerade ändert sich das Backup. Bitte warten, bis das fertig ist.": "The backup is changing right now. Please wait until that is done.",
+  "Gesperrt": "Locked",
   "Gestartet": "Started",
   "Gestartet von": "Started by",
   "Getrennt lassen": "Keep them apart",

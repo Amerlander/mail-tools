@@ -477,8 +477,12 @@ beimZeigen(HIER, (angaben) => {
   if (nachLocalhost(erster ? 'ersteragent' : ['aenderungen', 'agenten', 'version'].find(t => angaben.has(t)) ?? 'programm')) return
   $('#ag-nur').checked = nur
   protokoll = []
+  const bearbeiten = angaben.get('agent') // from a request: the mailboxes of this agent
+  if (bearbeiten) merkeAngaben('agenten') // once, not again when the page is loaded anew
   guard(async () => {
     await lade()
+    const a = daten.agents.find(x => x.id === bearbeiten)
+    if (a && sichtbar(HIER)) oeffneBearbeiten(a, document.querySelector(`#ag-liste [data-agent="${a.id}"] .mehr-knopf`))
     await ladeProtokoll()
   })()
 })

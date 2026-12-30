@@ -131,6 +131,19 @@ func (c *aufruf) konten(q *anfrage, names *[]string) error {
 		shown = append(shown, c.s.kontoName(name))
 	}
 	q.postfaecher(shown, len(c.scope.Accounts()))
+	list, err := c.s.Accounts.List()
+	if err != nil {
+		return err
+	}
+	closed := []string{} // only the owner sees them, the agent learns nothing of them
+	for _, k := range list {
+		if !c.scope.Account(k.Name) {
+			closed = append(closed, c.s.kontoName(k.Name))
+		}
+	}
+	if len(closed) > 0 {
+		q.Zeilen = append(q.Zeilen, agents.Detail{Label: lang.T("Gesperrt"), Values: closed, Locked: true})
+	}
 	return nil
 }
 

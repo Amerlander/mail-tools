@@ -1409,6 +1409,8 @@ label.haken:has(.schalter) { width: fit-content; gap: 12px; font-size: var(--t-t
 .fg-werte li { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
 .fg-werte .hinweis { flex: none; }
 .fg-wert { min-width: 0; padding: 0 7px; border: 1px solid var(--line); border-radius: var(--r-marke); background: var(--card); font-weight: 500; }
+.fg-werte.gesperrt .fg-wert { border-style: dashed; background: none; color: var(--muted); font-weight: 400; }
+.fg-wert > .symbol { width: 14px; height: 14px; margin-right: 5px; vertical-align: -2px; }
 .freigabe .knopf-zeile { margin-top: 16px; }
 .fg-grund { margin: 6px 0 0; overflow-wrap: anywhere; }
 .fg-nein { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }

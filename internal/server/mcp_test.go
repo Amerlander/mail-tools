@@ -418,6 +418,32 @@ func TestAgentSucheAnfrage(t *testing.T) {
 	}
 }
 
+// A request names the mailboxes that are closed to the agent, to the owner alone. Once they open one, the agent is told to look again.
+func TestAgentGesperrtePostfaecher(t *testing.T) {
+	f := agentServer(t)
+	f.passkey()
+	f.an(true)
+	id, token := f.agent("Claude Code", "")
+	cs := f.sitzung(token)
+	ch := make(chan antwort, 1)
+	go func() { ch <- rufe(cs, "search_mails", f.nach("Kuchen")) }()
+	q := f.anfrage()
+	l := q["details"].([]any)
+	if q["agentId"] != id || !slices.ContainsFunc(l, func(x any) bool {
+		d := x.(map[string]any)
+		return d["label"] == "Gesperrt" && d["locked"] == true && fmt.Sprint(d["values"]) == "[privat@beispiel.de]"
+	}) {
+		t.Errorf("the request: %v", q)
+	}
+	f.signiert("PATCH", "/api/agenten/"+id, fmt.Sprintf(`{"accounts":[%q,%q]}`, f.info, f.privat))
+	if a := <-ch; !a.fehler || !strings.Contains(a.text, "list_accounts") || strings.Contains(a.text, "privat") {
+		t.Errorf("after the change: %+v", a)
+	}
+	if l := f.ok(cs, "list_accounts", nil)["accounts"].([]any); len(l) != 2 || len(f.anfragen()) != 0 {
+		t.Errorf("the accounts now: %v", l)
+	}
+}
+
 // No tool lets an agent see another account, spam or trash, whatever it asks for.
 func TestAgentGrenzen(t *testing.T) {
 	f := agentServer(t)

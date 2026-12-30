@@ -20,6 +20,7 @@ type Detail struct {
 	Values []string `json:"values,omitempty"` // instead of Value several things, each shown for itself
 	Or     bool     `json:"or,omitempty"`     // one of Values is enough
 	Note   string   `json:"note,omitempty"`   // beside it, quieter
+	Locked bool     `json:"locked,omitempty"` // Values are mailboxes closed to the agent, for the owner to see what else there is
 }
 
 // Call is what an agent wants to do.
@@ -104,7 +105,7 @@ var (
 	errTooMany = &Error{Text: "Zu viele offene Anfragen.",
 		Agent: "Too many of your requests are waiting for the user. Wait until they have answered some."}
 	errChanged = &Error{Text: "Die Einstellungen des Agenten wurden geändert.",
-		Agent: "The user has just changed your access in Mail-Tools. Make the call again."}
+		Agent: "The user has just changed your access in Mail-Tools. Make the call again; list_accounts names the accounts that are open to you now."}
 	errCancelled = &Error{Text: "Der Agent wartet nicht mehr.", Agent: "The call was cancelled."}
 )
 
@@ -348,6 +349,7 @@ type Opens struct {
 type RequestState struct {
 	ID       string   `json:"id"`
 	Agent    string   `json:"agent"`
+	AgentID  string   `json:"agentId"`
 	Accounts []string `json:"accounts"` // what is free afterwards is free in all of them
 	Tool     string   `json:"tool"`
 	Title    string   `json:"title"`
@@ -399,7 +401,7 @@ func (s *Service) Requests() []RequestState {
 		if err != nil {
 			continue
 		}
-		out = append(out, RequestState{ID: r.id, Agent: a.Name, Accounts: a.Accounts, Tool: r.call.Tool, Title: r.call.Title, Reason: r.call.Reason,
+		out = append(out, RequestState{ID: r.id, Agent: a.Name, AgentID: a.ID, Accounts: a.Accounts, Tool: r.call.Tool, Title: r.call.Title, Reason: r.call.Reason,
 			Details: append([]Detail{}, r.call.Details...), // never null: the page counts them
 			At:      r.at.UTC().Format(time.RFC3339), Until: r.at.Add(s.c.KeepOpen).UTC().Format(time.RFC3339), Waiting: r.waiting > 0,
 			Opens: opens(a, r.call.Toolset), Vault: r.call.Vault, Subject: r.call.Subject != nil})
