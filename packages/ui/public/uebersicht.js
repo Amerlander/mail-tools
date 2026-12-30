@@ -539,12 +539,17 @@ function rueckgaengig(l) {
 
 nachKurz((kj) => { eigener = kj; gezeigt = ''; if (sichtbar('uebersicht')) guard(lade)() })
 
-/** The result of the run that just ended, with the way to undo it */
+/** The result of the run that just ended, with the way to undo it, until the owner puts it away or starts the next one */
 function zeigeErgebnis() {
   const box = $('#ue-ergebnis')
   if (!eigener) return box.replaceChildren()
   const l = daten.runs.find(x => x.id === eigener.id)
-  if (!l) return box.replaceChildren(el('div', { className: `ergebnis ${eigener.problem ? 'fehler' : 'ok'}` }, el('p', {}, eigener.message ?? '')))
+  const zeile = (art, ...was) => box.replaceChildren(el('div', { className: `ergebnis hinweis-zeile ${art}` }, el('div', {}, was), knopf('Ausblenden', () => {
+    eigener = null
+    box.replaceChildren()
+    fokusRetten($('#ue-titel'))
+  }, 'leise')))
+  if (!l) return zeile(eigener.problem ? 'fehler' : 'ok', el('p', {}, eigener.message ?? ''))
   const moved = summe(l.sort, 'moved')
   const imBackup = summe(l.resort, 'moved') // by the full match
   const sicher = (l.backup ?? []).filter(k => k.status === 'ok').length
@@ -554,11 +559,11 @@ function zeigeErgebnis() {
     imBackup && `beim Abgleich ${mails(imBackup)} im Backup verschoben`, geloeschtText(l.deleted)].filter(Boolean)
   const wort = { cancelled: 'Abgebrochen', error: 'Nicht fertig geworden' }[l.status] ?? 'Fertig'
   const art = l.status === 'error' ? 'fehler' : l.errors?.length || l.status === 'cancelled' ? 'teil' : 'ok'
-  box.replaceChildren(el('div', { className: `ergebnis ${art}` },
+  zeile(art,
     el('p', {}, el('strong', {}, `${wort}${teile.length ? `: ${teile.join(', ')}` : ''}.`)),
     l.errors?.length ? el('ul', {}, l.errors.map(f => el('li', {}, fehlerText(f)))) : '',
     moved ? el('p', {}, rueckgaengig(l) ? `Verschoben: ${rueckgaengig(l)}. ` : '',
-      knopf(rueckgaengig(l) ? 'Mails ansehen' : 'Mails ansehen oder rückgängig machen', () => zeigeLaeufe(laufRuns(l)))) : ''))
+      knopf(rueckgaengig(l) ? 'Mails ansehen' : 'Mails ansehen oder rückgängig machen', () => zeigeLaeufe(laufRuns(l)))) : '')
 }
 
 // The answers to the questions of the full match turn into what becomes of them (abgleichfrage.js)

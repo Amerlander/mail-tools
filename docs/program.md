@@ -543,6 +543,8 @@ One list of all mailboxes (`postfaecher.html`, `postfaecher.js`). **„Jetzt syn
   the mails on the server, their copies follow, and then come the mails that are only in the backup; with „Backup sortieren“ it moves them in the backup alone. One comparison, one row in the list of runs, one undo.
 - **The hint after a change of the rules** (`internal/server/hinweis.go`, `regelhinweis.js`): „5 Mails lägen nach deinen Regeln jetzt in einem anderen Ordner“, on „Regeln“ and the overview, with „Ansehen“, which starts that comparison. It is counted in the background from the
   backup, without asking a server, and counts only mails that lie where a rule put them, not those the owner filed or was asked about. „Ausblenden“ holds until the rules change again (`rules-hint.json` in the data folder).
+  „Ansehen“ starts the comparison once and then leads back to it, with its ticks, as long as it can be applied (60 minutes) and the rules are the same (`GET /api/sorter/dryrun/{id}/gilt`). A sync meanwhile leaves it as it is; only a comparison of the inbox is over with a sync, which sorts those mails itself.
+- **The result of a run** on the overview („Fertig: …“) stays until the owner puts it away with „Ausblenden“, starts the next run or closes the page.
 - **The comparison** (`internal/server/vergleich.go`): one sentence says how many mails change folder, how many folders are created, and that nothing is deleted. The
   table has each folder with its mails now and afterwards; a folder that is new in an account is marked. A click on it shows the mails with a tick each. It also says what stays
   in the inbox and why: a star, older than the period, or put back by the owner.

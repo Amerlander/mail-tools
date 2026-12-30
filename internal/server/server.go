@@ -332,6 +332,7 @@ func New(c Config) *Server {
 	mux.HandleFunc("POST /api/sorter/apply", s.sorterApply)
 	mux.HandleFunc("GET /api/sorter/dryrun/{id}/mails", s.sorterVorschau)
 	mux.HandleFunc("GET /api/sorter/dryrun/{id}/vergleich", s.sorterVergleich)
+	mux.HandleFunc("GET /api/sorter/dryrun/{id}/gilt", s.sorterGilt)
 	mux.HandleFunc("POST /api/sorter/cancel", s.sorterCancel)
 	mux.HandleFunc("GET /api/sorter/job", s.sorterJob)
 	mux.HandleFunc("GET /api/laeufe", s.laufListeGet)

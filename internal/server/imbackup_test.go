@@ -287,10 +287,25 @@ func TestRegelHinweis(t *testing.T) {
 			do(h, "PUT", "/api/regeln/eigene/"+r.ID, `{"folder":"konten","conditions":[{"field":"from","value":"ebon@rewe.de"}]}`, true)
 			hinweis(want)
 
-			// „Ansehen“ moves them, and then there is nothing more to say
+			// The comparison can be shown once more until the rules change
+			gilt := func(id any, want bool) {
+				t.Helper()
+				if r := hol[map[string]bool](t, h, "GET", fmt.Sprintf("/api/sorter/dryrun/%v/gilt", id), "", 200); r["valid"] != want {
+					t.Errorf("comparison %v valid: %v, want %v", id, r["valid"], want)
+				}
+			}
 			start(t, h, "/api/sorter/run", `{"again":{"all":true}}`)
-			start(t, h, "/api/sorter/apply", fmt.Sprintf(`{"dryRunId":%q}`, warte(t, h)["dryRunId"]))
+			alt := warte(t, h)["dryRunId"]
+			gilt(alt, true)
+			do(h, "PUT", "/api/regeln/eigene/"+r.ID, `{"folder":"lesen","conditions":[{"field":"from","value":"ebon@rewe.de"}]}`, true)
+			gilt(alt, false)
+			do(h, "PUT", "/api/regeln/eigene/"+r.ID, `{"folder":"konten","conditions":[{"field":"from","value":"ebon@rewe.de"}]}`, true)
+			gilt(alt, true)
+
+			// „Ansehen“ moves them, and then there is nothing more to say
+			start(t, h, "/api/sorter/apply", fmt.Sprintf(`{"dryRunId":%q}`, alt))
 			warte(t, h)
+			gilt(alt, false)
 			warteIndex(t, h)
 			hinweis(0)
 		})

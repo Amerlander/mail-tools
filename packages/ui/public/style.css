@@ -843,6 +843,7 @@ dialog.standard-dialog { width: min(34rem, calc(100% - 32px)); max-height: calc(
 .ue-probleme li > a { flex: none; }
 .ue-plan { margin: 0 0 16px; max-width: 95ch; }
 #ue-ergebnis:empty { display: none; }
+#ue-ergebnis :is(p, ul) + p { margin-top: 4px; }
 /* Nächste Schritte: what the assistant moved, below it the steps */
 .ue-sortiert { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
 .ue-sortiert + .abschnitt-kopf, .ue-sortiert + .ue-sortiert { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }

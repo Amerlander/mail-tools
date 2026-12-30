@@ -4,7 +4,7 @@
 import { api, melde, guard, speicher, stand, setzeStand } from './gemeinsam.js'
 import { sichtbar } from './navigation.js'
 import { sieht } from './sicht.js'
-import { laeufeNeu, verfolgeSortieren, verwirfVorschau } from './sortieren.js'
+import { laeufeNeu, nachLauf, verfolgeSortieren } from './sortieren.js'
 import { verfolgeSichern } from './sichern.js'
 
 let folgt = false
@@ -13,7 +13,7 @@ let gesehen // id of the last run shown or known; undefined until the start know
 const fertig = [] // called after a run ended
 export const nachKurz = fn => { fertig.push(fn) }
 nachKurz(laeufeNeu)
-nachKurz(verwirfVorschau) // a step may end before the page asks for it, so also where its job was not followed
+nachKurz(nachLauf) // a step may end before the page asks for it, so also where its job was not followed
 
 function ende(kj) {
   setzeStand('kurz', kj)

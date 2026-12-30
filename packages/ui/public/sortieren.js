@@ -45,8 +45,13 @@ export function fuelleSortKonten() {
   else aktualisiereKnoepfe()
 }
 
+/** A run of the steps (kurz.js) sorts the inbox, so a comparison of the inbox is over with it. One of folders sorted again stays:
+    the run leaves those folders alone, and moving skips what has left the inbox since. */
+const bleibtBeimLauf = () => !!vorschau?.again
+export function nachLauf() { if (!bleibtBeimLauf()) verwirfVorschau() }
+
 /** The comparison is not to be applied any more: it holds mails of an account that is not sorted from now on, or a run of the steps
-    has looked at the server since (kurz.js), and perhaps moved them */
+    has moved them */
 export function verwirfVorschau() {
   if (endSatz) return // no comparison any more, but what came of it
   vorschau = felder = null
@@ -147,7 +152,7 @@ const jeOrdner = (liste, da = false) => nachOrdner(liste).map(([folder, m]) => (
 function zeigeFortschritt() {
   const job = stand.sortieren
   const s = Math.max(0, Math.floor((Date.now() - new Date(job.startedAt).getTime()) / 1000))
-  balken.zeige(job.agent ? { progress: job.progress } : job) // the bar of the inbox may stand in an own comparison below
+  balken.zeige(job.agent || job.kurz && vorschau ? { progress: job.progress } : job) // the bar of the inbox may stand in an own comparison below
   const letzte = job.folders?.some(o => o.moved) ? `${wieWeit(job.folders)}.` : job.log?.at(-1) ?? ''
   const titel = job.kurz && job.kind === 'dryrun' ? 'Der Server wird gelesen' : `${VORGANG[job.kind] ?? 'Ein Vorgang'}${job.agent ? ` für ${job.agent}` : ''} läuft`
   if ($('#sort-titel').textContent !== titel) $('#sort-titel').textContent = titel // read aloud, so only once
@@ -169,10 +174,11 @@ export async function verfolgeSortieren(job) {
   speicher.set('mt-job', job.id)
   $('#sort-status').hidden = false
   Object.assign($('#btn-cancel'), { disabled: false, textContent: 'Abbrechen' })
-  if (job.kind !== 'undo' && !job.agent) { endSatz = null; $('#sort-ergebnis').replaceChildren() }
-  if (job.kurz) vorschau = felder = null // it moves by itself, or only counts: nothing to confirm any more
-  if (!job.agent && (job.kind === 'dryrun' || job.kind === 'apply' && !vorschau)) balken.inbox.leere() // not what was in the comparison; undoing leaves the result as it is
-  if (job.kind !== 'undo' && !job.agent && vorschauOffen()) oeffneVorschau(false) // the result opens it again
+  const nebenher = job.agent || job.kurz && bleibtBeimLauf() // the own comparison stays as it is
+  if (job.kind !== 'undo' && !nebenher) { endSatz = null; $('#sort-ergebnis').replaceChildren() }
+  if (job.kurz && !nebenher) vorschau = felder = null // it moves by itself, or only counts: nothing to confirm any more
+  if (!nebenher && (job.kind === 'dryrun' || job.kind === 'apply' && !vorschau)) balken.inbox.leere() // not what was in the comparison; undoing leaves the result as it is
+  if (job.kind !== 'undo' && !nebenher && vorschauOffen()) oeffneVorschau(false) // the result opens it again
   clearInterval(laufTimer)
   setzeStand('sortieren', { startedAt: new Date().toISOString(), ...job })
   zeigeFortschritt()
@@ -248,8 +254,10 @@ export async function zeigeSortierEnde(job) {
     return
   }
   if (job.kind === 'apply') {
-    vorschau = null
-    speicher.set('mt-abgewaehlt', null)
+    if (!job.kurz || !bleibtBeimLauf()) {
+      vorschau = null
+      speicher.set('mt-abgewaehlt', null)
+    }
     aktualisiereKnoepfe()
     if (!job.kurz) { // that one goes on with the backup, and stands in the list of runs when it is through
       const runs = fertig.filter(r => r.runId && r.moved)
@@ -761,6 +769,7 @@ $('#sort-form').addEventListener('submit', aktion(async (e) => {
     return fokusRetten($('#sort-ergebnis'))
   }
   vorschau = null
+  vomHinweis = ''
   const lauf = starte('/api/sorter/run', auswahl())
   klappeAuf(false) // the choice stands in one line above the result
   try {
@@ -836,6 +845,37 @@ function vergleiche() {
 /** The page is up and has taken up what ran (app.js) */
 export function sortierenBereit() { bereit = true; vergleiche() }
 
+// „Ansehen“ of the hint after a change of the rules (regelhinweis.js) starts a comparison once. After that it leads to the same one, until the rules change
+// again or it is too old: it takes minutes, and the owner may have unticked mails in it.
+let vomHinweis = '' // the accounts of the hint that the comparison running or shown was started for, '' for any other
+const vergleichLaeuft = () => laeuft('sortieren') && stand.sortieren.kind === 'dryrun' && !stand.sortieren.kurz && !stand.sortieren.agent
+
+/** Is the comparison there the one of the hint for these accounts, and as it would be made now? Then its choice is in the form again. */
+async function giltNoch(konten) {
+  const v = vorschau
+  if (!v?.again || Date.now() >= v.expiresAt) return false
+  if (vomHinweis === konten) setzeAuswahl(v) // the folders may have become more since then
+  if (veraltet()) return false
+  const { valid } = await api(`/api/sorter/dryrun/${v.dryRunId}/gilt`)
+  return valid && vorschau === v
+}
+
+async function zeigeVomHinweis(namen) {
+  const konten = JSON.stringify([...namen].sort())
+  if (vomHinweis === konten && vergleichLaeuft()) return // its progress is on the page, and then the result
+  waehleKurz('einsortierte', namen)
+  if (await giltNoch(konten)) {
+    oeffneVorschau(true)
+    return fokusRetten($('#sort-ergebnis'))
+  }
+  if (belegt()) return melde('Gerade läuft noch etwas. Danach zeigt „Vergleich ansehen“, was sich ändern würde.')
+  waehleKurz('einsortierte', namen)
+  if (vorschauOffen()) oeffneVorschau(false)
+  vorschau = null
+  $('#sort-form').requestSubmit()
+  vomHinweis = konten
+}
+
 // --- The runs, below the mailboxes. With runs, a place in the log or some days in the address the page shows only their mails.
 let gezeigteLaeufe = [] // run= values of the address
 let gezeigtSeit = null // seit= value of the address: what was sorted from this place in the log on (overview)
@@ -888,7 +928,7 @@ beimZeigen(HIER, (angaben) => {
   gezeigterZeitraum = angaben.get('zeitraum')
   if (nurLauf()) $('#lauf-mails').replaceChildren(el('p', { className: 'hinweis' }, 'Lade Mails …'))
   // „Neu sortieren …“ of an account (?neu=<account>), after its method was changed also with the inbox alone (&was=posteingang), „noch einmal sortierst“ of the
-  // page „Regeln“ (?ordner), and its hint after a change of the rules (?ordner&los&konto=<account>…). With los the comparison is wanted at once.
+  // page „Regeln“ (?ordner), and its hint after a change of the rules (?ordner&los&konto=<account>…). With los the comparison is wanted at once (zeigeVomHinweis).
   if (angaben.has('ordner') || angaben.has('neu')) {
     const los = angaben.has('los') && bereit
     fangeNeuAn()
@@ -896,13 +936,9 @@ beimZeigen(HIER, (angaben) => {
     merkeAngaben('sortieren') // reloading the page shall not choose anew, or read the server again
     guard(async () => {
       await ladeOrdner()
+      if (los) return zeigeVomHinweis(angaben.getAll('konto'))
       if (angaben.has('neu')) waehleKurz(angaben.get('was') === 'posteingang' ? 'posteingang' : 'alle', [angaben.get('neu')])
       else waehleKurz('einsortierte', angaben.getAll('konto'))
-      if (!los) return
-      if (belegt()) return melde('Gerade läuft noch etwas. Danach zeigt „Vergleich ansehen“, was sich ändern würde.')
-      if (vorschauOffen()) oeffneVorschau(false)
-      vorschau = null
-      $('#sort-form').requestSubmit()
     })()
   } else guard(ladeOrdner)()
   if (angaben.has('vergleich')) { gewuenscht = true; setTimeout(vergleiche) } // once the view is there
