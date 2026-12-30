@@ -2,6 +2,8 @@
 // running program file. The restart is not its business: the program notices a replaced file by itself, whoever replaced it
 // (cmd/mail-tools/fassung.go), and changes over once nothing runs.
 //
+// What GitHub says about a release, whoever has the account there can make up. So only a file that is signed is unpacked or started (sign.go).
+//
 // Only a release looks (the tag is built in, go run ./cmd/build -version v1.2.3), under Windows and as an app on the Mac. A build of one's
 // own never does, so an installation that follows a checkout is not replaced by a release.
 package update
@@ -73,8 +75,11 @@ type Status struct {
 }
 
 type release struct {
-	version, page, url, digest string
-	size                       int64
+	version, page, url string
+	signature          string // where its SignatureAsset is; empty: it has none
+	size               int64
+	sum                string // the SHA-256 of the program that was signed for this version
+	refused            error  // why there is no such sum: it is neither downloaded nor is its page shown, both may be forged
 }
 
 // Updater keeps the state for the running program. All but Version may be left out.
@@ -85,6 +90,7 @@ type Updater struct {
 	Asset   string // what to take from a release (Asset)
 	API     string // LatestURL, except in tests and the demo
 	File    string // update.json in the data folder: the choice of the owner; empty: not kept
+	Keys    []Key  // one of them has to have signed the release (Keys); without any nothing is installed
 	Client  *http.Client
 
 	// Unpack turns the downloaded archive at path into the program at path; nil: the download is the program.
@@ -201,6 +207,9 @@ func (u *Updater) Check(ctx context.Context) error {
 		return lang.Error("Diese Fassung sucht nicht nach Updates.")
 	}
 	rel, err := u.latest(ctx)
+	if err == nil && rel != nil && Compare(rel.version, u.Version) > 0 {
+		err = u.readSignature(ctx, rel)
+	}
 	if err != nil {
 		return lang.Errorf("GitHub ist gerade nicht erreichbar (%w).", err)
 	}
@@ -210,7 +219,7 @@ func (u *Updater) Check(ctx context.Context) error {
 	if u.running || u.st.State == Installed {
 		return nil
 	}
-	failed := u.st.State == Failed && rel != nil && u.rel != nil && rel.version == u.rel.version
+	failed := u.st.State == Failed && rel != nil && u.rel != nil && rel.version == u.rel.version && u.rel.refused == nil
 	u.rel, u.st.Latest, u.st.Page = nil, "", ""
 	if rel != nil {
 		u.st.Latest, u.st.Page = rel.version, rel.page
@@ -218,6 +227,8 @@ func (u *Updater) Check(ctx context.Context) error {
 	switch {
 	case rel == nil || Compare(rel.version, u.Version) <= 0:
 		u.st.State, u.st.Error = Current, ""
+	case rel.refused != nil:
+		u.rel, u.st.State, u.st.Error, u.st.Page = rel, Failed, u.explain(rel.refused), ""
 	case failed: // still the same one: what went wrong stays in sight until it works
 		u.rel = rel
 	default:
@@ -279,10 +290,9 @@ func (u *Updater) latest(ctx context.Context) (*release, error) {
 		Draft      bool   `json:"draft"`
 		Prerelease bool   `json:"prerelease"`
 		Assets     []struct {
-			Name   string `json:"name"`
-			URL    string `json:"browser_download_url"`
-			Size   int64  `json:"size"`
-			Digest string `json:"digest"` // sha256:<hex>
+			Name string `json:"name"`
+			URL  string `json:"browser_download_url"`
+			Size int64  `json:"size"`
 		} `json:"assets"`
 	}
 	if err := json.NewDecoder(io.LimitReader(r.Body, 4<<20)).Decode(&got); err != nil {
@@ -294,12 +304,44 @@ func (u *Updater) latest(ctx context.Context) (*release, error) {
 	if !strings.HasPrefix(got.Page, "https://") { // it becomes a link on the page
 		got.Page = ""
 	}
+	rel := &release{version: got.Tag, page: got.Page}
 	for _, a := range got.Assets {
-		if a.Name == u.Asset && a.URL != "" {
-			return &release{version: got.Tag, page: got.Page, url: a.URL, digest: a.Digest, size: a.Size}, nil
+		switch a.Name {
+		case u.Asset:
+			rel.url, rel.size = a.URL, a.Size
+		case SignatureAsset:
+			rel.signature = a.URL
 		}
 	}
-	return nil, nil // the workflow is still at it
+	if rel.url == "" {
+		return nil, nil
+	}
+	return rel, nil
+}
+
+// readSignature sets rel.sum or, if the signature is missing or wrong, rel.refused. An error: it could not be asked for.
+func (u *Updater) readSignature(ctx context.Context, rel *release) error {
+	var signed []byte
+	if rel.signature != "" {
+		ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+		defer cancel()
+		r, err := u.get(ctx, rel.signature, "application/octet-stream")
+		if err != nil {
+			return reason(err)
+		}
+		defer r.Body.Close()
+		switch r.StatusCode {
+		case http.StatusOK:
+			if signed, err = io.ReadAll(io.LimitReader(r.Body, signatureMax)); err != nil {
+				return reason(err)
+			}
+		case http.StatusNotFound:
+		default:
+			return errors.New(r.Status)
+		}
+	}
+	rel.sum, rel.refused = SignedSum(signed, u.Keys, rel.version, u.Asset)
+	return nil
 }
 
 // Install downloads the newer release and puts it in place because the owner asked for it. It returns at once.
@@ -312,13 +354,16 @@ func (u *Updater) Install() error {
 	if u.rel == nil {
 		return lang.Error("Es gibt keine neuere Version.")
 	}
+	if u.rel.refused != nil {
+		return errors.New(u.st.Error)
+	}
 	u.start(true)
 	return nil
 }
 
 // start under u.mu.
 func (u *Updater) start(byHand bool) {
-	if u.running || u.rel == nil || u.Replaced != nil && u.Replaced() {
+	if u.running || u.rel == nil || u.rel.refused != nil || u.Replaced != nil && u.Replaced() {
 		return
 	}
 	u.running = true
@@ -328,7 +373,7 @@ func (u *Updater) start(byHand bool) {
 
 func (u *Updater) install(rel release, byHand bool) {
 	next := nextPath(u.Exe)
-	err := u.fetch(rel, next)
+	err := u.fetch(rel, next) // compares it with the signed sum, before anything looks into the download or even starts it
 	if err == nil && u.Unpack != nil {
 		err = u.Unpack(next)
 	}
@@ -356,6 +401,7 @@ func (u *Updater) install(rel release, byHand bool) {
 	}
 }
 
+// fetch downloads the program to path. Without an error it is the one that was signed.
 func (u *Updater) fetch(rel release, path string) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
 	defer cancel()
@@ -377,14 +423,13 @@ func (u *Updater) fetch(rel release, path string) error {
 	if cerr := f.Close(); err == nil {
 		err = cerr
 	}
-	want, hashed := strings.CutPrefix(rel.digest, "sha256:")
 	switch {
 	case err != nil:
 		return reason(err)
 	case rel.size > 0 && n != rel.size:
 		return lang.Error("der Download brach ab")
-	case hashed && !strings.EqualFold(want, hex.EncodeToString(sum.Sum(nil))):
-		return lang.Error("die Prüfsumme des Downloads stimmt nicht")
+	case !strings.EqualFold(rel.sum, hex.EncodeToString(sum.Sum(nil))):
+		return lang.Error("der Download passt nicht zur Unterschrift, er könnte gefälscht sein")
 	case u.Unpack == nil && !bytes.Equal(p.head, []byte("MZ")):
 		return lang.Error("der Download ist kein Windows-Programm")
 	}

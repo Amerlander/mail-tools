@@ -1,0 +1,2 @@
+# The public keys whose signature a release has to carry (sign.go). Written by go run ./cmd/release keys; what the names mean and what to do when a
+# key is lost or stolen: docs/program.md "Releases und Updates". The secret halves are never in this repository or on GitHub.

@@ -21,7 +21,7 @@ func TestReplacesApp(t *testing.T) {
 		t.Fatal(err)
 	}
 	broken := true
-	u := &Updater{Version: "v1.0.9", Exe: app, Asset: MacAsset, API: g.URL + "/latest",
+	u := &Updater{Version: "v1.0.9", Exe: app, Asset: MacAsset, API: g.URL + "/latest", Keys: testKeys,
 		Unpack: func(path string) error {
 			b, err := os.ReadFile(path)
 			return errors.Join(err, os.Remove(path), make(path, string(b)))

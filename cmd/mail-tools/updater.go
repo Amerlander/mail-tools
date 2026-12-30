@@ -23,9 +23,20 @@ var version = update.Unstamp(stamp)
 // updateURLEnv: ask here for the newest release instead of at GitHub. For the demo (go run ./cmd/demo --update).
 const updateURLEnv = "MAIL_TOOLS_UPDATE_URL"
 
+// demoKeys takes the place of the keys that may sign releases (update.ParseKeys). Only the demo sets it, when it builds its programs: it signs
+// with a key of its own. Deliberately no environment variable, with which anybody could slip a release its own key.
+var demoKeys string
+
+func updateKeys() []update.Key {
+	if keys, err := update.ParseKeys(demoKeys); err == nil && len(keys) > 0 {
+		return keys
+	}
+	return update.Keys()
+}
+
 func newUpdater(f *fassung, file string) *update.Updater {
 	u := &update.Updater{Version: version, Off: runtime.GOOS != "windows" || f.start == nil, Exe: f.pfad,
-		Asset: update.Asset(runtime.GOARCH), API: os.Getenv(updateURLEnv), File: file, Verify: verifyVersion, Replaced: f.Neu}
+		Asset: update.Asset(runtime.GOARCH), API: os.Getenv(updateURLEnv), File: file, Keys: updateKeys(), Verify: verifyVersion, Replaced: f.Neu}
 	if app, ok := macapp.Root(f.pfad); ok && runtime.GOOS == "darwin" { // the app is replaced as a whole
 		u.Off, u.Exe, u.Asset, u.Unpack = f.start == nil, app, update.MacAsset, macapp.Unpack
 		u.Verify = func(app, want string) error { return verifyVersion(macapp.Exe(app), want) }

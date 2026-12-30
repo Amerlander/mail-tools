@@ -2,6 +2,7 @@ package update
 
 import (
 	"context"
+	"crypto/ed25519"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -18,40 +19,68 @@ import (
 
 type fakeGitHub struct {
 	*httptest.Server
-	tag, asset, digest string
-	status             int
-	short              bool // the download breaks off
-	file               string
+	downloads  atomic.Int32
+	tag, asset string
+	status     int
+	short      bool // the download breaks off
+	file       string
+	swapped    string                     // what is there instead of the file that was signed
+	signature  func(signed []byte) []byte // what is there instead of the signature; nil: there is none
+}
+
+// testKeys: what the program trusts in these tests, and the key for it. stranger is the key of somebody else.
+var testKeys, testKey, stranger = func() ([]Key, ed25519.PrivateKey, ed25519.PrivateKey) {
+	public, key, _ := ed25519.GenerateKey(nil)
+	_, other, _ := ed25519.GenerateKey(nil)
+	return []Key{{MainKey, public}}, key, other
+}()
+
+func sumOf(file string) string {
+	sum := sha256.Sum256([]byte(file))
+	return hex.EncodeToString(sum[:])
+}
+
+func (g *fakeGitHub) manifest(version string) []byte {
+	return Manifest(version, map[string]string{g.asset: sumOf(g.file), "Mail-Tools-Mac.zip": sumOf("package")})
 }
 
 func newGitHub(t *testing.T) *fakeGitHub {
-	g := &fakeGitHub{tag: "v1.1.0", asset: "mail-tools.exe", status: 200, file: "MZ new program"}
+	g := &fakeGitHub{tag: "v1.1.0", asset: "mail-tools.exe", status: 200, file: "MZ new program", signature: func(signed []byte) []byte { return signed }}
 	mux := http.NewServeMux()
 	mux.HandleFunc("/latest", func(w http.ResponseWriter, r *http.Request) {
 		if g.status != 200 {
 			w.WriteHeader(g.status)
 			return
 		}
-		sum := sha256.Sum256([]byte(g.file))
-		digest := "sha256:" + hex.EncodeToString(sum[:])
-		if g.digest != "" {
-			digest = g.digest
+		assets := []any{ // also the packages for whoever is new, which no update may take
+			map[string]any{"name": "Mail-Tools-Mac.zip", "size": 7, "browser_download_url": g.URL + "/package"},
+			map[string]any{"name": g.asset, "size": len(g.content()), "digest": "sha256:" + sumOf(g.content()), "browser_download_url": g.URL + "/file"}}
+		if g.signature != nil {
+			assets = append(assets, map[string]any{"name": SignatureAsset, "browser_download_url": g.URL + "/signature"})
 		}
-		json.NewEncoder(w).Encode(map[string]any{"tag_name": g.tag, "html_url": "https://github.com/x/releases/" + g.tag,
-			"assets": []any{ // also the packages for whoever is new, which no update may take
-				map[string]any{"name": "Mail-Tools-Mac.zip", "size": 7, "browser_download_url": g.URL + "/package"},
-				map[string]any{"name": g.asset, "size": len(g.file), "digest": digest, "browser_download_url": g.URL + "/file"}}})
+		json.NewEncoder(w).Encode(map[string]any{"tag_name": g.tag, "html_url": "https://github.com/x/releases/" + g.tag, "assets": assets})
+	})
+	mux.HandleFunc("/signature", func(w http.ResponseWriter, r *http.Request) {
+		w.Write(g.signature(Sign(g.manifest(g.tag), testKey)))
 	})
 	mux.HandleFunc("/file", func(w http.ResponseWriter, r *http.Request) {
+		g.downloads.Add(1)
 		if g.short {
 			w.Write([]byte(g.file[:5]))
 			return
 		}
-		w.Write([]byte(g.file))
+		w.Write([]byte(g.content()))
 	})
 	g.Server = httptest.NewServer(mux)
 	t.Cleanup(g.Close)
 	return g
+}
+
+func (g *fakeGitHub) content() string {
+	if g.swapped != "" {
+		return g.swapped
+	}
+	return g.file
 }
 
 func newUpdater(t *testing.T, g *fakeGitHub) *Updater {
@@ -60,7 +89,7 @@ func newUpdater(t *testing.T, g *fakeGitHub) *Updater {
 	if err := os.WriteFile(exe, []byte("MZ old program"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	return &Updater{Version: "v1.0.9", Exe: exe, Asset: "mail-tools.exe", API: g.URL + "/latest", File: filepath.Join(dir, "update.json")}
+	return &Updater{Version: "v1.0.9", Exe: exe, Asset: "mail-tools.exe", API: g.URL + "/latest", File: filepath.Join(dir, "update.json"), Keys: testKeys}
 }
 
 func waitFor(t *testing.T, u *Updater, state string) Status {
@@ -122,7 +151,7 @@ func TestAsksFirst(t *testing.T) {
 	if err := u.SetAuto(false); err != nil {
 		t.Fatal(err)
 	}
-	u = &Updater{Version: u.Version, Exe: u.Exe, Asset: u.Asset, API: u.API, File: u.File} // the choice outlasts a restart
+	u = &Updater{Version: u.Version, Exe: u.Exe, Asset: u.Asset, API: u.API, File: u.File, Keys: u.Keys} // the choice outlasts a restart
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	go u.Run(ctx)
@@ -158,7 +187,6 @@ func TestFailureKeepsTheOldProgram(t *testing.T) {
 		text  string
 	}{
 		"broken off": {func(g *fakeGitHub, u *Updater) { g.short = true }, "brach ab"},
-		"checksum":   {func(g *fakeGitHub, u *Updater) { g.digest = "sha256:00" }, "Prüfsumme"},
 		"no program": {func(g *fakeGitHub, u *Updater) { g.file = "<html>" }, "kein Windows-Programm"},
 		"wrong version": {func(g *fakeGitHub, u *Updater) {
 			u.Verify = func(string, string) error { return errors.New("startet nicht") }
@@ -183,7 +211,7 @@ func TestFailureKeepsTheOldProgram(t *testing.T) {
 			// looking again does not wipe out what went wrong
 			u.Check(context.Background())
 			waitFor(t, u, Failed)
-			g.short, g.digest, g.file, u.Verify = false, "", "MZ new program", nil
+			g.short, g.file, u.Verify = false, "MZ new program", nil
 			u.Check(context.Background())
 			u.Install()
 			waitFor(t, u, Installed)

@@ -334,7 +334,6 @@
     "${vonDen}keine.": "${vonDen}none.",
     "${vorher < v.checked ? `${zahl(vorher)} davon bekommt sie nicht` : 'Sie bekommt aber keine davon'}: Andere Regeln sortieren sie schon vorher.": "${vorher < v.checked ? `It does not get ${zahl(vorher)} of them` : 'But it gets none of them'}: other rules sort them before that.",
     "${v}, installiert ab dem nächsten Neustart": "${v}, installed with the next restart",
-    "${v}, ließ sich nicht installieren": "${v}, could not be installed",
     "${v}, noch nicht installiert": "${v}, not installed yet",
     "${v}, wird gerade geladen": "${v}, being downloaded",
     "${w.what} „${w.name}“": "${w.what} “${w.name}”",

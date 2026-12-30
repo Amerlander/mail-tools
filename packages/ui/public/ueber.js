@@ -10,7 +10,7 @@ const STAND = {
   available: v => `${v}, noch nicht installiert`,
   downloading: v => `${v}, wird gerade geladen`,
   installed: v => `${v}, installiert ab dem nächsten Neustart`,
-  failed: v => `${v}, ließ sich nicht installieren`,
+  failed: v => `${v}, noch nicht installiert`, // why is below (#up-grund)
 }
 
 function zeige(u) {
@@ -24,6 +24,8 @@ function zeige(u) {
     : u.version ? 'Unter diesem System sucht Mail-Tools nicht nach Updates.' : 'Nach Updates suchen nur die Versionen, die auf GitHub veröffentlicht sind.'
   $('#up-neueste').textContent = STAND[u.state]?.(versionText(u.latest))
     ?? (u.state === 'current' ? 'Du hast die neueste.' : 'noch nicht bekannt')
+  $('#up-grund').textContent = u.state === 'failed' ? u.error : ''
+  $('#up-grund').hidden = u.state !== 'failed'
   $('#up-neues').hidden = !u.page || u.state === 'current'
   $('#up-neues').href = u.page ?? ''
   $('#up-gesucht').textContent = u.checked ? wann(u.checked) : 'noch nie'
