@@ -140,8 +140,12 @@ type Run struct {
 	Match *MatchResult `json:"-"` // nil: the run did not match everything
 	Clear *Cleared     `json:"-"` // what the deletion period did; nil: there is none, or it was not its turn
 
-	first bool // there was no mail in the backup
+	first bool  // there was no mail in the backup
+	cause error // behind Error, if the mail server had it (Cause)
 }
+
+// Cause is the error of the mail server behind Error, nil if there was none.
+func (r Run) Cause() error { return r.cause }
 
 func strOrNil(p *string) any {
 	if p == nil {
@@ -463,6 +467,19 @@ func (s *Service) BackupAccount(ctx context.Context, k accounts.Account, o Accou
 	return run
 }
 
+// Known: the mailbox was looked through once, so saving what is new takes seconds and not hours.
+func (s *Service) Known(k accounts.Account) bool {
+	dd, err := s.c.DataDir()
+	return err == nil && k.Backup.Enabled && readSync(dd.Path, k.Name, k.Imap) != nil
+}
+
+// SaveNew saves what is new in a mailbox that is Known, and nothing else: no full match, no deletion period. It is no Job, so nobody sees it run; the
+// caller keeps everything else away from the backup meanwhile.
+func (s *Service) SaveNew(ctx context.Context, k accounts.Account, o AccountOptions) Run {
+	o.Mode = "inkrementell"
+	return s.fetchAccount(ctx, k, o)
+}
+
 // saveAndMatch: why says what keeps the deletion period from following it ("": nothing).
 func (s *Service) saveAndMatch(ctx context.Context, dataDir string, k accounts.Account, o AccountOptions) (run Run, why string) {
 	if !Matches(k) {
@@ -627,6 +644,7 @@ func (s *Service) fetchAccount(ctx context.Context, k accounts.Account, o Accoun
 			run.Status = "abgebrochen"
 		case err != nil:
 			fail(errorText(err, k.Imap))
+			run.cause = err
 		case res != nil && res.Marks != nil && res.FollowError == "" && (l != nil || s.c.StateDir == "") && !maps.EqualFunc(res.Marks, looks.Marks, SyncMark.same):
 			// Only now, or the next run would not look again at what this one saw. Without them it does, and nothing is lost
 			err := errors.Join(noted, index.flush(), files.flush())

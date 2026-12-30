@@ -1,9 +1,11 @@
 package server
 
 import (
+	"cmp"
 	"slices"
 	"strings"
 
+	"mail-tools/internal/accounts"
 	"mail-tools/internal/backup"
 	"mail-tools/internal/lang"
 	"mail-tools/internal/sorter"
@@ -30,7 +32,7 @@ type ablauf struct {
 }
 
 func (s *server) kurzAblauf(k *kurzJob, names []string) {
-	a := &ablauf{s: s, k: k, names: names, status: "done", lauf: Lauf{ID: k.ID, At: k.StartedAt, Trigger: k.Trigger}}
+	a := &ablauf{s: s, k: k, names: names, status: "done", lauf: Lauf{ID: k.ID, At: k.StartedAt, Trigger: k.Trigger, Only: k.Account}}
 	a.laufen()
 	a.lauf.Status = a.status
 	s.kurzEnde(k, KurzErgebnis{Trigger: k.Trigger, Status: a.status, Message: a.meldung(), Problem: a.problem}, a.lauf)
@@ -102,6 +104,7 @@ func (a *ablauf) teil(format string, args ...any) {
 
 // merke notes an error that does not stop the run.
 func (a *ablauf) merke(step, account, text string) {
+	account = cmp.Or(account, a.k.Account)
 	a.lauf.Errors, a.problem = append(a.lauf.Errors, LaufFehler{step, account, text}), true
 }
 
@@ -134,13 +137,20 @@ func (a *ablauf) meldung() string {
 	return lang.T("Synchronisiert: ") + getan + "."
 }
 
+// backupKonten: the accounts this run backs up.
+func (a *ablauf) backupKonten() ([]string, error) {
+	names, err := a.s.kurzBackupKonten()
+	return slices.DeleteFunc(names, func(n string) bool { return a.k.Account != "" && n != a.k.Account }), err
+}
+
 // sichern is step 1. false: the run ends here.
 func (a *ablauf) sichern() bool {
 	s := a.s
 	alle, err := s.Backup.BackupAccounts()
 	var ziel []string
 	if err == nil {
-		ziel, err = s.kurzBackupKonten()
+		alle = slices.DeleteFunc(alle, func(k accounts.Account) bool { return a.k.Account != "" && k.Name != a.k.Account })
+		ziel, err = a.backupKonten()
 	}
 	nicht := func(text string) bool { // nothing was saved: the server stays as it is wherever a backup was wanted
 		for _, k := range alle {
@@ -176,7 +186,11 @@ func (a *ablauf) sichern() bool {
 			a.gescheitert = append(a.gescheitert, x.Account)
 		}
 	}
-	if len(liste) == 1 {
+	if a.k.Account != "" && ok == 1 {
+		a.teil("%s gesichert", s.kontoName(a.k.Account))
+	} else if a.k.Account != "" {
+		a.teil("%s nicht gesichert", s.kontoName(a.k.Account))
+	} else if len(liste) == 1 {
 		a.teil("%d von %d Postfach gesichert", ok, len(liste))
 	} else {
 		a.teil("%d von %d Postfächern gesichert", ok, len(liste))
@@ -277,11 +291,12 @@ func (a *ablauf) server() {
 	}
 }
 
-// ablaufKonten: the accounts a run sorts on the server. Each needs its password, or the run does not begin.
-func (s *server) ablaufKonten() ([]string, error) {
+// ablaufKonten: the accounts a run sorts on the server, of all or only this one. Each needs its password, or the run does not begin.
+func (s *server) ablaufKonten(account string) ([]string, error) {
 	names, err := s.sortiertVon()
 	if err != nil {
 		return nil, err
 	}
+	names = slices.DeleteFunc(names, func(n string) bool { return account != "" && n != account })
 	return names, s.pruefeKonten(names)
 }

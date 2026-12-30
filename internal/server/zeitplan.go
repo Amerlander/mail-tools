@@ -29,7 +29,7 @@ const (
 // Zeitplan ist der Inhalt von schedule.json.
 type Zeitplan struct {
 	IntervalHours int `json:"intervalHours"` // 0: aus
-	// Between: how soon mails are sorted that come in between two runs (between.go); empty: at once
+	// Between: how soon mails that come in between two runs are saved and sorted (between.go); empty: at once
 	Between string `json:"between,omitempty"`
 	// Steps: until the methods (methode.go) these were ticks for all accounts, and an earlier version still goes by them; written to match (schritteSchreiben)
 	Steps     *Schritte     `json:"steps,omitempty"`
@@ -44,6 +44,28 @@ type Zeitplan struct {
 type Schritte struct {
 	Backup bool `json:"backup"` // save the mails
 	Server bool `json:"server"` // sort the mailboxes with „Postfach sortieren“
+}
+
+// live: new mails do not wait for the next whole run.
+func (z Zeitplan) live() bool { return z.IntervalHours > 0 && z.between() != betweenNever }
+
+// today: an earlier version could look for new mails every hour, and only sorted them. A whole run does the same and more.
+func (z Zeitplan) today() Zeitplan {
+	if z.Between == betweenHourly {
+		z.Between = betweenNever
+		if z.IntervalHours > 0 {
+			z.IntervalHours = 1
+		}
+	}
+	return z
+}
+
+// onceADay: in earlier versions the hours and how soon new mails are sorted were two settings, and a new mail was backed up by the whole run alone, so that ran every
+// few hours beside it. Now new mails are backed up as they come in, and the page offers both as one choice, with a whole run once a day. Called at the start.
+func (s *server) onceADay() {
+	if z := s.zeitplanLesen(); z.live() && z.IntervalHours < 24 {
+		s.zeitplanSchreiben(func(z *Zeitplan) { z.IntervalHours = 24 }) // if it cannot be written, the old hours go on, and the page says which
+	}
 }
 
 // schritte: what a run of an earlier version did, for changing over (umstellen). A schedule from before there was the choice sorted the server. Without
@@ -93,7 +115,7 @@ func (s *server) zeitplanLesen() Zeitplan {
 	if err == nil {
 		json.Unmarshal(b, &z)
 	}
-	return z
+	return z.today()
 }
 
 func (s *server) zeitplanSchreiben(fn func(z *Zeitplan)) (Zeitplan, error) {
@@ -106,6 +128,7 @@ func (s *server) zeitplanSchreiben(fn func(z *Zeitplan)) (Zeitplan, error) {
 	if b, err := os.ReadFile(s.ZeitplanFile); err == nil {
 		json.Unmarshal(b, &z)
 	}
+	z = z.today()
 	fn(&z)
 	b, err := json.MarshalIndent(z, "", "  ")
 	if err != nil {
@@ -176,7 +199,7 @@ func (s *server) zeitplanLaufen(ctx context.Context) {
 		if next.IsZero() || time.Now().Before(next) || s.neustartStand() != "" { // vor dem Neustart nichts Neues
 			continue
 		}
-		if _, err := s.startKurz("", VonZeitplan); err != nil {
+		if _, err := s.startKurz("", "", VonZeitplan); err != nil {
 			s.zeitplan.mu.Lock()
 			s.zeitplan.nochmal = time.Now().Add(zeitplanNochmal)
 			s.zeitplan.mu.Unlock()
@@ -205,8 +228,7 @@ type zeitplanAusgabe struct {
 	Running   bool           `json:"running"`
 	Choices   []int          `json:"choices"`
 	Autostart autostartStand `json:"autostart"`
-	Sorts     bool           `json:"sorts"`                  // it sorts a mailbox, so what comes in between two runs can be sorted as well
-	Notes     []string       `json:"betweenNotes,omitempty"` // where that goes otherwise than chosen
+	Notes     []string       `json:"betweenNotes,omitempty"` // where new mails are noticed otherwise than chosen
 }
 
 type autostartStand struct {
@@ -241,8 +263,7 @@ func (s *server) zeitplanAusgabe() zeitplanAusgabe {
 	}
 	out.Between = z.between()
 	if z.IntervalHours > 0 && s.Accounts != nil {
-		names, _ := s.sortiertVon() // unreadable: every page says so already
-		out.Sorts, out.Notes = len(names) > 0, s.betweenNotes(z)
+		out.Notes = s.betweenNotes(z)
 	}
 	return out
 }

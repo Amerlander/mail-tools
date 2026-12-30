@@ -384,6 +384,9 @@ func trayZustand(st server.Status, auto *desktop.Autostart, mitAutostart bool) d
 			wann = zeitText(st.NextRun)
 		}
 		z.Zeitplan = lang.T("Zeitplan: alle %d Std., nächster Lauf %s", st.IntervalHours, wann)
+		if st.Live {
+			z.Zeitplan = lang.T("Neue Mails kommen von selbst, nächster ganzer Lauf %s", wann)
+		}
 	}
 	if l := st.LastRun; l != nil {
 		if t, err := time.Parse(time.RFC3339Nano, l.At); err == nil {

@@ -35,6 +35,7 @@ type Lauf struct {
 	FinishedAt string          `json:"finishedAt"`
 	Trigger    string          `json:"trigger"`         // VonOberflaeche, VonTray, VonZeitplan, VonAgent
 	Agent      string          `json:"agent,omitempty"` // its name, with VonAgent
+	Only       string          `json:"only,omitempty"`  // a sync of this account alone
 	Status     string          `json:"status"`          // done, cancelled, error
 	Sort       []LaufSort      `json:"sort,omitempty"`
 	Backup     []LaufSicherung `json:"backup,omitempty"`

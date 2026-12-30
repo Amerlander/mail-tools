@@ -120,6 +120,16 @@ body { display: grid; grid-template-columns: 14.5rem minmax(0, 1fr); min-height:
 body:has(#ansicht-suche:not([hidden])) #leiste-suche { visibility: hidden; } /* the page has the field, and the entries below stay in place */
 .leiste .postfach.ok .symbol { color: var(--ok); }
 .leiste .postfach.warn .symbol, .postfach.warn .postfach-stand { color: var(--warn); }
+.leiste-konten-kopf { display: flex; justify-content: space-between; align-items: flex-end; margin: 10px 0 2px; }
+.leiste-konten-kopf .leiste-titel { margin: 0 0 6px; }
+#leiste-konten button.sync-knopf { width: 30px; min-height: 30px; }
+#leiste-konten .sync-knopf .symbol { width: 16px; height: 16px; }
+/* The one of a mailbox shows where one points or tabs to, and as long as it turns; without a mouse always */
+#leiste-liste > li { position: relative; }
+#leiste-liste .sync-knopf { position: absolute; right: 0; top: 50%; transform: translateY(-50%); }
+@media (hover: hover) { #leiste-liste > li:not(:hover, :focus-within) .sync-knopf:not(.dreht) { opacity: 0; } }
+#leiste-liste > li:is(:hover, :focus-within, :has(.dreht)):has(.sync-knopf) > a { padding-right: 34px; }
+@media (hover: none) { #leiste-liste > li:has(.sync-knopf) > a { padding-right: 48px; } }
 .postfach-name, .postfach-stand { display: block; }
 .postfach-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .postfach-stand { font-size: var(--t-klein); color: var(--muted); overflow-wrap: anywhere; }
@@ -283,6 +293,12 @@ button.mehr-knopf { width: var(--h); min-height: var(--h); padding: 0; border: 0
 .mehr-knopf .symbol { width: 20px; height: 20px; stroke-width: 2.6; }
 .kopf .symbol, .leiste-kopf .mehr-knopf .symbol { stroke-width: 1.7; }
 button.mehr-knopf:hover:not(:disabled), button.mehr-knopf[aria-expanded="true"] { background: var(--auswahl); color: var(--text); }
+/* Synchronise one mailbox or all (syncknopf.js); the arrows turn while it happens */
+.sync-knopf .symbol { width: 18px; height: 18px; stroke-width: 1.8; }
+.sync-knopf[aria-disabled="true"]:not(.dreht) { opacity: .45; cursor: default; }
+.sync-knopf.dreht .symbol { color: var(--aktiv); animation: drehen 1.4s linear infinite; }
+@keyframes drehen { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .sync-knopf.dreht .symbol { animation: none; } }
 .menue { position: fixed; inset: auto; margin: 0; width: max-content; min-width: 13rem; max-width: min(21rem, calc(100vw - 16px)); padding: 4px; background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: var(--r-schwebend); box-shadow: var(--schatten); overflow: visible; }
 .menue .menue-punkt { display: block; width: 100%; min-height: var(--h); padding: 5px 12px; border: 0; border-radius: var(--r-knopf); background: none; color: inherit; font: inherit; text-align: left; text-decoration: none; white-space: normal; cursor: pointer; }
 .menue .menue-punkt:is(:hover, :focus) { background: var(--auswahl); color: inherit; }
@@ -1268,6 +1284,7 @@ button.pf-wahl { width: 100%; max-width: 15rem; justify-content: flex-start; pad
 .pf-stand .ok .symbol { color: var(--ok); }
 .pf-stand .warn, .pf-stand .warn .symbol { color: var(--warn); }
 .pf-stand > .zuletzt { padding-left: 24px; color: var(--muted); }
+.pf-knoepfe { display: flex; justify-content: flex-end; }
 .pf-dazu { grid-column: 1 / -1; padding-left: 44px; }
 .pf-dazu > * { margin: 6px 0 0; }
 .pf-dazu .aktion-liste { justify-content: flex-start; margin-top: 10px; }
@@ -1317,7 +1334,7 @@ button.pf-wahl { width: 100%; max-width: 15rem; justify-content: flex-start; pad
 .lauf-wohin > div > * + .lauf-backup { margin-top: 8px; }
 @container seite (max-width: 620px) {
   .pf { grid-template-columns: minmax(0, 1fr) max-content; gap: 8px 12px; padding: 14px 0; }
-  .pf > .mehr-knopf { grid-area: 1 / 2; }
+  .pf > .pf-knoepfe { grid-area: 1 / 2; }
   .pf > :is(.pf-methode, .pf-stand) { grid-column: 1 / -1; }
   .pf-stand { padding-top: 0; }
   .pf-dazu { padding-left: 0; }
@@ -1613,7 +1630,8 @@ button.su-zurueck { display: none; align-self: flex-start; margin: 0 0 12px; }
 /* Fingers: 44 px for everything one presses, stated here once because it beats the sizes above */
 @media (pointer: coarse) {
   button, a.knopf, a.leise, button.leise, .leiste a, button.mehr-knopf, button.su-f-knoten, .su-umschalter button, button.ob-klapp, label.haken, details > summary, .regel summary, .menue .menue-punkt { min-height: 44px; }
-  button.mehr-knopf { width: 44px; }
+  button.mehr-knopf, #leiste-konten button.sync-knopf { width: 44px; min-height: 44px; }
+  .leiste a.postfach { min-height: 44px; } /* two things to press in one line */
   .zo-wahl label { width: 44px; height: 44px; }
   input:not([type="checkbox"], [type="radio"]), select, .su-kompakt :is(input, select) { height: 44px; font-size: 1rem; }
   .schalter::after { content: ""; position: absolute; inset: -11px 0; }

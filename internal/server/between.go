@@ -4,12 +4,14 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
 	"os"
 	"path/filepath"
 	"slices"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -21,30 +23,34 @@ import (
 	"mail-tools/internal/sorter"
 )
 
-// --- Between two runs of the schedule: as long as Mail-Tools runs, it notices mails that come into the default folder of an account or into a folder with
-// rules of its own (internal/lookout), and sorts these and no others (internal/sorter/partial.go). How fast, the owner chooses beside the schedule;
-// without a schedule nothing is sorted by itself, so nobody looks either.
+// --- Between two runs of the schedule: as long as Mail-Tools runs, it notices mails that come into the inbox or the sent folder of an account, into its default
+// folder or a folder with rules of its own (internal/lookout). It saves what is new in the mailbox (backup.SaveNew), and where the method says so it then
+// sorts these mails and no others (internal/sorter/partial.go). What was not saved does not move. This is what the schedule means by „sofort“ and „alle paar
+// Minuten“; the whole run once a day then only finds what nobody noticed, and matches everything where that is due.
+//
+// An account that was never backed up waits for its first whole run, which may take hours; until then its mails are only sorted.
 //
 // How far each folder has been looked through stands in between.json beside the logs, so that what came in while Mail-Tools was closed is sorted once it starts.
 // A folder that is not in it is looked at from now on: nothing that lies there already moves because somebody switched this on.
 //
 // The vault is never opened for this. While it is locked nobody looks, and once the first run or a click has opened it, this begins.
 //
-// Such a run stands in the log like any other (with „between“), so it can be undone and the backup follows. It is not in the run history: that says how
-// the last whole run went. A mail that came back because the owner undid a run stays until the next whole run.
+// What was sorted stands in the log like any other run (with „between“), so it can be undone and the backup follows. It is not in the run history: that says
+// how the last whole run went; what came in last stands in between.json too, for the page „Postfächer“. A mail that came back because the owner undid a run stays until the next whole run.
 
 // How soon a new mail is noticed: „between“ in schedule.json
 const (
 	betweenNow     = "now" // unless something else is chosen
 	betweenMinutes = "minutes"
-	betweenHourly  = "hourly"
-	betweenNever   = "never"
+	betweenNever   = "never" // only with a whole run
+
+	betweenHourly = "hourly" // of an earlier version, which looked every hour: a whole run every hour now (Zeitplan.today)
 )
 
-var betweenChoices = []string{betweenNow, betweenMinutes, betweenHourly, betweenNever}
+var betweenChoices = []string{betweenNow, betweenMinutes, betweenNever}
 
 const (
-	belegtBetween = "Gerade wird eine neue Mail einsortiert. Einen Moment, dann erneut versuchen."
+	belegtBetween = "Gerade kommt eine neue Mail an. Einen Moment, dann erneut versuchen."
 
 	betweenFile  = "between.json"
 	betweenLimit = 5000 // mails moved at most, as in a run of the schedule
@@ -60,20 +66,28 @@ func (z Zeitplan) between() string {
 
 // betweenPace: how fast everything goes, much faster in tests.
 type betweenPace struct {
-	minutes, hourly time.Duration // between two looks at the folders
-	tend            time.Duration // whether other accounts are to be looked at now
-	settle          time.Duration // several mails dragged at once make one run
-	busy            time.Duration // until the next try while something else runs
-	retry           time.Duration // after an error, longer each time
+	minutes time.Duration // between two looks at the folders
+	tend    time.Duration // whether other accounts are to be looked at now
+	settle  time.Duration // several mails dragged at once make one run
+	busy    time.Duration // until the next try while something else runs
+	retry   time.Duration // after an error, longer each time
 }
 
-var betweenUsual = betweenPace{5 * time.Minute, time.Hour, 10 * time.Second, time.Second, 2 * time.Second, 30 * time.Second}
+var betweenUsual = betweenPace{5 * time.Minute, 10 * time.Second, time.Second, 2 * time.Second, 30 * time.Second}
 
 // looked: up to where a folder has been looked through. UIDValidity 0: it was not there yet.
 type looked struct {
 	UIDValidity uint32    `json:"uidValidity"`
 	Next        uint32    `json:"next"`
 	at          time.Time // when that was still so
+}
+
+// cameIn: what became of the new mails when some came in last.
+type cameIn struct {
+	At    string `json:"at"`
+	Saved int    `json:"saved,omitempty"`
+	Filed int    `json:"filed,omitempty"` // of these, by the rules, in the backup
+	Moved int    `json:"moved,omitempty"` // by the rules, on the server
 }
 
 type betweenState struct {
@@ -84,6 +98,7 @@ type betweenState struct {
 	on        map[string]*looking          // the accounts looked at
 	renewed   map[string]int               // counts up when something about an account changed that its settings do not show
 	done      map[string]map[string]looked // by account and folder: between.json
+	last      map[string]cameIn            // by account: between.json
 	loaded    bool
 	news      map[string]map[string]looked // what came in since then and is still to be sorted
 	next      map[string]time.Time         // not before that, after an error or while something else runs
@@ -98,6 +113,8 @@ type looking struct {
 	*lookout.Lookout
 	key  string
 	stop context.CancelFunc
+
+	sorts []string // the folders whose mails are sorted, of those it watches (betweenFolders; under between.mu)
 
 	mu   sync.Mutex
 	cred *imapx.Credentials
@@ -134,12 +151,21 @@ func (s *server) betweenLoop(ctx context.Context) {
 	}
 }
 
-// betweenAccounts: the accounts to look at: those the schedule sorts, with a password.
+// betweenAccounts: the accounts to look at: those the schedule saves or sorts, with a password.
 func (s *server) betweenAccounts(z Zeitplan) ([]string, error) {
-	if z.IntervalHours <= 0 || z.between() == betweenNever || s.Accounts == nil {
+	if !z.live() || s.Accounts == nil {
 		return nil, nil
 	}
 	names, err := s.sortiertVon()
+	if err == nil && s.Backup != nil {
+		var list []accounts.Account
+		list, err = s.Backup.BackupAccounts()
+		for _, k := range list {
+			if !slices.Contains(names, k.Name) {
+				names = append(names, k.Name)
+			}
+		}
+	}
 	if err != nil || envPassword() {
 		return names, err
 	}
@@ -154,6 +180,12 @@ func (s *server) betweenTend(ctx context.Context, wg *sync.WaitGroup) {
 	if err != nil {
 		return // a file that cannot be read now: the next time
 	}
+	var sorted []string
+	if len(names) > 0 {
+		if sorted, err = s.sortiertVon(); err != nil {
+			return
+		}
+	}
 	locked := len(names) > 0 && s.betweenLocked()
 	b := &s.between
 	b.mu.Lock()
@@ -163,11 +195,12 @@ func (s *server) betweenTend(ctx context.Context, wg *sync.WaitGroup) {
 	for name := range b.done {
 		if !slices.Contains(names, name) { // looked at again one day, it begins anew
 			delete(b.done, name)
+			delete(b.last, name)
 			forgot = true
 		}
 	}
 	if forgot {
-		s.betweenSave()
+		s.betweenStore()
 	}
 	keys := map[string]string{}
 	for _, name := range names {
@@ -175,7 +208,7 @@ func (s *server) betweenTend(ctx context.Context, wg *sync.WaitGroup) {
 		if err != nil {
 			continue
 		}
-		keys[name] = fmt.Sprintf("%s|%s|%q|%d", z.between(), serverOf(k), k.Sorter.Sources, b.renewed[name])
+		keys[name] = fmt.Sprintf("%s|%s|%t|%q|%d", z.between(), serverOf(k), slices.Contains(sorted, name), k.Sorter.Sources, b.renewed[name])
 	}
 	for name, x := range b.on {
 		if keys[name] != x.key {
@@ -208,17 +241,14 @@ func (s *server) betweenTend(ctx context.Context, wg *sync.WaitGroup) {
 func (s *server) betweenLocked() bool { return !envPassword() && s.Vault.Locked() }
 
 func (s *server) betweenLooking(ctx context.Context, name, how string) *looking {
-	x, every := &looking{}, s.between.pace.minutes
-	if how == betweenHourly {
-		every = s.between.pace.hourly
-	}
+	x := &looking{}
 	o := s.IMAP
 	o.Access = 0
 	if o.Timeouts == (imapx.Timeouts{}) {
 		o.Timeouts = imapx.SorterTimeouts
 		o.Socket = time.Minute // it asks for next to nothing
 	}
-	x.Lookout = lookout.New(lookout.Config{Every: every, Listen: how == betweenNow, Retry: s.between.pace.retry,
+	x.Lookout = lookout.New(lookout.Config{Every: s.between.pace.minutes, Listen: how == betweenNow, Retry: s.between.pace.retry,
 		Dial: func(ctx context.Context) (*imapx.Conn, error) {
 			cred, err := x.credentials(ctx, s, name)
 			if err != nil {
@@ -228,7 +258,7 @@ func (s *server) betweenLooking(ctx context.Context, name, how string) *looking 
 			x.refused(err)
 			return c, err
 		},
-		Folders: func(ctx context.Context, c *imapx.Conn) ([]string, error) { return s.betweenFolders(ctx, c, name) },
+		Folders: func(ctx context.Context, c *imapx.Conn) ([]string, error) { return s.betweenFolders(ctx, c, name, x) },
 		Seen: func(folder string, st lookout.State) {
 			s.between.mu.Lock()
 			defer s.between.mu.Unlock()
@@ -274,8 +304,42 @@ func (x *looking) refused(err error) {
 	}
 }
 
-// betweenFolders: the default folder of the account and those with rules of their own.
-func (s *server) betweenFolders(ctx context.Context, c *imapx.Conn, name string) ([]string, error) {
+// betweenFolders: where mails are sorted (the default folder of the account and those with rules of their own), then the inbox and what the owner sends.
+// What is new in any other folder is saved along with these, or with the next whole run.
+func (s *server) betweenFolders(ctx context.Context, c *imapx.Conn, name string, x *looking) ([]string, error) {
+	list, err := (&sorter.IMAP{Conn: c}).ListFolders(ctx)
+	if err != nil {
+		return nil, err
+	}
+	sorts, err := s.betweenSorted(name, list)
+	if err != nil {
+		return nil, err
+	}
+	s.between.mu.Lock()
+	x.sorts = sorts
+	s.between.mu.Unlock()
+	out := slices.Clone(sorts)
+	add := func(path string) {
+		if !slices.ContainsFunc(out, func(p string) bool { return strings.EqualFold(p, path) }) {
+			out = append(out, path)
+		}
+	}
+	if s.Backup != nil {
+		add("INBOX")
+		for _, f := range list {
+			if !f.NoMails && f.SpecialUse == `\Sent` {
+				add(f.Path)
+			}
+		}
+	}
+	return out, nil
+}
+
+// betweenSorted: the folders of the account whose new mails are sorted, none unless its method is „Postfach sortieren“.
+func (s *server) betweenSorted(name string, list []sorter.FolderInfo) ([]string, error) {
+	if names, err := s.sortiertVon(); err != nil || !slices.Contains(names, name) {
+		return nil, err
+	}
 	k, err := s.Accounts.Get(name)
 	if err != nil {
 		return nil, err
@@ -286,10 +350,6 @@ func (s *server) betweenFolders(ctx context.Context, c *imapx.Conn, name string)
 		return nil, err
 	}
 	folders, err := src.Folders()
-	if err != nil {
-		return nil, err
-	}
-	list, err := (&sorter.IMAP{Conn: c}).ListFolders(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -305,12 +365,18 @@ func (s *server) betweenLoad() {
 		return
 	}
 	b.loaded = true
-	var d struct{ Accounts map[string]map[string]looked }
+	var d struct {
+		Accounts map[string]map[string]looked
+		Last     map[string]cameIn
+	}
 	if raw, err := os.ReadFile(filepath.Join(s.StateDir, betweenFile)); err == nil {
 		json.Unmarshal(raw, &d)
 	}
 	if b.done = d.Accounts; b.done == nil {
 		b.done = map[string]map[string]looked{}
+	}
+	if b.last = d.Last; b.last == nil {
+		b.last = map[string]cameIn{}
 	}
 	now := time.Now()
 	for _, folders := range b.done {
@@ -321,8 +387,8 @@ func (s *server) betweenLoad() {
 	}
 }
 
-func (s *server) betweenSave() {
-	raw, err := json.MarshalIndent(map[string]any{"accounts": s.between.done}, "", " ")
+func (s *server) betweenStore() {
+	raw, err := json.MarshalIndent(map[string]any{"accounts": s.between.done, "last": s.between.last}, "", " ")
 	if err != nil || os.MkdirAll(s.StateDir, 0o755) != nil {
 		return
 	}
@@ -352,11 +418,11 @@ func (s *server) betweenSeen(account, folder string, st lookout.State) {
 	case known && was.UIDValidity == 0:
 		was.UIDValidity = st.UIDValidity
 		b.set(account, folder, was)
-		s.betweenSave()
+		s.betweenStore()
 	case !known || was.UIDValidity != st.UIDValidity:
 		b.set(account, folder, now)
 		delete(b.news[account], folder)
-		s.betweenSave()
+		s.betweenStore()
 		return
 	}
 	if st.Next > was.Next {
@@ -389,7 +455,7 @@ func (s *server) betweenMark(account, folder string, x sorter.State, all bool) {
 		now.Next = was.Next
 	}
 	b.set(account, folder, now)
-	s.betweenSave()
+	s.betweenStore()
 	b.renewed[account]++
 	poke(b.wake)
 }
@@ -402,9 +468,9 @@ func (s *server) betweenRenew(account string) {
 	poke(s.between.wake)
 }
 
-// --- Sorting it
+// --- Saving and sorting it
 
-// betweenWork sorts what came in, one account after the other.
+// betweenWork saves and sorts what came in, one account after the other.
 func (s *server) betweenWork(ctx context.Context) {
 	b := &s.between
 	t := time.NewTimer(time.Hour)
@@ -437,12 +503,16 @@ func (s *server) betweenWork(ctx context.Context) {
 	}
 }
 
-// betweenTurn sorts what came into the folders of this account, if it is time for that. It says how long to wait before the next try; 0: nothing is left to do.
+// betweenTurn saves and sorts what came into the folders of this account, if it is time for that. It says how long to wait before the next try; 0: nothing is left to do.
 func (s *server) betweenTurn(ctx context.Context, name string) (wait time.Duration) {
 	b := &s.between
 	b.mu.Lock()
 	x, news, done := b.on[name], maps.Clone(b.news[name]), maps.Clone(b.done[name])
 	wait = time.Until(b.next[name])
+	var sorts []string
+	if x != nil {
+		sorts = x.sorts
+	}
 	b.mu.Unlock()
 	if x == nil || len(news) == 0 {
 		return 0
@@ -456,18 +526,32 @@ func (s *server) betweenTurn(ctx context.Context, name string) (wait time.Durati
 	start := time.Now()
 	from, since := map[string]uint32{}, start
 	for folder := range news {
+		if !slices.Contains(sorts, folder) { // it is only saved
+			continue
+		}
 		from[folder] = done[folder].Next
 		if at := done[folder].at; at.Before(since) {
 			since = at
 		}
 	}
-	err := s.betweenSort(ctx, name, x, from, since)
+	in := cameIn{At: isoNow()}
+	err := s.betweenSave(ctx, name, x, &in)
+	if err == nil && len(from) > 0 {
+		in.Moved, err = s.betweenSort(ctx, name, x, from, since)
+	}
 	s.betweenEnd()
+	if errors.Is(err, errBetweenLater) {
+		return b.pace.busy
+	}
 
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	if b.on[name] == nil || ctx.Err() != nil {
 		return 0
+	}
+	if in.Saved+in.Moved > 0 {
+		b.last[name] = in
+		s.betweenStore()
 	}
 	if err != nil {
 		if lookout.Refused(err) && x.Refused() { // the connection that listens was one too many
@@ -492,7 +576,7 @@ func (s *server) betweenTurn(ctx context.Context, name string) (wait time.Durati
 			delete(b.news[name], folder)
 		}
 	}
-	s.betweenSave()
+	s.betweenStore()
 	if len(b.news[name]) > 0 {
 		return b.pace.settle
 	}
@@ -535,64 +619,105 @@ func (s *server) betweenWait() {
 	}
 }
 
-// betweenSort sorts the mails of the account from these UIDs on. since: whatever was undone after that stays.
-func (s *server) betweenSort(ctx context.Context, name string, x *looking, from map[string]uint32, since time.Time) error {
+// errBetweenLater: an index job the owner started is at the backup, and nobody stops that. The mails wait: none moves before it is saved.
+var errBetweenLater = errors.New("the backup is busy")
+
+// betweenSave saves what is new in the mailbox.
+func (s *server) betweenSave(ctx context.Context, name string, x *looking, in *cameIn) error {
 	k, err := s.Accounts.Get(name)
 	if err != nil {
 		return err
 	}
-	o := sorter.PlanOptions{Account: name, Conf: sorter.ConfOf(k), Limit: betweenLimit, New: from}
-	if o.Leave, err = sorter.UndoneSince(s.StateDir, since); err != nil {
-		return err
-	}
-	o.Leave = s.between.tooOften(o.Leave)
-	src := s.Rules()
-	if o.Rules, err = src.Load(name); err != nil {
-		return err
-	}
-	folders, err := src.Folders()
-	if err != nil {
-		return err
-	}
-	o.Unconfirmed = folders.Unconfirmed()
-	if o.NewAside, err = src.SetsNewAside(); err != nil {
-		return err
-	}
-	if o.Origins, err = sorter.ReadOrigins(s.StateDir, name); err != nil {
-		return err
-	}
-	if o.Watch, err = sorter.ReadWatch(s.StateDir, name); err != nil {
-		return err
-	}
-	o.Judge = s.Search.Judge(name)
-	if o.Senders, err = sorter.NewSenders(s.Search, s.Accounts, name, o.Conf, folders); err != nil {
-		return err
+	if s.Backup == nil || !s.Backup.Known(k) {
+		return nil
 	}
 	cred, err := x.credentials(ctx, s, name)
 	if err != nil {
 		return err
 	}
+	s.sperren(func() bool { return s.indexBelegt() != "" })
+	if s.betweenHolds = s.indexBelegt() == ""; !s.betweenHolds {
+		s.indexNachholen(false)
+		s.mu.Unlock()
+		return errBetweenLater
+	}
+	s.mu.Unlock()
+	r := s.Backup.SaveNew(ctx, k, backup.AccountOptions{Password: cred.Password, Spam: s.spamKenner, Filing: s.einsortieren})
+	in.Saved, in.Filed = r.New, r.Filed
+	if r.New+r.Filed+r.Followed > 0 {
+		s.mu.Lock()
+		s.index.offen = true // once this is through (betweenEnd)
+		s.mu.Unlock()
+	}
+	switch {
+	case ctx.Err() != nil:
+		return ctx.Err()
+	case r.Cause() != nil:
+		return r.Cause()
+	case r.Error != nil:
+		return errors.New(*r.Error)
+	}
+	return nil
+}
+
+// betweenSort sorts the mails of the account from these UIDs on. since: whatever was undone after that stays.
+func (s *server) betweenSort(ctx context.Context, name string, x *looking, from map[string]uint32, since time.Time) (moved int, err error) {
+	k, err := s.Accounts.Get(name)
+	if err != nil {
+		return 0, err
+	}
+	o := sorter.PlanOptions{Account: name, Conf: sorter.ConfOf(k), Limit: betweenLimit, New: from}
+	if o.Leave, err = sorter.UndoneSince(s.StateDir, since); err != nil {
+		return 0, err
+	}
+	o.Leave = s.between.tooOften(o.Leave)
+	src := s.Rules()
+	if o.Rules, err = src.Load(name); err != nil {
+		return 0, err
+	}
+	folders, err := src.Folders()
+	if err != nil {
+		return 0, err
+	}
+	o.Unconfirmed = folders.Unconfirmed()
+	if o.NewAside, err = src.SetsNewAside(); err != nil {
+		return 0, err
+	}
+	if o.Origins, err = sorter.ReadOrigins(s.StateDir, name); err != nil {
+		return 0, err
+	}
+	if o.Watch, err = sorter.ReadWatch(s.StateDir, name); err != nil {
+		return 0, err
+	}
+	o.Judge = s.Search.Judge(name)
+	if o.Senders, err = sorter.NewSenders(s.Search, s.Accounts, name, o.Conf, folders); err != nil {
+		return 0, err
+	}
+	cred, err := x.credentials(ctx, s, name)
+	if err != nil {
+		return 0, err
+	}
 	c, err := sorter.ConnectToSort(ctx, s.Accounts, name, cred, s.IMAP)
 	if err != nil {
-		return err
+		return 0, err
 	}
 	defer c.Logout()
 	o.Client = c
 	p, err := sorter.PlanAccount(ctx, o)
 	if err != nil {
-		return err
+		return 0, err
 	}
 	if err := s.ordnerNachPlan(name, p); err != nil {
-		return err
+		return 0, err
 	}
 	if err := o.Watch.Save(s.StateDir); err != nil {
-		return err
+		return 0, err
 	}
 	if err := sorter.RecordSuggestions(s.StateDir, p, o.Conf); err != nil {
-		return err
+		return 0, err
 	}
 	if p.Moved == 0 {
-		return nil
+		return 0, nil
 	}
 	s.betweenFollow(name, sorter.Layout{}) // what came before
 	res, err := sorter.Apply(ctx, p, c, s.StateDir, sorter.NewRunID())
@@ -601,7 +726,7 @@ func (s *server) betweenSort(ctx context.Context, name string, x *looking, from 
 		s.betweenFollow(name, p.Layout)
 	}
 	s.ordnerAngelegt(name, p.Delimiter, res.CreatedFolders)
-	return cmp.Or(err, s.Accounts.FoldersExist(name, res.CreatedFolders))
+	return res.Moved, cmp.Or(err, s.Accounts.FoldersExist(name, res.CreatedFolders))
 }
 
 // betweenFollow lets the backup follow what was moved. An error shows with the next run, which follows as well.
@@ -659,6 +784,17 @@ func (b *betweenState) tooOften(leave map[string]bool) map[string]bool {
 }
 
 // --- What the page says about it
+
+// betweenLast: the last new mails of the account that came in between two runs, nil without any.
+func (s *server) betweenLast(account string) *cameIn {
+	s.between.mu.Lock()
+	defer s.between.mu.Unlock()
+	s.betweenLoad()
+	if in, ok := s.between.last[account]; ok {
+		return &in
+	}
+	return nil
+}
 
 // betweenNotes: where it goes otherwise than chosen, a sentence each.
 func (s *server) betweenNotes(z Zeitplan) []string {

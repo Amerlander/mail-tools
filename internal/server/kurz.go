@@ -14,6 +14,8 @@ import (
 // (and never deletes any on the server), then sorts the mailboxes whose method says so (methode.go); what each step does stands in ablauf.go. The page, the tray
 // icon and the schedule start it. Each step is an ordinary job (backup, sorting) the page shows where it belongs. Cancelling ends the step that runs, the others
 // are left out.
+//
+// For one account alone ({account}, the button at each mailbox) it does the same there. The schedule still counts from the last run of all of them.
 
 // Ausloeser der Kurzaktion
 const (
@@ -31,6 +33,7 @@ type kurzJob struct {
 	Step       string   `json:"step,omitempty"`  // sichern, sortieren, verschieben, spam, match (solange sie laeuft)
 	JobID      string   `json:"jobId,omitempty"` // Aufgabe des Schritts
 	Trigger    string   `json:"trigger"`
+	Account    string   `json:"account,omitempty"` // only this one; empty: all
 	Since      string   `json:"since"`
 	StartedAt  string   `json:"startedAt"`
 	FinishedAt string   `json:"finishedAt,omitempty"`
@@ -89,9 +92,17 @@ func (s *server) kurzUnterwegs() *kurzJob {
 }
 
 // startKurz startet die Kurzaktion, wenn nichts anderes laeuft. since: only this run sorts mails from this day on (JJJJ-MM-TT); leer: as set for each account.
-func (s *server) startKurz(since, trigger string) (*kurzJob, error) {
+// account: only this one; empty: all.
+func (s *server) startKurz(account, since, trigger string) (*kurzJob, error) {
 	if since != "" && !reDatumKurz.MatchString(since) {
 		return nil, &httpFehler{400, lang.T("Datum im Format JJJJ-MM-TT angeben.")}
+	}
+	if account != "" {
+		if k, err := s.Accounts.Get(account); err != nil {
+			return nil, &httpFehler{400, fehlertext(err)}
+		} else if k.Paused {
+			return nil, &httpFehler{400, lang.T("%s ist pausiert.", k.Display)}
+		}
 	}
 	s.betweenWait()
 	s.kurz.mu.Lock()
@@ -108,11 +119,11 @@ func (s *server) startKurz(since, trigger string) (*kurzJob, error) {
 	if grund != "" {
 		return nil, &httpFehler{409, grund}
 	}
-	names, err := s.ablaufKonten()
+	names, err := s.ablaufKonten(account)
 	if err != nil {
 		return nil, &httpFehler{400, fehlertext(err)}
 	}
-	k := &kurzJob{ID: newID(), Status: "running", Steps: Schritte{Backup: true, Server: len(names) > 0}, Trigger: trigger, Since: since, StartedAt: isoNow(), done: make(chan struct{})}
+	k := &kurzJob{ID: newID(), Status: "running", Steps: Schritte{Backup: true, Server: len(names) > 0}, Trigger: trigger, Account: account, Since: since, StartedAt: isoNow(), done: make(chan struct{})}
 	s.kurz.job = k
 	go s.kurzAblauf(k, names)
 	return k, nil
@@ -215,7 +226,9 @@ func (s *server) kurzEnde(k *kurzJob, erg KurzErgebnis, lauf Lauf) {
 	s.kurz.mu.Lock() // vor s.zeitplan.mu
 	defer s.kurz.mu.Unlock()
 	s.laufMerken(lauf)
-	s.zeitplanLaufMerken(ZeitplanLauf{At: k.StartedAt, Trigger: k.Trigger, Status: erg.Status, Message: erg.Message, Problem: erg.Problem})
+	if k.Account == "" { // else the others would wait longer for theirs
+		s.zeitplanLaufMerken(ZeitplanLauf{At: k.StartedAt, Trigger: k.Trigger, Status: erg.Status, Message: erg.Message, Problem: erg.Problem})
+	}
 	k.Status, k.Message, k.Problem, k.Step, k.JobID, k.FinishedAt = erg.Status, erg.Message, erg.Problem, "", "", isoNow()
 	close(k.done)
 }
@@ -223,12 +236,12 @@ func (s *server) kurzEnde(k *kurzJob, erg KurzErgebnis, lauf Lauf) {
 // --- API
 
 func (s *server) kurzRun(w http.ResponseWriter, r *http.Request) {
-	var b struct{ Since string }
+	var b struct{ Account, Since string }
 	if err := body(r, &b); err != nil {
 		sendJSON(w, 400, apiError{Error: lang.T("Ungültige Anfrage: ") + err.Error()})
 		return
 	}
-	k, err := s.startKurz(b.Since, VonOberflaeche)
+	k, err := s.startKurz(b.Account, b.Since, VonOberflaeche)
 	if err != nil {
 		var he *httpFehler
 		status := 500

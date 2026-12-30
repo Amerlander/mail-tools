@@ -190,6 +190,7 @@ type Status struct {
 	Schritt       string // sichern, sortieren, verschieben
 	Belegt        bool   // irgendeine Aufgabe laeuft (Sortieren, Backup, Nachsortieren, Kurzaktion)
 	IntervalHours int
+	Live          bool      // new mails come in at once or after a few minutes, the hours are those of the whole run
 	NextRun       time.Time // Null: Zeitplan aus
 	LastRun       *ZeitplanLauf
 	NeueFassung   bool   // Programmdatei ersetzt, Neustart moeglich
@@ -200,7 +201,7 @@ type Status struct {
 
 // StartKurz startet „Jetzt synchronisieren“ (trigger: VonTray, VonZeitplan).
 func (S *Server) StartKurz(trigger string) error {
-	_, err := S.s.startKurz("", trigger)
+	_, err := S.s.startKurz("", "", trigger)
 	return err
 }
 
@@ -213,7 +214,7 @@ func (S *Server) RunZeitplan(ctx context.Context) { S.s.zeitplanLaufen(ctx) }
 // RunFollow copies new mails of the old accounts that are followed, until ctx ends.
 func (S *Server) RunFollow(ctx context.Context) { S.s.followLoop(ctx) }
 
-// RunBetween sorts mails soon after they come in, between two runs of the schedule, until ctx ends.
+// RunBetween saves and sorts mails soon after they come in, between two runs of the schedule, until ctx ends.
 func (S *Server) RunBetween(ctx context.Context) { S.s.betweenLoop(ctx) }
 
 func (S *Server) Status() Status {
@@ -233,7 +234,7 @@ func (S *Server) Status() Status {
 	if s.Agents != nil {
 		st.Agenten, st.Anfragen = s.Agents.Enabled(), s.Agents.Open()
 	}
-	st.IntervalHours, st.NextRun, st.LastRun = z.IntervalHours, s.naechsterLauf(z), z.LastRun
+	st.IntervalHours, st.Live, st.NextRun, st.LastRun = z.IntervalHours, z.live(), s.naechsterLauf(z), z.LastRun
 	return st
 }
 
@@ -252,6 +253,7 @@ func New(c Config) *Server {
 	s.between.init()
 	s.regelnAnlegen()
 	s.methodeFehler = s.umstellen()
+	s.onceADay()
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/uebersicht", s.uebersichtGet)
 	mux.HandleFunc("POST /api/gesehen", s.gesehenPost)

@@ -59,6 +59,7 @@ type uebersicht struct {
 	Runs    []Lauf                   `json:"runs"`         // newest first, without their senders
 	Plan    struct {
 		IntervalHours int      `json:"intervalHours"`
+		Between       string   `json:"between"` // how soon new mails come in, whatever the hours say (Zeitplan)
 		NextRunAt     string   `json:"nextRunAt,omitempty"`
 		Steps         Schritte `json:"steps"` // what a run does
 		Does          string   `json:"does"`  // the same as one method or „mixed“ (laufTut)
@@ -85,6 +86,8 @@ type kontoStand struct {
 	Backup  string `json:"backup,omitempty"` // last successful backup
 	New     bool   `json:"new,omitempty"`    // never backed up, which is still an open step and no problem (schritte.go)
 	Off     bool   `json:"off,omitempty"`    // paused
+
+	CameIn *cameIn `json:"cameIn,omitempty"` // the last new mails between two runs (between.go)
 }
 
 type sortierterTag struct {
@@ -169,7 +172,7 @@ func (s *server) uebersicht(now time.Time) (*uebersicht, error) {
 	}
 	u.Vault, u.Accounts = info != nil, len(konten)
 	z := s.zeitplanLesen()
-	u.Plan.IntervalHours, u.Plan.Steps, u.Plan.Does = z.IntervalHours, s.schritteJetzt(), s.laufTut()
+	u.Plan.IntervalHours, u.Plan.Between, u.Plan.Steps, u.Plan.Does = z.IntervalHours, z.between(), s.schritteJetzt(), s.laufTut()
 	if next := s.naechsterLauf(z); !next.IsZero() {
 		u.Plan.NextRunAt = next.UTC().Format("2006-01-02T15:04:05.000Z")
 	}
@@ -286,7 +289,7 @@ func (s *server) uebersichtProbleme(u *uebersicht, konten []accounts.Account, la
 		if !k.Paused {
 			gebraucht = append(gebraucht, k.Name)
 		}
-		u.States = append(u.States, kontoStand{Account: k.Name, Off: k.Paused})
+		u.States = append(u.States, kontoStand{Account: k.Name, Off: k.Paused, CameIn: s.betweenLast(k.Name)})
 	}
 	name := func(k string) string { return cmp.Or(anzeige[k], k) }
 	// stand: what the sidebar says at the account; the first thing wrong stays
@@ -341,10 +344,11 @@ func (s *server) uebersichtProbleme(u *uebersicht, konten []accounts.Account, la
 	for _, k := range konten {
 		sortiert[k.Name] = k.Sorter.Enabled
 	}
+	seither := map[string]bool{} // synced alone after that run
 	for i, l := range laeufe {
 		f := slices.DeleteFunc(fehlerVon(l, schrittSortieren), func(x LaufFehler) bool {
 			an, da := sortiert[x.Account]
-			return da && !an || x.Account == "" && !u.Plan.Steps.Server && i > 0 // a run that did not even begin, as long as it is the last one
+			return da && !an || seither[x.Account] || x.Account == "" && !u.Plan.Steps.Server && i > 0 // a run that did not even begin, as long as it is the last one
 		})
 		if len(l.Sort) == 0 && len(f) == 0 {
 			continue
@@ -357,7 +361,10 @@ func (s *server) uebersichtProbleme(u *uebersicht, konten []accounts.Account, la
 			}
 			bei(x.Account, area, "Sortieren %s%s gescheitert: %s", zeitWort(parseZeit(l.At), now), wo, satz(x.Text))
 		}
-		break
+		if l.Only == "" {
+			break
+		}
+		seither[l.Only] = true // it says nothing of the others
 	}
 	// Sorting the backup: only what the last run says, the list of runs knows more
 	if len(laeufe) > 0 {

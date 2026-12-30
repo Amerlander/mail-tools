@@ -6,6 +6,7 @@ import { sichtbar } from './navigation.js'
 import { sieht } from './sicht.js'
 import { laeufeNeu, nachLauf, verfolgeSortieren } from './sortieren.js'
 import { verfolgeSichern } from './sichern.js'
+import { syncStartet } from './syncknopf.js'
 
 let folgt = false
 let gesehen // id of the last run shown or known; undefined until the start knows the state
@@ -53,10 +54,12 @@ async function verfolge(kj) {
   ende(kj)
 }
 
-export async function starteKurz() {
-  const { id } = await api('/api/kurz/run', { method: 'POST' })
+/** konto: the name of the one account to synchronise, else all of them */
+export async function starteKurz(konto) {
+  const { id } = await api('/api/kurz/run', { method: 'POST', body: konto ? { account: konto } : undefined })
   await verfolge({ ...await api('/api/kurz/job', { abfrage: true }), id })
 }
+syncStartet(starteKurz)
 
 /** At the start; true if a run is under way (its steps are followed from here) */
 export async function kurzAufgreifen() {

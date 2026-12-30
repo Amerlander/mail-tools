@@ -17,7 +17,7 @@ import { zeigeAbgleichFragen } from './abgleichfrage.js'
 import { vergissAbgelaufen, zeigeAbgelaufen } from './abgelaufen.js'
 import { antwortLaeuft, beiAntworten, nachAntwort, offeneFragen, vergissFertige } from './abgleichantworten.js'
 import { zeigeRegelHinweis } from './regelhinweis.js'
-import { wasGeschieht } from './zeitplan.js'
+import { kommtLaufend, wasGeschieht, wieOft } from './zeitplan.js'
 import { symbol } from './symbole.js'
 import { avatar, bereichsBalken, laufBalken, mehrMenue, menueOffen, wieWeit } from './bausteine.js'
 import { zeigePostfaecher } from './leiste.js'
@@ -104,6 +104,7 @@ function laufZeiten() {
   const [letzter] = daten.runs
   const p = daten.schedule
   const war = !letzter ? 'Noch kein Lauf' : `Letzter Lauf ${wann(letzter.at)}${{ cancelled: ' (abgebrochen)', error: ' (nicht fertig geworden)' }[letzter.status] ?? ''}`
+  if (kommtLaufend(p)) return `Neue Mails kommen von selbst. ${war}.`
   if (p.intervalHours) return `${war}, nächster ${p.nextRunAt && new Date(p.nextRunAt) > Date.now() ? wann(p.nextRunAt) : 'in Kürze'}.`
   return [`${war}. `, ...(daten.next ? [] : ['Kein Zeitplan: ', el('a', { href: '#postfaecher?automatik' }, 'einrichten')])] // else „Nächste Schritte“ says it
 }
@@ -184,7 +185,7 @@ function sichernSchritt(b) {
 
 function zeitplanSchritt(z) {
   const h = daten.schedule.intervalHours
-  const takt = h === 1 ? 'Jede Stunde' : h === 24 ? 'Einmal am Tag' : `Alle ${h} Stunden`
+  const takt = wieOft(daten.schedule)
   const was = wasGeschieht(daten.schedule.does)
   const s = { name: 'Automatisch wiederholen', done: z.done }
   const tresor = 'Im Hintergrund kann Mail-Tools dein Master-Passwort nicht abfragen und den Tresor nicht öffnen.'
@@ -193,7 +194,7 @@ function zeitplanSchritt(z) {
       : z.autostart.enabled ? `${takt}. ${was} Mail-Tools startet ${mitWindows}.` : `${takt}, solange Mail-Tools läuft. ${was}` }
   }
   if (!h) {
-    return { ...s, knopf: hin('#postfaecher?automatik', 'Zeitplan einrichten'), text: ['Dann synchronisiert Mail-Tools von selbst, zum Beispiel jede Stunde. ',
+    return { ...s, knopf: hin('#postfaecher?automatik', 'Zeitplan einrichten'), text: ['Dann synchronisiert Mail-Tools von selbst, neue Mails zum Beispiel sofort. ',
       z.master ? `${tresor} Es geht also nur, solange es offen ist und du das Passwort eingegeben hast.` : `Dafür muss Mail-Tools laufen, am besten startet es ${mitWindows}.`] }
   }
   const an = knopf(MAC ? 'Bei der Anmeldung starten' : 'Mit Windows starten', aktion(async () => {
@@ -554,7 +555,8 @@ function zeigeErgebnis() {
   const imBackup = summe(l.resort, 'moved') // by the full match
   const sicher = (l.backup ?? []).filter(k => k.status === 'ok').length
   // What the steps did, in their order; what a cancelled run did not get to is not said
-  const teile = [l.backup?.length && `${kontenSatz(sicher, l.backup.length)} gesichert`, einsortiert(l.backup),
+  const eines = l.only && (sicher ? `${kontoName(l.only)} gesichert` : `${kontoName(l.only)} nicht gesichert`)
+  const teile = [l.backup?.length && (eines || `${kontenSatz(sicher, l.backup.length)} gesichert`), einsortiert(l.backup),
     l.sort && eigener.steps?.server && (moved ? `${mails(moved)} auf dem Server verschoben` : 'auf dem Server nichts zu verschieben'),
     imBackup && `beim Abgleich ${mails(imBackup)} im Backup verschoben`, geloeschtText(l.deleted)].filter(Boolean)
   const wort = { cancelled: 'Abgebrochen', error: 'Nicht fertig geworden' }[l.status] ?? 'Fertig'
