@@ -1,6 +1,7 @@
 package desktop
 
 import (
+	"errors"
 	"testing"
 
 	"golang.org/x/sys/windows/registry"
@@ -12,6 +13,9 @@ func TestAutostartMove(t *testing.T) {
 	runWert = "Mail-Tools-Test"
 	entry := func() string {
 		k, err := registry.OpenKey(registry.CURRENT_USER, runKey, registry.QUERY_VALUE)
+		if errors.Is(err, registry.ErrNotExist) {
+			return "" // an account in which nothing has ever started with Windows
+		}
 		if err != nil {
 			t.Fatal(err)
 		}

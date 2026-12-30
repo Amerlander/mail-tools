@@ -14,7 +14,21 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
+	_ "time/tzdata" // Windows has none of its own
 )
+
+// InBerlin sets the time zone in which Node's results were taken, for this test: a date without a zone is read as local time.
+func InBerlin(t testing.TB) {
+	t.Helper()
+	zone, err := time.LoadLocation("Europe/Berlin")
+	if err != nil {
+		t.Fatal(err)
+	}
+	was := time.Local
+	time.Local = zone
+	t.Cleanup(func() { time.Local = was })
+}
 
 // Fn ist ein Aufruf einer Funktion des Node-Moduls.
 type Fn struct {

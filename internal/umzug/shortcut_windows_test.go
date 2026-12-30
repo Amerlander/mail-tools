@@ -7,7 +7,10 @@ import (
 )
 
 func TestShortcut(t *testing.T) {
-	dir := t.TempDir()
+	dir, err := filepath.EvalSymlinks(t.TempDir()) // Windows may give the temporary folder as C:\Users\RUNNER~1, a shortcut has the long name
+	if err != nil {
+		t.Fatal(err)
+	}
 	menu, exe := filepath.Join(dir, "Startmenü"), filepath.Join(dir, "Jürgens Ordner", exeName)
 	write(t, exe, "x")
 	if to := ShortcutTarget(menu); to != "" {

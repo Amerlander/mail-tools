@@ -31,6 +31,7 @@ func vergleichsAnfragenAlle() []string {
 }
 
 func TestCompareFunctions(t *testing.T) {
+	nodegold.InBerlin(t)
 	res := nodegold.Call(t, "testdata/node-functions.json", searchMjs,
 		nodegold.F("texts", vergleichsTexte),
 		nodegold.F("queries", vergleichsAnfragenAlle(), "In München am Gleis 12, Grüße von Jürgen Müller aus Muenchen. "+strings.Repeat("Füllwort ", 60)+"Semron und Kalender, e-mail an foo.bar, İstanbul ΣΑΣ"),

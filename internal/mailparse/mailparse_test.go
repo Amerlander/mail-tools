@@ -89,6 +89,7 @@ var cases = map[string]string{
 
 // Erfundene Sonderfaelle gegen mailparser in der Node-Fassung (festgehalten in testdata/node-cases.json).
 func TestCompareCases(t *testing.T) {
+	nodegold.InBerlin(t)
 	var names []string
 	for n := range cases {
 		names = append(names, n)
