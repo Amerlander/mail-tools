@@ -270,7 +270,7 @@ Auf stdout steht genau eine Zeile `Demo läuft: http://localhost:<port>/?token=<
   the command is not ended with Ctrl+C, end `mail-tools.exe` in both folders as well.
 - `--leer` starts a new installation without accounts, for the assistant („Interface“). `info@beispiel.de` has a full inbox of some years and a folder „Rechnungen“ of its own (“Invoices” with `--lang en`)
   (`--mails` says how many mails) and has written to Anna Berger, Lisa and „Steuerbüro Hansen“, so after the first backup „Braucht dich“ asks only about „Töpferhof Lindenau“, and the spam rules, which would take a mail of Anna for a fraud, leave it alone from the first count on; other addresses lead to each of its dead ends; stderr lists them. The password is always `geheim`. Windows
-  Hello is invented there, so the real one is never asked: `--hello da`, `fehlt` or `abbruch` (cancelled the first time). Leave the assistant,
+  Hello is invented there, so the real one is never asked: `--hello da`, `fehlt`, `abbruch` (cancelled the first time) or `wartet` (its first window lies behind the browser until „Nach vorn holen“; also without `--leer`, see „Tresor“). Leave the assistant,
   end the demo and start it again with `--dir` to see it go on where it was. `privat@beispiel.de` is meant as the second account, and „Mit Windows starten“ is
   invented there too, so that „Nächste Schritte“ can be ticked off to the end. For „KI einrichten lassen“ the stand-in without AI suggests a folder for „Töpferhof Lindenau“; `--leer --claude`
   starts the installed Claude Code instead and `--leer --codex` the installed Codex (one to a few minutes, some of your limit, on the invented mails), both options together let you choose;
@@ -557,6 +557,11 @@ Verschluesselte IMAP-Passwoerter in `vault.json` im Datenordner (ueberschreibbar
 - **DPAPI:** an das Windows-Benutzerkonto gebunden, keine Abfrage.
 
 On the Mac, Touch ID and the keychain take the place of Windows Hello and DPAPI (see „Mac“).
+
+**While somebody is asked**, only what needs a password waits. Which accounts there are, and so every page, is there at once: the vault has one lock for the question and another for its file
+(`vault.go`), and nothing may hold the second one while it waits for a person. After four seconds every page says at the top what is asked and that the window may lie behind the browser
+(`GET /api/tresor`, `tresorfrage.js`), and the progress of a run says that it waits. „Nach vorn holen“ looks for the window of Windows Hello and brings it before the others (`front_windows.go`);
+on the Mac and for the master password there is only the note. `go run ./cmd/demo --hello wartet` shows it: „Jetzt synchronisieren“ waits until the button is pressed.
 
 Eine mit der frueheren Node-Fassung angelegte `vault.json` bleibt lesbar.
 

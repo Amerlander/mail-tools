@@ -110,7 +110,7 @@ func run(args []string) error {
 	umzug := fl.Bool("umzug", false, "stattdessen das frisch heruntergeladene Programm ohne Daten, das einen festen Ordner vorschlaegt")
 	leer := fl.Bool("leer", false, "eine neue Installation ohne Konten, fuer den Einrichtungsassistenten; die Adressen dafuer stehen auf stderr")
 	kiRegeln := fl.Bool("ki-regeln", false, "wie --leer, aber schon mit KI eingerichtet: Der Stellvertreter hat Regeln und Ordner angelegt, und die Mails sind sortiert")
-	hello := fl.String("hello", helloDa, "mit --leer, das vorgetaeuschte Windows Hello: da, fehlt oder abbruch (beim ersten Mal)")
+	hello := fl.String("hello", helloDa, "mit --leer, das vorgetaeuschte Windows Hello: da, fehlt oder abbruch (beim ersten Mal); wartet, auch ohne --leer: die erste Abfrage liegt hinter dem Browser, bis man sie nach vorn holt")
 	updates := fl.Bool("update", false, "das Programm selbst in Version 1.0.0, dazu ein nachgestelltes GitHub mit neueren Versionen")
 	download := fl.String("download", "", "ein vorhandenes Mail-Tools 1.0.0 mit den Demo-Konten und dazu ein Download, aus Downloads gestartet: neuer, gleich, aelter")
 	laeuft := fl.Bool("laeuft", false, "mit --download: das vorhandene Mail-Tools laeuft gerade")
@@ -165,6 +165,12 @@ func run(args []string) error {
 	if *benutzt { // these have no demo accounts, or start the program itself
 		if err := goesNotWith("--benutzt", "es richtet die gewöhnliche Demo mit ihren Konten ein", demoOption{"--leer", *leer}, demoOption{"--update", *updates},
 			demoOption{"--umzug", *umzug}, demoOption{"--download", *download != ""}); err != nil {
+			return err
+		}
+	}
+	if *hello == helloWartet {
+		if err := goesNotWith("--hello wartet", "dort öffnet schon die Vorbereitung den Tresor, und niemand bestätigt es", demoOption{"--benutzt", *benutzt}, demoOption{"--abgleich", *abgleich},
+			demoOption{"--agent", *agent}, demoOption{"--ki-regeln", *kiRegeln}, demoOption{"--update", *updates}, demoOption{"--umzug", *umzug}, demoOption{"--download", *download != ""}); err != nil {
 			return err
 		}
 	}
@@ -266,8 +272,19 @@ func run(args []string) error {
 			return err
 		}
 	} else {
+		if *hello == helloWartet {
+			if err := demoHello(v, helloDa); err != nil {
+				return err
+			}
+		}
 		if err := kontenAnlegen(t, store, v, absender.URL, *doppelt, *methoden); err != nil {
 			return err
+		}
+		if *hello == helloWartet { // locked again, as after a new start of the program
+			v = vault.Open(h.Dir)
+			if err := demoHello(v, *hello); err != nil {
+				return err
+			}
 		}
 		if *altbestand {
 			oldStock(t)
@@ -969,7 +986,11 @@ var demoReplyAt = "Anmeldung <anmeldung@kulturhaus-lindenau.example>"
 // kontenAnlegen: je Konto ein Testserver mit seinen Mails, accounts.json (die Ports aendern sich bei jedem Start)
 // und der Tresor mit den Passwoertern.
 func kontenAnlegen(t *ohneTest, store *accounts.Store, v *vault.Vault, sender string, twice, club bool) error {
-	if _, err := v.Init("master"); err != nil && !strings.Contains(err.Error(), "existiert schon") {
+	mode := "master"
+	if v.HelloSign != nil { // --hello wartet
+		mode = "hello"
+	}
+	if _, err := v.Init(mode); err != nil && !strings.Contains(err.Error(), "existiert schon") {
 		return fmt.Errorf("Tresor: %w", err)
 	}
 	konten := map[string]any{}

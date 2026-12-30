@@ -83,8 +83,8 @@ export async function api(path, options = {}) {
 }
 
 // --- Gemeinsamer Stand
-// konten: GET /api/konten. The others are the job the interface follows or last saw (status 'running' while it runs).
-export const stand = { konten: null, sortieren: null, sichern: null, nachsortieren: null, abgleichen: null, wiederherstellen: null, uebertragen: null, kurz: null }
+// konten: GET /api/konten. tresor: GET /api/tresor while the vault waits for the owner, else null. The others are the job the interface follows or last saw (status 'running' while it runs).
+export const stand = { konten: null, tresor: null,sortieren: null, sichern: null, nachsortieren: null, abgleichen: null, wiederherstellen: null, uebertragen: null, kurz: null }
 const hoerer = []
 /** fn runs after every change of the shared state */
 export const beiStand = fn => { hoerer.push(fn) }
@@ -113,16 +113,24 @@ export const nurImBackup = name => stand.konten?.accounts.some(k => k.name === n
 export const NUR_SORTIERT = 'Rückgängig geht nur mit „Postfach sortieren“.'
 export const tresorModus = () => stand.konten?.vault?.mode
 
-/** Hint while a sorting or backup job waits for the vault, which asks the owner; empty if it does not */
+/** What the owner is asked so that the vault opens, and where; empty while nobody is asked. At the top of every page (tresorfrage.js), and in dialogs, which cover that */
+export const tresorFrage = () => ({
+  hello: 'Windows Hello wartet auf deine Bestätigung, vorher geht es nicht weiter. Das Fenster liegt vielleicht hinter dem Browser.',
+  touchid: 'Dein Mac wartet auf Touch ID oder dein Passwort, vorher geht es nicht weiter. Das Fenster liegt vielleicht hinter dem Browser.',
+  keychain: 'Dein Mac fragt, ob Mail-Tools den Schlüsselbund benutzen darf. Wähle „Immer erlauben“, dann geht es weiter.',
+  master: 'Mail-Tools wartet auf dein Master-Passwort, vorher geht es nicht weiter. Das Fenster dafür liegt vielleicht hinter dem Browser.',
+}[stand.tresor?.asks] ?? '')
+
+/** The same in a few words beside a sorting or backup job that waits for it; empty if it does not */
 export function tresorHinweis(job) {
   const wartet = job.phase ? ['passwort', 'start'].includes(job.phase) : /Tresor|vault/.test(job.log?.at(-1) ?? '')
-  if (!wartet || Date.now() - new Date(job.startedAt).getTime() < 4000) return ''
+  if (!wartet) return ''
   return {
-    hello: 'Windows Hello fragt vielleicht gerade. Das Fenster liegt evtl. hinter dem Browser (Alt+Tab).',
-    touchid: 'Der Mac fragt vielleicht gerade nach Touch ID oder dem Passwort. Das Fenster liegt evtl. hinter dem Browser.',
-    keychain: 'Der Mac fragt vielleicht gerade, ob Mail-Tools den Schlüsselbund benutzen darf. Dann „Immer erlauben“ wählen.',
-    master: 'Das Master-Passwort wird vielleicht gerade in einem eigenen Fenster abgefragt.',
-  }[tresorModus()] ?? ''
+    hello: 'Wartet auf Windows Hello.',
+    touchid: 'Wartet auf Touch ID oder dein Passwort.',
+    keychain: 'Wartet auf den Schlüsselbund.',
+    master: 'Wartet auf dein Master-Passwort.',
+  }[stand.tresor?.asks] ?? ''
 }
 
 // --- Meldungen

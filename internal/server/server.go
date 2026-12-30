@@ -288,6 +288,8 @@ func New(c Config) *Server {
 	mux.HandleFunc("GET /api/konten/{name}/standardordner", s.standardOrdnerGet)
 	mux.HandleFunc("PUT /api/konten/{name}/standardordner", s.standardOrdnerPut)
 	mux.HandleFunc("POST /api/vault/init", s.vaultInit)
+	mux.HandleFunc("GET /api/tresor", s.tresorGet)
+	mux.HandleFunc("POST /api/tresor/vorn", s.tresorNachVorn)
 	mux.HandleFunc("GET /api/sorter/rules", s.sorterRules)
 	mux.HandleFunc("GET /api/regeln/ordner", s.regelOrdner)
 	mux.HandleFunc("GET /api/regeln/hinweis", s.regelHinweisGet)

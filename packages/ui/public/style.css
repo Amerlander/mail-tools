@@ -70,8 +70,10 @@
 html { scrollbar-color: var(--rand) transparent; }
 /* What floats over the page must not cover what has the focus */
 html:has(section:not([hidden]) :is(#sort-vorschau:not([hidden]) > #sort-aktion, #ent-aktion):not([hidden])) { scroll-padding-bottom: 96px; }
+html:has(#tresor-frage:not([hidden])) { scroll-padding-top: 96px; }
 @media (max-width: 900px) {
   html { scroll-padding-top: 72px; }
+  html:has(#tresor-frage:not([hidden])) { scroll-padding-top: 190px; }
   html:has(section:not([hidden]) #su-auswahl:not([hidden])) { scroll-padding-top: 290px; }
 }
 @media (max-width: 620px) { html:has(section:not([hidden]) :is(#sort-vorschau:not([hidden]) > #sort-aktion, #ent-aktion):not([hidden])) { scroll-padding-bottom: 136px; } }
@@ -362,6 +364,10 @@ label.haken { flex-direction: row; align-items: center; gap: 8px; min-height: 30
 .fassung { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; margin: 0 0 16px; }
 .fassung p { margin: 0; flex: 1 1 32ch; }
 .fassung.fehler { background: var(--danger-weich); }
+/* The owner is asked in a window of the system: it floats, for nothing goes on before that */
+.fassung.wartet { position: sticky; top: 12px; z-index: 5; border-color: transparent; border-radius: var(--r-schwebend); background: var(--warn-weich); box-shadow: var(--schatten); }
+.fassung.wartet > .symbol, .fassung.wartet > [data-symbol] { flex: none; color: var(--warn); }
+@media (max-width: 900px) { .fassung.wartet { top: 60px; } }
 .ergebnis { margin: 0 0 16px; color: var(--text); }
 .ergebnis:is(.ok, .teil, .fehler), .fassung.fehler { border-color: transparent; }
 .ergebnis.ok { background: var(--ok-weich) !important; }

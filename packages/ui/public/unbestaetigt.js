@@ -1,7 +1,7 @@
 // „Ansehen“ beside a new sender on the overview: a dialog with the mails of one new sender as the backup has them, and the decision
 // below, so that nobody has to look for the mail in the archive and then come back. One that is not backed up yet comes from the mail server.
 // The same dialog leafs through the mails of „Zum Durchgehen“ (durchgehen.js).
-import { $, el, api, beschaeftigt, fokusRetten, guard, knopf, kontoName, mails as mailsText, tresorHinweis, zahl } from './gemeinsam.js'
+import { $, el, api, beschaeftigt, fokusRetten, guard, knopf, kontoName, mails as mailsText, tresorFrage, zahl } from './gemeinsam.js'
 import { anhaenge, darstellung, ersteDarstellung, inhalt, kopfzeilen } from './mailvorschau.js'
 import { ordnerMarke } from './bausteine.js'
 import { suchen } from './suche.js'
@@ -119,8 +119,7 @@ function bieteLaden(mail, text, istFehler = false) {
   const nr = dran
   const tresor = el('p', { className: 'hinweis', attrs: { role: 'status' } })
   const k = knopf('Vom Mailserver laden', async () => {
-    const seit = new Date().toISOString()
-    const uhr = setInterval(() => { tresor.textContent = tresorHinweis({ phase: 'passwort', startedAt: seit }) }, 1000)
+    const uhr = setInterval(() => { tresor.textContent = tresorFrage() }, 1000)
     $('#un-mail').focus() // the button loses it
     try {
       mail.geladen = await beschaeftigt(k, 'Lade Mail …', () => api('/api/unbestaetigt/mail', { method: 'POST', body: { account: mail.account, messageId: mail.messageId, ...(durchgehen ? { suggested: true } : { spam: !!absender.spam }) } }))
