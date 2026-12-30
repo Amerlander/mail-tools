@@ -251,7 +251,7 @@ account says (`backup.stay`). Both are written down in `<konto>_vanished.jsonl`,
 
 ### The deletion period
 
-„Auf dem Server behalten“ at the method of a mailbox (`backup.serverMonths` in `accounts.json`, `internal/backup/clear.go`): all mails, or those of the last 1, 2, 3 or 5 years. What is older goes from the server for good, to free space there, and stays
+„Auf dem Server“ on the sheet „Wie lange Mails bleiben“ of the page „Backup“, for each mailbox (`backup.serverMonths` in `accounts.json`, `internal/backup/clear.go`): all mails, or those of the last 1, 2, 3 or 5 years. What is older goes from the server for good, to free space there, and stays
 in the backup where it lies. It is off until the owner switches it on, for each mailbox by itself, and goes with every method. Agents cannot set it.
 
 - **The question:** switching it on or shortening it asks the server first (`GET /api/konten/{name}/alte?months=`, only reading) and says how many mails go at once and before which date. `PATCH /api/konten/{name}` refuses it without `confirmDelete: true`.
@@ -395,7 +395,7 @@ counted from the beginning of the last round. „Kopie jetzt prüfen“ starts a
   folder, valid only for this folder and this copy. API: `PUT /api/backup/copy` with `{checkEvery}`, `POST /api/backup/copy/check`, and
   `copy.check` in `GET /api/backup/files`.
 
-**Hot and cold** (`cold.go`): „Auf diesem Rechner behalten“ limits the backup folder (hot) to the mails of the last months; older ones are
+**Hot and cold** (`cold.go`): „Auf diesem Rechner“ on the sheet „Wie lange Mails bleiben“ limits the backup folder (hot) to the mails of the last months; older ones are
 then only in the second copy (cold), which always has everything. `keepMonths` in `copy.json`, 0 (the default) keeps everything. A mail's
 age goes by the date in the name of its folder, that is the date of the mail; without one, by the time it was recorded.
 
@@ -404,7 +404,7 @@ age goes by the date in the name of its folder, that is the date of the mail; wi
   nothing goes, however long that lasts. If a file in the copy is damaged, the mail stays, is copied again, and goes on a later run.
 - **Order:** the line `{"path","cold":true,"at"}` is on the drive first, then the folder is renamed to `MAIL/.mt-umzug/<n>` and removed. After a
   crash in between, the next run finishes it.
-- **Coming back:** with a longer period or „alle Mails“, mails are read from the copy, checked, and put back with their modification times
+- **Coming back:** with a longer period or „immer“, mails are read from the copy, checked, and put back with their modification times
   (`"cold":false`). One that is damaged in the copy stays there and is counted.
 - **How often:** once a day per account, and whenever its records or the period changed.
 - **API:** `PUT /api/backup/copy` with `{dir}` and/or `{keepMonths}`; `GET /api/backup/copy/keep?months=` says beforehand how many mails

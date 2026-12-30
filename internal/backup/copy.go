@@ -253,7 +253,7 @@ func (u *Upkeep) mayLeave(dir string) (int, error) {
 		return n, err
 	}
 	if dir == "" {
-		return n, &StatusError{400, lang.T("%s nur noch in der zweiten Kopie. Zuerst unter „Auf diesem Rechner behalten“ wieder „alle Mails“ wählen und warten, bis sie zurück sind.", mailsLie(n))}
+		return n, &StatusError{400, lang.T("%s nur noch in der zweiten Kopie. Zuerst bei „Wie lange Mails bleiben“ für diesen Rechner wieder „immer“ wählen und warten, bis sie zurück sind.", mailsLie(n))}
 	}
 	if k := missingIn(dir, cold); k > 0 {
 		from := was

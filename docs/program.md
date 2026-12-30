@@ -265,7 +265,7 @@ Auf stdout steht genau eine Zeile `Demo läuft: http://localhost:<port>/?token=<
   marked by the server, „Privat“ one that is found by its name. The next backup makes the draft appear in the search.
 - Second copy and file check: under „Backup“ choose a folder for the copy (stderr suggests one), back up, change a few characters in
   an `.eml` under `MAIL/` in the data folder, then „Jetzt prüfen“. „Unversehrte Fassung zurückholen …“ repairs it from the copy.
-- Hot and cold: with such a copy, choose 3 months under „Auf diesem Rechner behalten“; the four mails in „Rechnungen“ leave `MAIL/`. Rename the
+- Hot and cold: with such a copy, choose 3 months for „Auf diesem Rechner“ under „Wie lange Mails bleiben“; the four mails in „Rechnungen“ leave `MAIL/`. Rename the
   folder of the copy to see what happens while it is out of reach.
 - Attachments: back up, then search for „Wärmepumpe“, a word that stands only in PDF attachments. Three mails are found; the PDFs of an
   unconfirmed sender and in spam hold the word too and are not read, one PDF is damaged and one picture has no text. „Stellfläche“ stands only in a Word file, „Badezimmer“ in a table, „Ölleitung“ in a
@@ -292,10 +292,10 @@ Auf stdout steht genau eine Zeile `Demo läuft: http://localhost:<port>/?token=<
   confirm, „Gartenwelt“ goes on after unsubscribing.
 - Adding an account: `neu@beispiel.de` with the password `geheim` is found and works, on a third test server. For any other domain the demo
   asks the internet like the real program.
-- `--altbestand` is `--methoden` with mails of seven years in each of the three mailboxes, some with a star (`cmd/demo/altbestand.go`), for the deletion period: choose „Auf dem Server behalten“ at the method, read the question and take „Jetzt synchronisieren“.
+- `--altbestand` is `--methoden` with mails of seven years in each of the three mailboxes, some with a star (`cmd/demo/altbestand.go`), for the periods: under „Backup“, „Wie lange Mails bleiben“, choose one for a mailbox „Auf dem Server“, read the question and take „Jetzt synchronisieren“.
 - Copying to another account: compare „Info“ with „Privat“ under „Postfächer“, „⋯“, „Mails übertragen …“, or add `neu@beispiel.de` as above and take that
   one, an empty account. Compare again afterwards: nothing is missing any more.
-- Restoring: at the method of „Info“ keep only the last year on the server and synchronise, which takes the four mails in „Rechnungen“ off the server, then restore that folder.
+- Restoring: under „Backup“, „Wie lange Mails bleiben“, keep the mails of „Info“ on the server for only one year and synchronise, which takes the four mails in „Rechnungen“ off the server, then restore that folder.
   With 2 years only one of the four goes, and „Nur Mails, die auf dem Server fehlen“ brings back just that one.
 
 ## Languages
@@ -484,7 +484,7 @@ Alle Werkzeuge lesen die Konten aus `accounts.json` im Datenordner (nicht im Git
     “The rules at the backup”). Before there were methods, an account got it where the owner had sorted the backup, but not the mailbox; it also has it if its method was lost.
 - **Only „Postfach sortieren“ can move on the server.** The connection itself refuses it for all others: `imapx.Dial` gets what the caller may do (`internal/imapx/access.go`), only reading if it does not say.
   That holds for every run, agents, the assistant, the command line, undo, „Falscher Ordner“, „Unbestätigt“ and „Vielleicht kein Spam“, and the page does not offer them there. Three things the owner asks for still
-  add mails to any mailbox: restoring, copying to another account and the draft of an agent. One thing deletes there, with every method, and only once the owner has switched it on: the deletion period („Auf dem Server behalten“, see “Backup”). Undoing an earlier run works again once the account is back on „Postfach sortieren“.
+  add mails to any mailbox: restoring, copying to another account and the draft of an agent. One thing deletes there, with every method, and only once the owner has switched it on: the deletion period („Auf dem Server“ under „Wie lange Mails bleiben“, see “Backup”). Undoing an earlier run works again once the account is back on „Postfach sortieren“.
 - **`sorter.enabled` and `backup.enabled`** are the two switches of earlier versions. They are written to match, so that such a version on the same folder sorts nothing it must not. If the fields contradict each other,
   because an earlier version or a hand changed them, the more careful one counts: without `sorter.enabled` nothing is sorted. `account-methods.json` beside it remembers the methods, because an earlier version drops the
   field when it saves an account. At the first start with methods each account got the one that matches what its runs did before.
@@ -751,7 +751,10 @@ sender and account, because a link unsubscribes only the address it was sent to:
 
 „Jetzt synchronisieren“ sichert alle Postfaecher; „Postfächer“ zeigt je Postfach, bis wann, „Backup“ die zweite Kopie, die Dateipruefung und das Wiederherstellen. Every run looks only at what is new in a folder of the server, which shows moved mails as well, however old, and loads only those the backup does not have. Gesichert wird je Mail als `.eml` und Markdown (`.md`, geladene Bilder in `assets/`, Anhaenge als ZIP). Das Backup hat dieselben Ordner wie das Postfach und zieht mit, wenn Mails dort umziehen.
 
-**Freeing space on the server:** at the method of a mailbox, „Auf dem Server behalten“ keeps all mails there or only those of the last 1, 2, 3 or 5 years. Off until the owner switches it on, for each mailbox by itself and with every method, but not with Gmail. Before that a question says how many
+**How long mails stay** stands on one sheet of the page „Backup“ (`fristen.js`): on the server for each mailbox, on this computer and in the second copy for all of them. Everything begins with „immer“. A period counts from the date of the mail. The row of a mailbox under „Postfächer“ says
+what is set for the server and leads there; the dialog of the method points there too and says before saving when a change switches the period off.
+
+**Freeing space on the server:** „Auf dem Server“ on that sheet keeps the mails of a mailbox there always or for 1, 2, 3 or 5 years. Off until the owner switches it on, for each mailbox by itself and with every method, but not with Gmail. Before that a question says how many
 mails go at once and before which date. The next run then deletes them after the full match, for good, and later runs what has become old since. All of them stay in the backup, and only what is provably intact there goes; mails with a star and restored ones stay. The row of the mailbox says what was deleted
 last, or why nothing was ([`docs/backup.md`](backup.md), “The deletion period”).
 
@@ -762,7 +765,7 @@ Datenordner, Zustand, Index und Dateiformate: [`docs/backup.md`](backup.md).
 - **Second copy:** „Backup“ takes a folder on another drive or in the network. Every backup then goes there as well. Nothing in the
   copy is ever deleted, and a damaged file never gets into it. If the folder is out of reach, the backup itself still succeeds, the overview
   says that the copy is behind, and Mail-Tools catches up by itself.
-- **Hot and cold:** „Auf diesem Rechner behalten“ under the second copy keeps only the mails of the last months on this computer; the copy
+- **Hot and cold:** with a second copy, a period for „Auf diesem Rechner“ keeps only the mails of the last months there; the copy
   keeps all of them. A mail leaves this computer only once its version in the copy was read and proved intact, so while the copy is out of
   reach nothing goes. The search still finds the older mails and opens them from the copy. A longer period brings them back.
 - **File check:** once a week, or with „Jetzt prüfen“, Mail-Tools compares every backed-up file with its state when it was saved and reports
@@ -965,7 +968,7 @@ dem Zeitplan kommt als Windows-Benachrichtigung. Für die Meldung, dass ein Agen
   `diagramm.js` (chart), `mailliste.js` (lists of mails by folder), `mailvorschau.js` (an open mail, for the search and `unbestaetigt.js`, the dialog of „Unbestätigt“ and „Zum Durchgehen“) and one module per task (`uebersicht.js` with `durchgehen.js`, `postfaecher.js` for the mailboxes with `sicht.js` (which view), `methode.js`, `sichern.js`,
   `sortieren.js` and `zeitplan.js`, `neusortieren.js` with `ordnerbaum.js` for which mails are sorted again, `vergleich.js` for the folders now and afterwards, `newsletter.js`, `regeln.js`,
   `regeleditor.js` for the dialog of an own rule, opened from all of them and the search,
-  `dateien.js` for second copy and file check, `abgleichfrage.js` for what the full match asks on the overview and at the mailbox, `abgleichantworten.js` for what becomes of the answers, `abgleichen.js` for the comparison of backup and mailbox with `nachsortieren.js`, `regelhinweis.js` for the hint after a change of the rules, `suche.js`, `konten.js` for adding and editing accounts, `kurz.js` for a run, `fassung.js` for a new version, `bilder.js` for the switch for images in the backup, `agenten.js` for the agents, `agentschritt.js` for the first one, `freigabe.js` for what they ask for, `passkey.js`).
+  `dateien.js` for second copy and file check, `fristen.js` for how long mails stay, `abgleichfrage.js` for what the full match asks on the overview and at the mailbox, `abgleichantworten.js` for what becomes of the answers, `abgleichen.js` for the comparison of backup and mailbox with `nachsortieren.js`, `regelhinweis.js` for the hint after a change of the rules, `suche.js`, `konten.js` for adding and editing accounts, `kurz.js` for a run, `fassung.js` for a new version, `bilder.js` for the switch for images in the backup, `agenten.js` for the agents, `agentschritt.js` for the first one, `freigabe.js` for what they ask for, `passkey.js`).
 - `packages/ui/public`: the interface; its look is described in [`DESIGN.md`](../DESIGN.md). The fonts in `schrift/` (Atkinson Hyperlegible
   Next and Mono) are under the SIL Open Font License, `schrift/OFL.txt`.
 - `internal/server`: HTTP-API der Oberflaeche. `internal/accounts`, `internal/vault` (samt `hello-key.ps1`), `internal/home`

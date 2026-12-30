@@ -123,18 +123,6 @@
       <h3 id="t-kopie">Zweite Kopie</h3>
       <div id="kp-stand"></div>
       <div id="kp-frist" class="kp-frist" hidden>
-        <label>Auf diesem Rechner behalten
-          <select id="kp-monate" aria-describedby="kp-monate-hinweis">
-            <option value="0">alle Mails</option>
-            <option value="1">Mails des letzten Monats</option>
-            <option value="3">Mails der letzten 3 Monate</option>
-            <option value="6">Mails der letzten 6 Monate</option>
-            <option value="12">Mails der letzten 12 Monate</option>
-            <option value="24">Mails der letzten 2 Jahre</option>
-            <option value="60">Mails der letzten 5 Jahre</option>
-          </select>
-        </label>
-        <p id="kp-monate-hinweis" class="hinweis"></p>
         <label>Dateien der Kopie prüfen
           <select id="kp-abstand" aria-describedby="kp-abstand-hinweis">
             <option value="week">wöchentlich</option>
@@ -166,6 +154,15 @@
       <div id="dp-stand"><p class="hinweis">Lade Stand …</p></div>
       <p class="hinweis">Findet im Backup auf diesem Rechner Mails, die fehlen, beschädigt oder verändert sind. Läuft einmal in der Woche von selbst.</p>
       <button type="button" id="dp-pruefen">Jetzt prüfen</button>
+    </div>
+    <!-- fristen.js: beside the other two, below them on a narrow page -->
+    <div id="bk-fristen" class="bk-fristen" role="group" aria-labelledby="t-fristen" data-teil="fristen" hidden>
+      <h3 id="t-fristen">Wie lange Mails bleiben</h3>
+      <p class="hinweis">Gezählt ab dem Datum der Mail.</p>
+      <h4>Auf dem Server</h4>
+      <div id="fr-server"></div>
+      <h4 class="fr-alle">Für alle Postfächer</h4>
+      <div id="fr-backup"></div>
     </div>
   </div>
 

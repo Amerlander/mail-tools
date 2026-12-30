@@ -119,7 +119,7 @@
   "%s nicht ganz abgeglichen: %s": "%s not matched completely: %s",
   "%s nur noch in der zweiten Kopie, sind dort aber nicht verzeichnet. Ist %s der richtige Ordner?": "%s only in the second copy, but not listed there. Is %s the right folder?",
   "%s nur noch in der zweiten Kopie, und %d davon fehlen in diesem Ordner. Bitte zuerst den ganzen Inhalt von %s dorthin kopieren.": "%s only in the second copy, and %d of them are missing in this folder. Please copy everything from %s there first.",
-  "%s nur noch in der zweiten Kopie. Zuerst unter „Auf diesem Rechner behalten“ wieder „alle Mails“ wählen und warten, bis sie zurück sind.": "%s only in the second copy. First choose “all mails” again under “Keep on this computer” and wait until they are back.",
+  "%s nur noch in der zweiten Kopie. Zuerst bei „Wie lange Mails bleiben“ für diesen Rechner wieder „immer“ wählen und warten, bis sie zurück sind.": "%s only in the second copy. First choose “always” again for this computer under “How long mails stay” and wait until they are back.",
   "%s steht nicht im Hausformat (rules.Format), erste Abweichung in Zeile %d": "%s is not in the house format (rules.Format), first difference in line %d",
   "%s und \"%s\" sind derselbe Ordner, brauchen also auch dasselbe Symbol und dieselbe Farbe": "%s and \"%s\" are the same folder, so they need the same icon and the same colour too",
   "%s und %s zusammenlegen?": "Merge %s and %s?",

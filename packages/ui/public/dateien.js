@@ -4,6 +4,7 @@ import {
   $, el, api, guard, aktion, beschaeftigt, bestaetige, beiStand, laeuft, kontoName, knopf, feldFehler, feldOk, melde, zahl, mails, wann,
 } from './gemeinsam.js'
 import { beimZeigen, sichtbar } from './navigation.js'
+import { zeigeFristen } from './fristen.js'
 
 const WENIGE = 10 // findings shown before „Alle anzeigen“
 let st = null // GET /api/backup/files
@@ -67,7 +68,7 @@ function zeigeKopie() {
   }
   $('#kp-stand').replaceChildren(...zeilen)
   $('#kp-frist').hidden = offen
-  if (!fragt) zeigeFrist(c.keepMonths)
+  zeigeFristen(c, neueFrist)
   zeigeAbstand(c, st.running?.step === 'copycheck')
   $('#kp-form').hidden = !offen
   $('#kp-ok').textContent = c.dir ? 'Ordner wechseln' : 'Kopie einrichten'
@@ -113,51 +114,13 @@ $('#kp-pruefen').addEventListener('click', aktion(async () => {
   await lade()
 }))
 
-// --- How long the backup folder keeps mails; the copy always has all of them
-let fragt = false // the owner is choosing: the page must not set the choice back
-const monate = n => (n === 1 ? 'des letzten Monats' : `der letzten ${n} Monate`)
-
-function zeigeFrist(n) {
-  const wahl = $('#kp-monate')
-  if (![...wahl.options].some(o => Number(o.value) === n)) { // set through the API
-    const nach = [...wahl.options].find(o => Number(o.value) > n)
-    wahl.insertBefore(el('option', { value: String(n) }, `Mails ${monate(n)}`), nach ?? null)
-  }
-  wahl.value = String(n)
-  $('#kp-monate-hinweis').textContent = n
-    ? 'Ältere Mails liegen nur in der zweiten Kopie. Die Suche findet sie weiterhin, öffnen lassen sie sich, solange die Kopie erreichbar ist.'
-    : 'Mit einem Zeitraum liegen ältere Mails nur noch in der zweiten Kopie. Dort bleibt immer alles.'
+/** A period changed on the sheet beside (fristen.js) */
+function neueFrist(antwort) {
+  st = antwort
+  gezeigt = ''
+  naechste = 0
+  zeigeKopie()
 }
-
-async function frageFrist(n) {
-  const p = await api(`/api/backup/copy/keep?months=${n}`)
-  if (!p.leave) return true
-  return bestaetige({
-    titel: `Nur Mails ${monate(n)} auf diesem Rechner behalten?`,
-    zeilen: [
-      el('p', {}, el('strong', {}, `${mails(p.leave)} (${umfang(p.leaveBytes)})`), ` ${p.leave === 1 ? 'verlässt' : 'verlassen'} diesen Rechner, ${zahl(p.hot)} ${p.hot === 1 ? 'bleibt' : 'bleiben'} hier. Weitere folgen von selbst, sobald sie so alt sind.`),
-      'Jede Mail wird erst entfernt, wenn sie in der zweiten Kopie unversehrt ist. Ist die Kopie nicht erreichbar, bleibt alles hier, egal wie lange.',
-      'Die älteren Mails gibt es danach nur noch einmal, auf dem Laufwerk der Kopie. Mit einem längeren Zeitraum kommen sie zurück.',
-    ],
-    ok: 'Zeitraum übernehmen',
-  })
-}
-
-$('#kp-monate').addEventListener('change', aktion(async () => {
-  const n = Number($('#kp-monate').value)
-  fragt = true
-  try {
-    if (n && !await frageFrist(n)) return
-    $('#kp-monate').disabled = true
-    st = await api('/api/backup/copy', { method: 'PUT', body: { keepMonths: n } })
-  } finally {
-    fragt = false
-    $('#kp-monate').disabled = false
-    gezeigt = ''
-    naechste = 0
-    zeigeKopie()
-  }
-}))
 
 const setzeOrdner = async (dir) => {
   st = await api('/api/backup/copy', { method: 'PUT', body: { dir } })

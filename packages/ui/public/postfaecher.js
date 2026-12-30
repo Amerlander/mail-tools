@@ -100,7 +100,7 @@ function eigenheiten(k) {
   return [
     k.sorter.enabled && k.since && `Nur Mails ab ${datum(k.since)}`,
     k.sorter.enabled && k.sorter.folder && `Sortiert wird ${imEingang([k.name])}`,
-    k.backup.serverMonths && `Auf dem Server ${letzte(k.backup.serverMonths)}`,
+    k.backup.serverMonths && el('a', { href: '#archiv/backup?fristen' }, `Auf dem Server ${letzte(k.backup.serverMonths)}`),
     neu && `Wird seit ${datum(k.savedFrom)} auch gesichert, das war vorher aus`,
   ].filter(Boolean).map(t => el('span', { className: 'unterzeile' }, t))
 }

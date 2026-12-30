@@ -1069,13 +1069,24 @@ label.ml-zeile:hover { background: linear-gradient(var(--weich), var(--weich)) 0
 
 /* --- Backup */
 #backup-ordner { overflow-wrap: anywhere; }
-.bk-schutz { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 0 20px; }
+.bk-schutz { display: grid; align-items: start; gap: 0 20px; }
 .bk-schutz h3, :is(#dp-befunde, #kp-befunde) h3 { margin: 0 0 8px; }
 .bk-schutz p { margin: 8px 0 12px; }
 .bk-schutz :is(input, select) { width: 100%; }
 .kp-frist { margin: 16px 0; }
 .kp-frist .hinweis { margin: 6px 0 0; }
-.kp-frist label + .hinweis + label { margin-top: 16px; }
+/* The periods beside the other two, as long as they are */
+@container seite (min-width: 760px) {
+  .bk-schutz:has(> .bk-fristen:not([hidden])) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); grid-template-rows: auto 1fr; }
+  .bk-schutz:not(:has(> .bk-fristen:not([hidden]))) { grid-template-columns: 1fr 1fr; }
+  .bk-fristen { grid-column: 2; grid-row: 1 / span 2; }
+}
+.bk-fristen h4 { margin: 16px 0 4px; font-size: var(--t-neben); color: var(--muted); }
+.bk-fristen .fr-alle { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+.fr-zeile { display: grid; grid-template-columns: minmax(0, 1fr) 8.5rem; gap: 2px 14px; align-items: center; min-height: 40px; padding: 4px 0; }
+.fr-zeile > :is(label, span:first-child) { font-size: var(--t-text); font-weight: 400; overflow-wrap: anywhere; }
+.fr-fest { padding-left: 11px; } /* below the words in the fields */
+.bk-fristen .hinweis { grid-column: 1 / -1; margin: 0 0 4px; }
 .bk-schutz code, :is(#dp-befunde, #kp-befunde) code { overflow-wrap: anywhere; }
 :is(#dp-befunde, #kp-befunde) ul { list-style: none; padding: 0; }
 :is(#dp-befunde, #kp-befunde) .knopf-zeile { margin-top: 10px; }

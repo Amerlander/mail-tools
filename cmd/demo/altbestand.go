@@ -10,7 +10,7 @@ import (
 	"mail-tools/internal/imapx/imaptest"
 )
 
-// --altbestand: --methoden, with mails of the last seven years in each of the three mailboxes, for the deletion period („Auf dem Server behalten“). Some have
+// --altbestand: --methoden, with mails of the last seven years in each of the three mailboxes, for the periods („Wie lange Mails bleiben“). Some have
 // a star, so they stay on the server whatever the period.
 
 const (
@@ -45,7 +45,7 @@ func oldStock(t *ohneTest) {
 			n++
 		}
 	}
-	fmt.Fprintf(os.Stderr, "--altbestand: %d alte Mails in drei Postfächern, jede %d. mit Stern. Unter „Postfächer“ bei der Methode „Auf dem Server behalten“ wählen\n", n, oldStockStar)
+	fmt.Fprintf(os.Stderr, "--altbestand: %d alte Mails in drei Postfächern, jede %d. mit Stern. Unter „Backup“ bei „Wie lange Mails bleiben“ einen Zeitraum wählen\n", n, oldStockStar)
 }
 
 // sayOldStock: in English.

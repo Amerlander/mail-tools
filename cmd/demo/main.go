@@ -122,7 +122,7 @@ func run(args []string) error {
 	abgleich := fl.Bool("abgleich", false, "dazu gleich sichern, danach im ersten Konto Mails wie im Mailprogramm verschieben, alte dort loeschen und das zweite nur im Backup nach den Regeln sortieren; fuer die Frage nach alten Unterschieden auf der Übersicht")
 	backupSort := fl.Bool("backup-sortieren", false, "wie --benutzt, aber das zweite Konto mit der Methode „Backup sortieren“; danach verschiebt, löscht und markiert dort jemand Mails wie im Mailprogramm, neue kommen an, und im ersten Konto gibt es ein paar alte Mails nur noch im Backup")
 	methoden := fl.Bool("methoden", false, "wie --backup-sortieren, dazu ein drittes Konto, das nur gesichert wird: für jede der drei Methoden ein Postfach")
-	altbestand := fl.Bool("altbestand", false, "wie --methoden, dazu in jedem Konto Mails aus sieben Jahren, einige mit Stern: fuer „Auf dem Server behalten“ bei der Methode")
+	altbestand := fl.Bool("altbestand", false, "wie --methoden, dazu in jedem Konto Mails aus sieben Jahren, einige mit Stern: fuer „Wie lange Mails bleiben“ auf der Seite „Backup“")
 	sprache := fl.String("lang", string(lang.German), "Sprache der Oberflaeche und der Beispielmails: de oder en; die der Oberflaeche laesst sich unter „Einstellungen › Programm“ wie im Programm umstellen")
 	if err := fl.Parse(args); err != nil {
 		return err
