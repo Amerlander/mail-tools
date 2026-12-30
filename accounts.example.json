@@ -1,0 +1,9 @@
+{
+  "info_example.de": {
+    "label": "Beispiel",
+    "imap": { "host": "imap.example.de", "port": 993, "user": "info@example.de" },
+    "method": "sort-server",
+    "sorter": { "enabled": true, "sources": ["INBOX"], "folderPaths": {} },
+    "backup": { "enabled": true }
+  }
+}

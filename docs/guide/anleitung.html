@@ -1,0 +1,227 @@
+<!doctype html>
+<!-- The German guide in the packages that are handed on (`go run ./cmd/build -package`, cmd/build/package.go), which puts the look, the font and the
+     pictures into the page. It is the guide for Windows and for the Mac: where they differ, the words for the Mac stand in a comment behind those for
+     Windows (internal/guide). Opened as it lies here, it is the one for Windows. The English one is guide.html: what changes here
+     changes there too (guide_test.go). The pictures come from `go run ./cmd/shots` (`docs/program.md`, „Product page“), with the folder of an invented user; if one
+     gets another size, the command says so, and its width and height change here. When a button or a step it names changes, change it here too. -->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mail-Tools: Anleitung</title>
+<link rel="stylesheet" href="guide.css">
+</head>
+<body>
+<main>
+<h1>Mail-Tools</h1>
+<p>Mail-Tools sichert deine Mails auf deinem <!--windows-->PC<!--mac Mac--> und sortiert, wenn du willst, deinen Posteingang in Ordner. Es sieht sich zuerst nur um. Nichts wird ohne deinen Klick
+  verschoben, und das Verschieben lässt sich rückgängig machen. Bis zum aufgeräumten Posteingang dauert es ein paar Minuten.</p>
+<nav aria-label="Inhalt">
+  <ul>
+    <li><a href="#los">Loslegen</a></li>
+    <li><a href="#danach">Danach</a></li>
+    <li><a href="#zurueck">Rückgängig machen</a></li>
+    <li><a href="#daten">Wo deine Daten liegen</a></li>
+    <li><a href="#neu">Aktualisieren</a></li>
+    <li><a href="#weg">Entfernen</a></li>
+  </ul>
+</nav>
+
+<h2 id="los">Loslegen</h2>
+<p>Du brauchst: <!--windows-->einen Windows-PC<!--mac einen Mac ab macOS 12-->, deine E-Mail-Adresse und das Passwort dazu.</p>
+<ol class="schritte">
+  <li>
+    <h3>Entpacken und starten</h3>
+    <!--windows--><p>Klicke die ZIP-Datei im Downloads-Ordner mit der rechten Maustaste an und wähle „Alle extrahieren …“. Im neuen Ordner startest du
+      <strong>mail-tools.exe</strong> mit einem Doppelklick. Vielleicht zeigt Windows nur „mail-tools“ an.</p><!--mac <p>Klicke die ZIP-Datei im Ordner „Downloads“ doppelt an. Safari hat sie vielleicht schon entpackt. Im neuen Ordner <strong>Mail-Tools-Mac</strong> öffnest du
+      <strong>Mail-Tools</strong> mit einem Doppelklick.</p>-->
+  </li>
+  <li>
+    <!--windows--><h3>An der Windows-Warnung vorbei</h3>
+    <p>Windows kennt Mail-Tools noch nicht und warnt beim ersten Start. Klicke auf <strong>„Weitere Informationen“</strong> und dann auf
+      <strong>„Trotzdem ausführen“</strong>. Tu das nur, wenn du die Datei von jemandem hast, dem du vertraust.</p>
+    <div class="windows" role="img" aria-label="Nachgezeichnet: im blauen Fenster zuerst der Link „Weitere Informationen“, danach unten der Knopf „Trotzdem ausführen“">
+      <div><b>Der Computer wurde durch Windows geschützt</b>Der Start einer unbekannten App wurde verhindert.<u class="da">Weitere Informationen</u><span><i>Nicht ausführen</i></span></div>
+      <div><b>Der Computer wurde durch Windows geschützt</b>App: mail-tools.exe<br>Herausgeber: Unbekannter Herausgeber<span><i class="da">Trotzdem ausführen</i><i>Nicht ausführen</i></span></div>
+    </div>
+    <p class="hinweis">Kein solcher Link, sondern eine Meldung der „intelligenten App-Steuerung“ (Smart App Control)? Sie lässt keine Ausnahmen zu, auf diesem
+      PC läuft Mail-Tools dann noch nicht. Schalte den Schutz nicht extra dafür aus, sondern sag der Person Bescheid, von der du Mail-Tools hast.</p><!--mac <h3>An der Warnung des Macs vorbei</h3>
+    <p>Dein Mac kennt Mail-Tools noch nicht und öffnet es beim ersten Mal nicht. Klicke auf <strong>„Fertig“</strong>, nicht auf „In den Papierkorb legen“. Öffne danach oben links
+      im Apple-Menü die „Systemeinstellungen“, darin „Datenschutz &amp; Sicherheit“, und scrolle nach unten bis „Sicherheit“. Dort klickst du auf
+      <strong>„Dennoch öffnen“</strong>. Der Mac fragt noch einmal nach und will dein Mac-Passwort. Tu das nur, wenn du die Datei von jemandem hast, dem du vertraust.</p>
+    <div class="mac" role="img" aria-label="Nachgezeichnet: in der Warnung der graue Knopf „Fertig“, danach in den Systemeinstellungen der Knopf „Dennoch öffnen“">
+      <div><b>„Mail-Tools“ nicht geöffnet</b>Apple konnte nicht überprüfen, ob „Mail-Tools“ frei von Schadsoftware ist, die deinen Mac beschädigen oder deine Privatsphäre verletzen kann.<span><i class="blau">In den Papierkorb legen</i><i class="da">Fertig</i></span></div>
+      <div class="einstellung"><b>Sicherheit</b><span>„Mail-Tools“ wurde blockiert, um deinen Mac zu schützen.<i class="da">Dennoch öffnen</i></span></div>
+    </div>
+    <p class="hinweis">Kein „Dennoch öffnen“ zu sehen? Der Knopf bleibt nur etwa eine Stunde da. Öffne Mail-Tools noch einmal und sieh gleich danach nach. Bei älterem macOS sehen
+      die Fenster etwas anders aus. Auf einem Mac von Arbeit oder Schule kann das gesperrt sein, dann frag die Person, die ihn verwaltet.</p>-->
+  </li>
+  <li>
+    <!--windows--><h3>Einen festen Platz geben</h3>
+    <p>Mail-Tools öffnet sich im Browser, läuft aber nur auf deinem PC. Beim ersten Mal siehst du einen kurzen Film, den du
+      jederzeit überspringen kannst. Danach schlägt es einen Ordner vor: Klicke auf <strong>„Umziehen“</strong>. Ab dann findest du es im Startmenü unter „Mail-Tools“. Den entpackten Ordner in den Downloads kannst du löschen, heb nur diese Anleitung auf.</p>
+    <img src="umziehen.png" width="1092" height="515" alt="Die Seite „Mail-Tools braucht einen festen Platz“ mit dem vorgeschlagenen Ordner und dem Knopf „Umziehen“"><!--mac <h3>Einen festen Platz geben</h3>
+    <p>Mail-Tools fragt zuerst, ob es in den Ordner „Programme“ darf: Klicke auf <strong>„Bewegen“</strong>. Ab dann findest du es dort. Es öffnet sich im Browser, läuft aber nur auf
+      deinem Mac. Beim ersten Mal siehst du einen kurzen Film, den du jederzeit überspringen kannst. Den entpackten Ordner in den Downloads kannst du löschen, heb nur diese Anleitung auf.</p>
+    <div class="mac" role="img" aria-label="Nachgezeichnet: die Frage von Mail-Tools mit den Knöpfen „Bewegen“ und „Hier lassen“">
+      <div><svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5" fill="#1b1c1d"/><rect x="4" y="6.5" width="16" height="11.5" rx="2" fill="#fafafa"/><path d="M5 8l7 5.4L19 8" fill="none" stroke="#1b1c1d" stroke-width="1.8"/></svg><b>Mail-Tools in den Ordner „Programme“ bewegen?</b>Von dort aktualisiert es sich selbst und kann bei der Anmeldung starten. Den Download brauchst du danach nicht mehr.<span class="reihe"><i>Hier lassen</i><i class="blau da">Bewegen</i></span></div>
+    </div>
+    <p>Vielleicht fragt der Mac noch, ob Mail-Tools dir Mitteilungen schicken darf. Damit sagt es dir, was es im Hintergrund erledigt hat. Das entscheidest du.</p>-->
+  </li>
+  <li>
+    <h3>Postfach verbinden</h3>
+    <p>Trage deine E-Mail-Adresse und das Passwort ein. Den Mailserver findet Mail-Tools meist selbst. Braucht dein Anbieter etwas Besonderes, steht es gleich
+      unter der Adresse. Hast du mehrere Postfächer, verbinde danach auch die anderen.</p>
+<!--windows--><!--mac     <p>Der Mac fragt dabei nach Touch ID oder deinem Mac-Passwort, und von da an einmal nach jedem Start. So sind die Passwörter deiner Postfächer geschützt. Willst du
+      das anders, klicke unter dem Passwort auf „Ändern“.</p>
+-->    <p><strong>Bei Gmail</strong> gilt nicht dein Google-Passwort, sondern ein App-Passwort:</p>
+    <ol>
+      <li>Schalte im Google-Konto die „Bestätigung in zwei Schritten“ ein, falls sie noch aus ist.</li>
+      <li>Öffne <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener noreferrer">myaccount.google.com/apppasswords</a> und lege eins mit dem Namen „Mail-Tools“ an.</li>
+      <li>Google zeigt 16 Buchstaben. Füge sie bei Mail-Tools als Passwort ein.</li>
+    </ol>
+    <!--windows--><img src="gmail.png" width="1248" height="1051" alt="Die Seite „Postfach verbinden“ mit einer Gmail-Adresse und den drei Schritten zum App-Passwort"><!--mac <img src="gmail-mac.png" width="1248" height="1051" alt="Die Seite „Postfach verbinden“ mit einer Gmail-Adresse und den drei Schritten zum App-Passwort">-->
+  </li>
+  <li>
+    <h3>Sagen, was mit dem Postfach geschehen soll</h3>
+    <p>Bei jedem Postfach fragen wir dich das gleich nach dem Verbinden. Gesichert wird es immer. Mit <strong>„Nur sichern“</strong> bleibt es dabei. Mit <strong>„Backup sortieren“</strong> sortieren wir die Kopien auf
+      deinem <!--windows-->PC<!--mac Mac-->, dein Postfach fassen wir nicht an. Mit <strong>„Postfach sortieren“</strong> kommen neue Mails auch auf dem Server in ihre Ordner, und du siehst sie so in deinem Mailprogramm und am Handy.</p>
+    <img src="methode.png" width="1248" height="738" alt="Die Frage „Was soll mit diesem Postfach geschehen?“ mit „Nur sichern“, „Backup sortieren“ und „Postfach sortieren“">
+    <p>Wählst du überall „Nur sichern“, bist du damit schon fertig: Auf der Übersicht startest du die erste Sicherung. <a href="#methode">Umstellen</a> kannst du es jederzeit.</p>
+  </li>
+  <li>
+    <h3>Von der KI oder selbst einrichten</h3>
+    <p>Mit <strong>„KI einrichten lassen“</strong> schlagen Claude Code oder Codex Ordner und Regeln für alle Postfächer vor. Dafür muss eins der beiden auf deinem <!--windows-->PC<!--mac Mac-->
+      installiert und angemeldet sein, Claude Code braucht ein kostenpflichtiges Abo. Hast du beide, wählst du eins aus. Fehlt beides, sagt Mail-Tools, wie du es bekommst.</p>
+    <p>Mit <strong>„Selbst einrichten“</strong> wählst du aus dem, was Mail-Tools schon kann. Dann bleibt alles auf deinem <!--windows-->PC<!--mac Mac-->, und es geht unten mit Schritt 8 weiter.</p>
+    <!--windows--><img src="wahl.png" width="1248" height="1296" alt="Drei verbundene Postfächer, darunter „KI einrichten lassen“ mit der Wahl zwischen Claude Code und Codex und dem Knopf „Vorschlag erstellen“ und „Selbst einrichten“"><!--mac <img src="wahl-mac.png" width="1248" height="1296" alt="Drei verbundene Postfächer, darunter „KI einrichten lassen“ mit der Wahl zwischen Claude Code und Codex und dem Knopf „Vorschlag erstellen“ und „Selbst einrichten“">-->
+  </li>
+  <li>
+    <h3>Den Vorschlag der KI prüfen</h3>
+    <p>Die KI braucht ein paar Minuten und verschiebt nichts. Danach siehst du jeden Ordner mit seinen Mails und kannst alles ändern: von Hand oder mit einem Satz unter
+      „Was soll anders sein?“. <strong>„Regeln übernehmen“</strong> lässt die Regeln gelten, erst „… Mails verschieben“ räumt auf. Damit bist du fertig.
+      Ordner, die du schon hast, benutzt der Vorschlag weiter. Soll alles im Posteingang bleiben, klicke auf „Nicht verschieben“ und dann auf „Doch nur sichern“.</p>
+    <img src="vorschlag.png" width="1248" height="1601" alt="Der Vorschlag: wie viele Mails einen Ordner bekämen, die Ordner mit ihren Zahlen und die ausgeschalteten Regelgruppen">
+  </li>
+  <li>
+    <h3>Selbst einrichten: ansehen, was da ist</h3>
+    <p>Mail-Tools nimmt sich ein Postfach nach dem anderen vor. Es liest Absender und Betreff und zeigt, wie es den Posteingang aufteilen würde. Dabei verändert sich nichts, auch Ungelesenes bleibt ungelesen.</p>
+    <img src="ansehen.png" width="1248" height="495" alt="Ein Balken teilt 1.840 Mails auf: Newsletter, Bestellungen und Rechnungen, Geld, Benachrichtigungen, Spam und was im Posteingang bleibt">
+  </li>
+  <li>
+    <h3>Selbst einrichten: auswählen und verschieben</h3>
+    <p>Hake an, was sortiert werden soll. Gefällt dir ein Ordner nicht, nimm mit „Anderer Ordner …“ einen eigenen. Danach zeigt die <strong>Vorschau</strong> genau
+      die Mails, um die es geht. Erst der Knopf „… Mails verschieben“ räumt auf.</p>
+    <p>Mit „Backup sortieren“ verschieben wir nichts: Du siehst, welche Kopie in welchen Ordner kommt, und mit dem ersten Synchronisieren legen wir sie dort hinein.</p>
+    <img src="vorschlaege.png" width="1308" height="1680" alt="Die Seite „Was soll Mail-Tools sortieren?“ mit Haken, Ordnern und Zahlen je Gruppe">
+  </li>
+</ol>
+
+<h2 id="danach">Danach</h2>
+<p>Auf der Übersicht steht, was sortiert wurde und was noch fehlt. Jeder Schritt hakt sich ab, sobald er eingerichtet ist.</p>
+<!--windows--><img src="schritte.png" width="1224" height="840" alt="Die Liste „Nächste Schritte“: Erstes Postfach, Sichern, Automatisch wiederholen, Zweites Postfach, Posteingang ansehen lassen"><!--mac <img src="schritte-mac.png" width="1224" height="840" alt="Die Liste „Nächste Schritte“: Erstes Postfach, Sichern, Automatisch wiederholen, Zweites Postfach, Posteingang ansehen lassen">-->
+<ul>
+  <li><strong>Sichern</strong> legt eine Kopie jeder Mail auf deinen <!--windows-->PC<!--mac Mac-->. Auf dem Server wird dabei nichts gelöscht. Beim ersten Mal kann es lange dauern.</li>
+  <li><strong>Automatisch wiederholen:</strong> Wähle, wie oft. Mail-Tools macht dann von selbst, was du für jedes Postfach gewählt hast. Schalte auch „<!--windows-->Mit Windows starten<!--mac Bei der Anmeldung starten-->“ ein. Sonst macht Mail-Tools nur etwas, wenn du auf der
+    Übersicht auf „Jetzt synchronisieren“ klickst.</li>
+  <li><strong>Zweites Postfach:</strong> Falls du noch eins hast. Auch da fragen wir, was damit geschehen soll. Sortiert wird es in dieselben Ordner wie das erste.</li>
+  <li><strong>Posteingang ansehen lassen:</strong> Falls du Claude Code oder Codex benutzt, schlägt dir der Assistent nach dem ersten Sichern Regeln für das vor, was noch im
+    Posteingang liegt. Was er dabei liest, geht an Anthropic oder OpenAI. Mail-Tools funktioniert auch ohne.</li>
+</ul>
+<h3 id="postfaecher">Die Seite „Postfächer“</h3>
+<p>Hier siehst du alle deine Postfächer: was Mail-Tools mit jedem macht, wie es darum steht und ob etwas fehlt. <strong>„Jetzt synchronisieren“</strong> sichert sie und sortiert, was du sortieren lässt.
+  Bei <strong>„Von selbst“</strong> stellst du ein, wie oft das allein passiert.</p>
+<p>Solange Mail-Tools läuft, sortiert es neue Mails auch zwischendurch. Wie schnell, wählst du bei <strong>„Neue Mails sortieren“</strong>. Mit „sofort“ bleibt je Postfach eine Verbindung zum Posteingang offen, und was dort ankommt oder was du von
+  dort in einen Ordner mit eigenen Regeln ziehst, ist nach ein paar Sekunden einsortiert. Mit „alle paar Minuten nachsehen“ und „stündlich nachsehen“ dauert es länger, dafür bleibt keine Verbindung offen. Mit „erst beim nächsten Lauf“
+  bleiben die Mails bis dahin liegen.</p>
+<img src="postfaecher.png" width="1236" height="867" alt="Die Seite „Postfächer“ mit drei Postfächern, jedes mit einer anderen Methode und seinem Stand">
+<ul>
+  <li><strong>„Neues und Verschobenes“:</strong> Jedes Mal legen wir von jeder neuen Mail eine Kopie auf deinen <!--windows-->PC<!--mac Mac-->. Verschiebst oder löschst du eine Mail im Mailprogramm, wandert ihre Kopie
+    mit, auch in den Papierkorb. Dort bleibt sie, selbst wenn du den im Mailprogramm leerst.</li>
+  <li><strong>„Alles abgeglichen“:</strong> Einmal in der Woche vergleichen wir außerdem alle Mails. Was du im Mailprogramm gleich endgültig gelöscht hast, findest du danach im Backup im Ordner „Auf dem Server gelöscht“.
+    Fehlt auf einmal sehr viel, fragen wir dich zuerst. Wie oft wir vergleichen, stellst du bei der Methode ein.</li>
+  <li>Im Menü ⋯ neben dem Postfach steht, was du seltener brauchst: neu sortieren, Mails übertragen, pausieren. Unter „Bearbeiten …“ änderst du Name, Beschreibung, Passwort, Ordner und Server.</li>
+  <li>Links im Menü findest du jedes Postfach noch einmal. Ein Klick darauf zeigt dir seine Mails im „Mail-Archiv“, und mit „Mails suchen“ ganz oben durchsuchst du alle.</li>
+</ul>
+<h3 id="methode">Für jedes Postfach eine Methode</h3>
+<p>Klicke auf der Seite „Postfächer“ auf die Methode eines Postfachs. Damit bestimmst du, was Mail-Tools dort macht:</p>
+<ul>
+  <li><strong>„Nur sichern“:</strong> Dein Postfach bleibt, wie es ist. Mail-Tools verschiebt dort nichts, auch kein Agent. Im Backup liegen deine Mails in denselben Ordnern wie im Postfach.</li>
+  <li><strong>„Backup sortieren“:</strong> Auch hier bleibt dein Postfach, wie es ist. Im Backup legen wir jede neue Mail nach deinen Regeln in ihren Ordner. Dort bleibt sie, auch wenn du sie im Mailprogramm
+    später verschiebst oder löschst.</li>
+  <li><strong>„Postfach sortieren“:</strong> Neue Mails werden gesichert und kommen dann auch auf dem Server in ihre Ordner. Die Kopien im Backup ziehen mit. Sollen ältere Mails liegen bleiben,
+    trage bei „Nur Mails ab“ ein Datum ein.</li>
+  <li><strong>„Pausiert“:</strong> Mail-Tools lässt das Postfach in Ruhe, auch beim Sichern. Das stellst du im Menü ⋯ ein.</li>
+</ul>
+<p>Wechselst du die Methode, bewegt sich dadurch noch keine Mail. Mail-Tools sagt dir, was ab dem nächsten Lauf gilt. Gibt es etwas aufzuräumen, zeigt dir „Ansehen, was umzieht“ vorher jede Mail.</p>
+<p>Wird der Platz auf dem Server knapp? Bei jeder Methode kannst du unter <strong>„Auf dem Server behalten“</strong> wählen, dass nur die letzten 1, 2, 3 oder 5 Jahre dort bleiben. Bevor das gilt, sagen wir dir, wie viele Mails
+  es sind. Der nächste Lauf löscht sie dann endgültig vom Server, und auch auf dem Handy sind sie weg. In deinem Backup bleiben sie. Wir löschen nur, was dort nachweislich unversehrt liegt. Mails mit Stern und solche, die du
+  wiederhergestellt hast, bleiben auf dem Server. Bei Gmail gibt es das nicht. Wechselst du die Methode, ist es wieder aus.</p>
+<p>Hast du deine Regeln geändert, sagen wir dir auf der Übersicht und unter „Regeln“, wie viele Mails jetzt in einem anderen Ordner lägen. „Ansehen“ zeigt sie dir, und du entscheidest, ob sie umziehen.
+  Alles auf einmal prüfst du mit <strong>„Neu sortieren …“</strong> im Menü neben dem Postfach. „Vergleich ansehen“ zeigt vorher, was wohin käme: Klicke auf einen Ordner, um die Mails zu sehen, und nimm den Haken weg,
+  wo eine liegen bleiben soll. Mails, die es nur noch im Backup gibt, sind dabei.</p>
+<p>Später steht auf der Übersicht oben, was auf dich wartet, zum Beispiel „6 Absender warten auf dich“. Darunter kommt die Liste <strong>„Braucht dich“</strong>: neue Absender,
+  deren Herkunft nicht bestätigt ist, und Absender, die oft schreiben und noch keine Regel haben. Leute, denen du
+  schon geschrieben hast, stehen dort nicht: Ihre Mails bleiben im Posteingang. Deshalb füllt sich die Liste erst nach dem ersten Backup. Die Zeile darunter sagt, wie viele Mails wir im Postfach oder im Backup sortiert haben, seit du zuletzt
+  nachgesehen hast, und ein farbiger Balken, in welche Bereiche sie kamen. „Ansehen“ zeigt sie dir.</p>
+<p>Auch auf der Übersicht steht <strong>„Zum Durchgehen“</strong>: Mails, die du nur kurz sehen willst. „Wegsortieren“ markiert eine davon als gelesen und legt sie in ihren
+  Ordner, das geht auch mit einer ganzen Gruppe. Welche Mails dorthin kommen, bestimmst du: Setze in einer deiner Regeln den Haken bei „Nur vorschlagen“.</p>
+<p>Unter <strong>„Regeln“</strong> schaltest du ganze Gruppen wie Newsletter oder Spam an und aus. Darunter stehen deine eigenen Regeln, mit „Neue Regel“ kommt
+  eine dazu. Alles Weitere ist eingeklappt: die mitgelieferten Regeln, die Ordner, der Verlauf zum Zurückholen und „Eine Mail prüfen“.</p>
+<p>Regeln können auch in einem Ordner gelten, den du unter <strong>„Gilt in“</strong> wählst. So geht zum Beispiel alles von einem Kunden in seinen Ordner und von dort die Rechnungen weiter zu den Rechnungen. Oder du
+  legst dir einen Ordner für die Buchhaltung an und ziehst im Mailprogramm Mails hinein: Mail-Tools bringt sie von dort dahin, wo sie hingehören. Wie schnell, sagt „Neue Mails sortieren“ unter „Postfächer“.
+  Mit der Bedingung <strong>„das Alter“</strong> räumst du einen Ordner auf: Was dort älter als 30 Tage ist, geht zum Beispiel ins Archiv.</p>
+<p>Soll Mail-Tools deinen Posteingang ganz in Ruhe lassen, wähle unter „Postfächer“ im Menü neben dem Postfach „Bearbeiten …“ und bei <strong>„Standardordner“</strong> einen anderen Ordner. Sortiert wird dann nur,
+  was du in diesen Ordner ziehst.</p>
+<p>Bringt eine neue Fassung von Mail-Tools neue oder bessere Regeln mit, steht das oben auf der Seite. An deinen Regeln ändert sich dadurch nichts. Mit „Ansehen“ kommen sie in einen
+  Regel-Entwurf: Dort siehst du, was sie mit deinen Mails machen würden, und übernimmst oder verwirfst sie. Regeln, die du selbst geändert oder gelöscht hast, bleiben so, solange du nicht die neue nimmst.</p>
+<p>Mit Claude Code oder Codex kannst du deine Regeln auch später anpassen, auf der Seite <strong>„Assistent“</strong>. „Regeln optimieren“ findet Regeln, die doppelt sind, nichts
+  treffen oder deren Mails du oft verschiebst. „Neu einrichten“ geht noch einmal alles durch. Was du selbst
+  angelegt hast, verschwindet dabei nicht ungefragt.</p>
+<p>Den Browser kannst du jederzeit schließen, Mail-Tools läuft weiter. Du findest es als Briefumschlag <!--windows-->unten rechts in der Taskleiste, manchmal hinter dem
+  kleinen Pfeil „^“<!--mac oben rechts in der Menüleiste-->. Dort beendest du es auch.</p>
+
+<h2 id="zurueck">Rückgängig machen</h2>
+<p>Klicke auf der Übersicht neben „… Mails sortiert“ auf <strong>„Rückgängig“</strong>. Die Mails kommen zurück in den Posteingang. Damit sie dort bleiben,
+  wird das Postfach danach nur noch gesichert. Jeden späteren Lauf findest du
+  unter „Postfächer“ in der Liste „Frühere Läufe“, auch die im Backup. Auch dort gibt es „Rückgängig“.
+  Was von selbst lief, steht nach Tagen zusammen, Älteres nach Monaten. Mit „Ansehen“ siehst du jeden Lauf und nimmst ihn einzeln zurück.</p>
+<p>Liegt nur eine einzelne Mail falsch, hilft „Falscher Ordner“ neben der Mail.</p>
+
+<h2 id="daten">Wo deine Daten liegen</h2>
+<p>Alles liegt in einem Ordner auf deinem <!--windows-->PC, normalerweise <code>C:\Users\DeinName\Mail-Tools</code><!--mac Mac, normalerweise <code>~/Library/Application Support/Mail-Tools</code>-->:</p>
+<ul>
+  <li>deine Postfächer und Einstellungen,</li>
+  <li>die Passwörter, verschlüsselt<!--windows--><!--mac  (den Schlüssel dazu bewahrt der Schlüsselbund deines Macs auf)-->,</li>
+  <li>die gesicherten Mails, im Unterordner <code>MAIL</code>.</li>
+</ul>
+<!--windows--><!--mac <p>Der Finder zeigt diesen Ordner nicht von selbst. Wähle oben in seinem Menü „Gehe zu › Gehe zu Ordner“ und füge den Pfad ein.</p>
+--><p>Benutzt du die KI, gehen Absender, Betreffs und Ordnernamen aus deinen Postfächern an die Firma dahinter: bei Claude Code an <strong>Anthropic</strong>, bei Codex an <strong>OpenAI</strong>. Texte einzelner Mails gehen
+  nur dorthin, wenn du „Darf auch Mailtexte lesen“ anhakst, Spam und Papierkorb nie. Passwörter bekommt die KI nicht.</p>
+<p>Ohne KI lädt Mail-Tools nichts davon irgendwohin hoch. Von sich aus geht es nur ins Internet, um deinen Mailserver zu finden, deine Mails dort zu lesen und zu
+  sortieren und, bei veröffentlichten Versionen, nach einer neuen zu sehen.</p>
+<p>Viele Mails holen ihre Bilder erst aus dem Internet, und daran sehen die Absender, dass ihre Mail angekommen ist. Beim Sichern lädt Mail-Tools solche Bilder deshalb nicht.
+  Willst du sie im Backup haben, schalte unter „Einstellungen › Programm“ <strong>„Bilder aus dem Internet laden“</strong> ein. Für Spam und Mails im Papierkorb lädt Mail-Tools auch dann keine.</p>
+
+<h2 id="neu">Aktualisieren</h2>
+<p>Bekommst du ein neues Paket, <!--windows-->entpacke und starte<!--mac entpacke, erlaube und öffne--> es wie beim ersten Mal. Mail-Tools erkennt, dass es schon da ist, und bietet
+  <strong>„<!--windows-->Aktualisieren<!--mac Ersetzen-->“</strong> an. Postfächer, Regeln und Mails bleiben, wie sie sind.</p>
+<p>Veröffentlichte Versionen aktualisieren sich von selbst. Welche du hast, steht unter „Einstellungen › Programm“.</p>
+<!--windows--><!--mac <p>Nach einem Update fragt der Mac einmal, ob Mail-Tools den Schlüsselbund benutzen darf. Gib dein Mac-Passwort ein und klicke auf <strong>„Immer erlauben“</strong>.</p>
+-->
+<h2 id="weg">Entfernen</h2>
+<ol>
+  <li>Schalte unter „Einstellungen › Programm“ den Schalter „<!--windows-->Mit Windows starten<!--mac Bei der Anmeldung starten-->“ aus.</li>
+  <li>Klicke den Briefumschlag <!--windows-->unten rechts mit der rechten Maustaste an und wähle „Beenden“<!--mac oben rechts an und wähle „Mail-Tools beenden“-->.</li>
+  <li><strong>Willst du die gesicherten Mails behalten?</strong> Dann kopiere zuerst den Ordner <code>MAIL</code> woandershin.</li>
+  <!--windows--><li>Lösche den Ordner <code>Mail-Tools</code>. Gibt es unter <code>%LOCALAPPDATA%\Mail-Tools</code> einen zweiten, lösche ihn auch, darin liegt nur ein Zwischenspeicher.</li>
+  <li>Suche „Mail-Tools“ im Startmenü, klicke es mit der rechten Maustaste an, wähle „Dateispeicherort öffnen“ und lösche die Verknüpfung dort.</li><!--mac <li>Öffne im Finder über „Gehe zu › Gehe zu Ordner“ den Ordner <code>~/Library/Application Support</code> und lege darin den Ordner <code>Mail-Tools</code> in den Papierkorb. Gibt es
+    in <code>~/Library/Caches</code> einen zweiten, lösche ihn auch, darin liegt nur ein Zwischenspeicher.</li>
+  <li>Lege im Ordner „Programme“ auch Mail-Tools selbst in den Papierkorb.</li>
+  <li>Suche mit Spotlight nach „Schlüsselbundverwaltung“, öffne sie und lösche den Eintrag „Mail-Tools: Schlüssel des Tresors“.</li>-->
+  <li>Hast du für Gmail ein App-Passwort angelegt, lösche es auf der Seite von Google.</li>
+</ol>
+<p>Deine Mails auf dem Server bleiben, wo sie sind, auch die sortierten in ihren Ordnern.</p>
+</main>
+</body>
+</html>

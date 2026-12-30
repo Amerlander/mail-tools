@@ -1,0 +1,268 @@
+{
+  "$schema": "../rules.schema.json",
+  "about": "Automatische Mails von Plattformen/Konten. Nichts davon braucht eine Antwort; Rechnungen, Zahlungen und Fristen derselben Absender bleiben im Posteingang. What is needed to sign in waits there first (09-anmelden-fristen.json) and comes here once its time is over; notices of a sign-in that has happened go here at once, on purpose. By the address, not by the name: a forged \"ChatGPT: verify your account\" must not be filed among the genuine ones.",
+  "lists": {
+    "bleibt": {
+      "note": "Money, contracts and what is about to expire: to be seen",
+      "patterns": [
+        "/rechnung|invoice|mahnung|zahlung|payment|vertrag|k[uü]ndigung/i",
+        "/l[aä]uft (bald )?ab|ablaufdatum|abgelaufen|expir(es|ed|ing|ation)|verl[aä]nger|renew/i",
+        "/reverification|erneute best[aä]tigung|reconfirm|remember to|nicht best[aä]tigt/i"
+      ]
+    },
+    "domain-absender": {
+      "note": "They manage domains and name one without the word for it (\"[Cloudflare]: ... has been deleted\"). From others \"index.html was deleted\" would look the same",
+      "patterns": ["/[@.]cloudflare\\.com>/i", "/[@.]inwx\\.\\w+>/i"]
+    },
+    "domain-name": {
+      "note": "For \"domain-absender\": the name of a domain at the start that was or will be deleted, suspended or removed",
+      "patterns": [
+        "/^\\W*(\\[[^\\]]*\\]\\W*)?[^\\s:?!@\\/]+\\.[a-zäöü][\\wäöü-]+ (has|have|had|was|were|is|are|will|may|might|could|must)( (?!(before|after|when|if|until|once|because|since|while|as|that|which|where|and|but|unless|never)\\b)[\\w'’-]+){0,4} ((deleted|erased|removed|delisted|unpublished|suspended|terminated|disabled|deactivated|blocked|banned|taken (down|offline)|shut ?down)|((scheduled|marked|flagged|queued|due|set|slated) for|pending|at risk of|in danger of|facing|subject to)( [\\w-]+)? (deletion|removal|suspension|termination|deactivation|shutdown|takedown))\\b/i",
+        "/^\\W*(\\[[^\\]]*\\]\\W*)?[^\\s:?!@\\/]+\\.[a-zäöü][\\wäöü-]+ (wurde|wird|ist)( (?!(bevor|wenn|falls|weil|damit|sobald|nachdem|und|aber|nur|dass|nie|kann|k[oö]nnen|nutzt|verwendet|braucht|ben[oö]tigt|(\\S+-)?ger[aä]te?s?|handys?|smartphones?|tablets?|iphones?|ipads?|\\S*bildschirm|kind(er|es)?)\\b)(?!(?<=, )(die|der|das|welche[rs]?)\\b)[^\\s:?!]+){0,6} (((gel[oö]scht|gesperrt|blockiert|deaktiviert|suspendiert|ausgesetzt|stillgelegt|abgeschaltet|heruntergefahren)|(?<!\\b(klicks?|chats?|schritte?|minuten?|sekunden?|tage?) )entfernt)\\b|(zur|vor der|von der)( \\w+)? (l[oö]schung|sperrung|entfernung|deaktivierung|abschaltung)\\b)/i"
+      ]
+    },
+    "meldung": {
+      "note": "The same words as in \"warnung\", but from these senders mostly the plain notice of a sign-in: Google calls every one \"Security alert\" and a serious one \"Critical security alert\", Nintendo says \"New sign-in attempt\" once somebody is signed in. The subject tells no more, so a new passkey under \"Security alert\" is filed, too",
+      "patterns": [
+        "/^\\W*(security alert|sicherheits(warnung|hinweis))( (for|f[uü]r) .*)?\\W*$/i",
+        "/^\\W*\\[[^\\]]*\\]\\W*(new (log|sign)[- ]?in attempt|neuer anmeldeversuch)\\W*$/i"
+      ]
+    },
+    "termin-absender": {
+      "note": "Their mails are about events",
+      "patterns": [
+        "/[@.]meetup\\.com>/i",
+        "/[@.]zoom\\.us>/i",
+        "/<calendar[\\w-]*@google\\.com>/i",
+        "/@calendar\\.google\\.com>/i",
+        "/<meet[\\w-]*@google\\.com>/i"
+      ]
+    },
+    "termin-fremd": {
+      "note": "Their subjects quote what people wrote (a card that was moved, the title of a document or a video), so \"termin\" does not count",
+      "patterns": [
+        "/[@.]trello\\.com>/i",
+        "/@docs\\.google\\.com>/i",
+        "/<drive-[\\w-]*@google\\.com>/i",
+        "/[@.]youtube\\.(com|de)>/i"
+      ]
+    },
+    "chatgpt-bleibt": {
+      "note": "Besides \"bleibt\", for mails with the name ChatGPT: card, refund, price, subscription, terms. Plain words are enough, because the advertising with this name is gone already (07-werbung-vorrang.json, lists \"zahlung\" and \"chatgpt-abo\"). With the name OpenAI news come here too, so the words would hold back too much there",
+      "patterns": [
+        "/\\b(card|billing|bill|charg(e|ed|ing)|refund(s|ed)?|pric(e|es|ing)|fees?|subscri\\w+|membership|plan|trial|cancell?\\w*|terms|agreement|addendum|polic(y|ies))\\b/i",
+        "/karte\\b|abbuch|lastschrift|abrechnung|erstattung|r[uü]ckzahlung|preis|\\babos?\\b|abonnement|mitgliedschaft|tarif|\\bplan\\b|\\bprobe|\\btest(phase|zeitraum)|gek[uü]ndigt|storniert/i",
+        "/\\bAGB\\b|bedingungen|datenschutz|nutzungs(vereinbarung|richtlinie)/i"
+      ]
+    },
+    "chatgpt-warnung": {
+      "note": "Besides \"warnung\", with the name ChatGPT: suspicious activity, a locked, suspended or deleted account, a changed address, phone number or passkey. Plain words again, for the same reason (07-werbung-vorrang.json, list \"konto\"). A notice of a sign-in, also from a new device, is none; a changed password is in \"passwort\"",
+      "patterns": [
+        "/\\b(suspicious|unusual|unauthori[sz]ed|unrecogni[sz]ed|unfamiliar|unknown) (\\S+ )?(activity|access|usage|(log|sign)[- ]?ins?|((log|sign)[- ]?in|access) attempts?|device|location|attempts?)\\b|\\b(log|sign)[- ]?in attempts?\\b|\\bcompromised\\b|\\bhacked\\b|\\bsecurity (alert|warning|notice|notification|incident|breach|issue)|\\bdata breach\\b|\\b(someone|somebody|jemand)\\b|\\baccount violat|\\bwarning (about|regarding|concerning|for) your\\b|\\bnotice (about|regarding|concerning) your\\b|^\\W*(important |urgent )?alert\\b/i",
+        "/\\b(account|workspace|access)\\b.{0,60}\\b((locked|blocked|suspended|deactivated|disabled|deleted|removed|closed|terminated|banned|restricted|revoked|frozen|flagged|compromised|hacked|reinstated|restored|reactivated|at risk)|(suspension|deactivation|deletion|closure|termination|restriction|reinstatement))\\b|\\b((locked|blocked|suspended|deactivated|disabled|deleted|removed|closed|terminated|banned|restricted|revoked|frozen|flagged|compromised|hacked|reinstated|restored|reactivated|at risk)|(suspension|deactivation|deletion|closure|termination|restriction|reinstatement))\\b.{0,40}\\b(account|workspace|access)\\b|\\b(action|attention|response) (is )?(required|needed)\\b|\\blimited access\\b/i",
+        "/\\b(e-?mail( address)?|(tele)?phone( number)?|(mobile|cell|contact) number|passkey|security key)\\b.{0,60}\\b((changed|updated|added|removed|replaced|deleted|linked|unlinked)|changes?)\\b|\\b((changed|updated|added|removed|replaced|deleted|linked|unlinked)|changes?|new)\\b.{0,30}\\b(e-?mail( address)?|(tele)?phone( number)?|(mobile|cell|contact) number|passkey|security key)\\b/i",
+        "/\\b(verd[aä]chtige|ungew[oö]hnliche|unbefugte|unberechtigte|unautorisierte|nicht autorisierte|unbekannte)[rsnm]? (\\S+ )?(aktivit[aä]t(en)?|zugriffe?|zugriffsversuche?|anmeldung(en)?|anmeldeversuche?|log-?in(s|-?versuche?)?|nutzung|ger[aä]te?)\\b|anmeldeversuch|log-?in-?versuch|kompromittiert|gehackt|sicherheits(warnung|hinweis|vorfall|meldung|mitteilung|alarm|problem|verletzung|l[uü]cke)|\\bdaten(leck|panne)\\b/i",
+        "/(konto|account|zugang|zugriff|workspace)\\b.{0,60}\\b(gesperrt|blockiert|deaktiviert|gel[oö]scht|geschlossen|eingeschr[aä]nkt|ausgesetzt|suspendiert|eingefroren|stillgelegt|entzogen|gehackt|kompromittiert|gef[aä]hrdet|entsperrt|wiederhergestellt|reaktiviert|in gefahr)\\b|(konto|account|zugang|zugriff|workspace)s?-?(sperrung|sperre|l[oö]schung|schlie[sß]ung|deaktivierung|einschr[aä]nkung|wiederherstellung)|\\b(sperrung|sperre|l[oö]schung|schlie[sß]ung|deaktivierung|einschr[aä]nkung|wiederherstellung)\\b.{0,40}(konto|account|zugang)|(konto|account|zugang)\\b.{0,40}\\b(sperren|deaktivieren|l[oö]schen|schlie[sß]en|einschr[aä]nken)\\b|\\bhandlungsbedarf\\b|\\b(handlung|aktion|ma[sß]nahme) (ist )?(erforderlich|notwendig|n[oö]tig)\\b/i",
+        "/\\b(e-?mail(-?adresse)?|(telefon|handy|mobil|mobilfunk|ruf)nummer|passkey|sicherheitsschl[uü]ssel)\\b.{0,60}\\b(ge[aä]ndert|aktualisiert|hinzugef[uü]gt|entfernt|ersetzt|gel[oö]scht|verkn[uü]pft)\\b|\\bneue[rn]? (e-?mail(-?adresse)?|(telefon|handy|mobil|mobilfunk|ruf)nummer|passkey|sicherheitsschl[uü]ssel)\\b|[aä]nderung .{0,20}(e-?mail(-?adresse)?|(telefon|handy|mobil|mobilfunk|ruf)nummer|passkey|sicherheitsschl[uü]ssel)|\\b(e-?mail-?adressen|telefonnummern|handynummern)[aä]nderung\\b/i"
+      ]
+    }
+  },
+  "rules": [
+    {
+      "id": "konten-linkedin",
+      "folder": "konten",
+      "when": {
+        "all": [
+          { "from": "/[@.]linkedin\\.com>/i" },
+          { "not": { "subject": "@geld" } },
+          { "not": { "all": [{ "subject": "@abo" }, { "not": { "subject": "@angebot" } }] } },
+          { "not": { "subject": "@termin" } },
+          { "not": { "all": [{ "subject": "@warnung" }, { "not": { "subject": "@ratgeber" } }] } }
+        ]
+      }
+    },
+    {
+      "id": "konten-chess",
+      "folder": "konten",
+      "when": {
+        "all": [
+          { "from": "/[@.]chess\\.com>/i" },
+          { "not": { "subject": "@geld" } },
+          { "not": { "all": [{ "subject": "@abo" }, { "not": { "subject": "@angebot" } }] } },
+          { "not": { "subject": "@termin" } },
+          { "not": { "all": [{ "subject": "@warnung" }, { "not": { "subject": "@ratgeber" } }] } }
+        ]
+      }
+    },
+    {
+      "id": "konten-splitwise",
+      "folder": "konten",
+      "when": {
+        "all": [
+          { "from": "/[@.]splitwise\\.com>/i" },
+          { "not": { "subject": "@geld" } },
+          { "not": { "all": [{ "subject": "@abo" }, { "not": { "subject": "@angebot" } }] } },
+          { "not": { "all": [{ "subject": "@warnung" }, { "not": { "subject": "@ratgeber" } }] } }
+        ]
+      }
+    },
+    {
+      "id": "konten-google",
+      "folder": "konten",
+      "note": "Only Google's own domains: plain \"google\" would also match people with an address at googlemail.com. Documents, files and videos have titles that people wrote, so a warning counts there only from YouTube itself",
+      "when": {
+        "all": [
+          { "from": "/[@.](google|youtube)\\.(com|de)>/i" },
+          { "not": { "subject": ["@bleibt", "@geld"] } },
+          { "not": { "all": [{ "subject": "@abo" }, { "not": { "subject": "@angebot" } }] } },
+          { "not": { "all": [{ "subject": "@termin" }, { "not": { "from": "@termin-fremd" } }] } },
+          { "not": { "all": [{ "from": "@termin-absender" }, { "subject": "@termin-wort" }] } },
+          {
+            "not": {
+              "all": [
+                { "subject": ["@warnung", "@eigenes"] },
+                { "not": { "subject": "@ratgeber" } },
+                { "not": { "all": [{ "subject": "@wartung" }, { "not": { "subject": "@warnung" } }] } },
+                { "not": { "all": [{ "from": "/@accounts\\.google\\.com>/i" }, { "subject": "@meldung" }] } },
+                { "not": { "from": ["/@docs\\.google\\.com>/i", "/<drive-[\\w-]*@google\\.com>/i"] } },
+                {
+                  "not": {
+                    "all": [
+                      { "from": "/[@.]youtube\\.(com|de)>/i" },
+                      {
+                        "not": {
+                          "subject": "/^\\W*(your|we|we['’]ve|youtube|important|warning|dein|deine|ihr|ihre|wir|wichtig)\\b/i"
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "konten-ki",
+      "folder": "konten",
+      "note": "The names are forged a lot (subscription paused, payment failed). Genuine besides their own domains: hidden addresses of Sign in with Apple, and receipts through Stripe",
+      "when": {
+        "all": [
+          {
+            "from": [
+              "/[@.](openai|chatgpt|anthropic|claude)\\.com>/i",
+              "/<[^@>]*_(openai|chatgpt|anthropic|claude)_com_[^@>]*@privaterelay\\.appleid\\.com>/i",
+              "/^[^<]*(openai|anthropic)[^<]*<[^>]*@stripe\\.com>/i"
+            ]
+          },
+          { "not": { "subject": ["@bleibt", "@geld"] } },
+          { "not": { "all": [{ "subject": "@abo" }, { "not": { "subject": "@angebot" } }] } },
+          { "not": { "subject": "@termin" } },
+          { "not": { "all": [{ "from": "chatgpt" }, { "subject": ["@chatgpt-bleibt", "@chatgpt-warnung"] }] } },
+          {
+            "not": {
+              "all": [
+                { "subject": ["@warnung", "@eigenes"] },
+                { "not": { "subject": "@ratgeber" } },
+                { "not": { "all": [{ "subject": "@wartung" }, { "not": { "subject": "@warnung" } }] } }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "konten-sonstige",
+      "folder": "konten",
+      "note": "Trello's subjects quote the cards and boards of people: no warning",
+      "when": {
+        "all": [
+          {
+            "from": [
+              "/[@.](meetup|pinterest|cloudflare|discord|steampowered|autodesk|autodeskcommunications|myfritz|garmin|trello|instagram|devpost|dmarceye|codepen)(\\.com?)?\\.\\w+>/i",
+              "/[@.](fonic|bvg|7pass)\\.de>/i", "/[@.]inwx\\.\\w+>/i", "noreply-mobility@enbw.com", "mail.xing.com",
+              "notify@twitter.com"
+            ]
+          },
+          { "not": { "subject": ["@bleibt", "@geld"] } },
+          { "not": { "all": [{ "from": "/[@.]fonic\\.de>/i" }, { "subject": "@anschluss" }] } },
+          { "not": { "all": [{ "subject": "@abo" }, { "not": { "subject": "@angebot" } }] } },
+          { "not": { "all": [{ "subject": "@termin" }, { "not": { "from": "@termin-fremd" } }] } },
+          { "not": { "all": [{ "from": "@termin-absender" }, { "subject": "@termin-wort" }] } },
+          {
+            "not": {
+              "all": [
+                { "subject": "@eigenes" },
+                { "not": { "subject": ["@ratgeber", "@wartung"] } },
+                { "not": { "from": "/[@.]trello\\.com>/i" } }
+              ]
+            }
+          },
+          { "not": { "all": [{ "from": "@domain-absender" }, { "subject": "@domain-name" }] } },
+          {
+            "not": {
+              "all": [
+                { "subject": "@warnung" },
+                { "not": { "subject": "@ratgeber" } },
+                {
+                  "not": {
+                    "all": [
+                      { "from": "/[@.]trello\\.com>/i" },
+                      { "subject": "/\\b(cards?|boards?|lists?|karten?|listen?)\\b/i" }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "konten-weitere",
+      "folder": "konten",
+      "when": {
+        "all": [
+          {
+            "from": [
+              "/[@.]apple\\.com>/i", "msa@communication.microsoft.com", "windowsinsiderprogram", "accounts.nintendo.com",
+              "/[@.](hytale|render|docker|chromatic|sketchfab|mbed|typeform|nexusmods)\\.com>/i", "/[@.]zoom\\.us>/i",
+              "/[@.](ui|ubnt)\\.com>/i", "codeberg", "getmailbird", "leavemealone", "opencaching", "testflight",
+              "support@github.com", "no-reply@github.com", "/[@.]paddle\\.com>/i"
+            ]
+          },
+          { "not": { "subject": ["@bleibt", "@geld"] } },
+          { "not": { "all": [{ "subject": "@abo" }, { "not": { "subject": "@angebot" } }] } },
+          { "not": { "subject": "@termin" } },
+          { "not": { "all": [{ "from": "@termin-absender" }, { "subject": "@termin-wort" }] } },
+          {
+            "not": {
+              "all": [
+                { "subject": ["@warnung", "@eigenes"] },
+                { "not": { "subject": "@ratgeber" } },
+                { "not": { "all": [{ "subject": "@wartung" }, { "not": { "subject": "@warnung" } }] } },
+                { "not": { "all": [{ "from": "accounts.nintendo.com" }, { "subject": "@meldung" }] } }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "konten-kleinanzeigen",
+      "folder": "konten",
+      "note": "Only what the portal reports by itself. Inquiries and answers are from people, payments and deleted ads matter",
+      "when": {
+        "all": [
+          { "from": "/@([a-z]+\\.)?(ebay-)?kleinanzeigen\\.de>/i" },
+          {
+            "subject": [
+              "/^(deine )?anzeige .+ erfolgreich veröffentlicht\\.?$/i", "/^neue treffer zu (ihrer|deiner) suche\\b/i"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

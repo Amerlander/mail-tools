@@ -1,0 +1,172 @@
+{
+  "$schema": "../rules.schema.json",
+  "about": "Spam von wiederkehrenden Kampagnen. Eher konservativ, bei Zweifel nichts tun: ein einzelnes Wort, das auch ein Arzt, eine Apotheke oder ein Verein schreibt, reicht nie.",
+  "rules": [
+    {
+      "id": "spam-markiert",
+      "folder": "spamGesund",
+      "says": {
+        "de": "Im Betreff steht „*** SPAM ***“, so markieren Mailserver verdächtige Mails",
+        "en": "The subject says “*** SPAM ***”, which is how mail servers mark suspicious mails"
+      },
+      "note": "Marked by the mail server, also when other markers stand before it. Replies and forwards from freemail addresses are left alone: servers mark real people there",
+      "when": {
+        "all": [
+          { "subject": "/^(\\*{3} ?SPAM ?\\*{3} ([\\d.]+ \\*{3} )?)*\\*{3} SPAM \\*{3}/i" },
+          {
+            "not": {
+              "all": [
+                { "subject": "/\\*{3} SPAM \\*{3} *(re|aw|wg|fwd?):/i" },
+                { "from": "/@(gmail|googlemail|outlook|hotmail|yahoo|gmx|web|t-online|posteo)\\.\\w+>/i" }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "spam-gesundheit",
+      "folder": "spamGesund",
+      "says": {
+        "de": "Der Betreff ist typisch für Spam zu Potenz und Gesundheit",
+        "en": "The subject is typical of spam about potency and health"
+      },
+      "when": {
+        "subject": [
+          "/sildorafil/i", "/corivitus/i", "/flaute im bett/i", "/kontrolle im schlafzimmer/i", "/harte n[äa]chte/i",
+          "/ihre [äa]rztliche freigabe/i"
+        ]
+      }
+    },
+    {
+      "id": "spam-gesundheit-domains",
+      "folder": "spamGesund",
+      "says": {
+        "de": "Die Adresse des Absenders ist aus Spam bekannt",
+        "en": "The sender’s address is known from spam"
+      },
+      "when": { "from": ["poohmauell.com", "my4cams.com", "buyto.shop"] }
+    },
+    {
+      "id": "spam-advertorial-marken",
+      "folder": "spamGesund",
+      "says": {
+        "de": "Der Absender ist aus Werbung für erfundene Marken bekannt",
+        "en": "The sender is known from advertising for made-up brands"
+      },
+      "note": "Invented brands that exist only in advertorials",
+      "when": {
+        "from": [
+          "Derila", "Enence", "Repellio", "HumeHealth", "Wellnee", "Kinzeno", "NooBark", "MelaraMax", "Credifence",
+          "LoveYourNails", "Lunavelle", "NexOptrics", "Ondrela", "Matsato", "Löwen-Deal", "Schulterberater",
+          "Arzt-Warnung", "Figur-Kompass", "Hondrofrost", "Hondrostrong", "Akusoli", "Viscerex", "/nagel-?gesund/i",
+          "/maxvirol|optitesto|endurancer/i"
+        ]
+      }
+    },
+    {
+      "id": "spam-zufallsadresse",
+      "folder": "spamWerbung",
+      "says": {
+        "de": "Die Adresse besteht aus zufälligen Buchstaben und hat eine Endung, die bei Spam häufig ist",
+        "en": "The address is made up of random letters and has an ending that is common in spam"
+      },
+      "note": "Campaign running since 2019 with ever new product names and domains: the part before the @ is always exactly seven random letters starting with a vowel, the domain has a cheap ending. Four consonants in a row keep names and words out, all but a few, and an initial before a surname like Schmid; .de and .com are left out on purpose. The next rule knows the same campaign by its Message-ID",
+      "when": {
+        "from": "/<(?!achtsam|ahrntal|amtshof|arztruf|obst|umschau|[aeiou]sch[a-z]|[a-z]ndrz)(?=[a-z]*[bcdfghjklmnpqrstvwxz]{4})[aeiouy][a-z]{6}@([a-z0-9-]+\\.)+(art|auction|autos|bar|beauty|best|biz|boats|bond|business|buzz|cam|cfd|christmas|click|club|coupons|cyou|gay|guru|hair|help|homes|host|icu|ink|lat|life|lol|makeup|mom|monster|motorcycles|network|online|pro|quest|rent|rest|ru|sbs|shop|site|skin|solutions|space|store|su|tech|today|top|vip|website|work|world|xyz|yachts)>/i"
+      }
+    },
+    {
+      "id": "spam-zufallsadresse-message-id",
+      "folder": "spamWerbung",
+      "says": {
+        "de": "Adresse und Kennung der Mail sehen aus wie bei einer bekannten Spam-Kampagne",
+        "en": "The address and the ID of the mail look like those of a known spam campaign"
+      },
+      "note": "The same campaign on any domain, also .de. Its program writes Message-IDs like nobody else: 30 to 50 digits and nothing more, four times eight digits with a letter between (12345678a12345678b...), or the seven letters again with 8.8 digits. In a backup of 81,000 mails it took 6,800 more, none of them genuine; names and words of that shape (antoine@, updates@, account@) have other Message-IDs",
+      "when": {
+        "all": [
+          { "from": "/<[aeiouy][a-z]{6}@/i" },
+          {
+            "header": {
+              "message-id": "/^<?(\\d{30,50}|[a-z]?\\d{8}[a-z]\\d{8}[a-z]\\d{8}[a-z](\\d{8}[a-z])?|[a-z]{7}\\d{8}\\.\\d{8})@/i"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "spam-name-mit-punkt",
+      "folder": "spamWerbung",
+      "says": {
+        "de": "Der Name des Absenders endet mit Leerzeichen und Punkt, wie bei einer bekannten Spam-Kampagne",
+        "en": "The sender’s name ends with a space and a full stop, as in a known spam campaign"
+      },
+      "note": "Campaign on throwaway domains: the sender name ends in a space and a full stop (\"Energie am Morgen . <...>\"). Microsoft support staff without a surname look the same",
+      "when": { "from": "/^[^<]*[^\\s.] \\.\"? <(?!\\S*[@.]microsoft\\.com>)/i" }
+    },
+    {
+      "id": "spam-google-bewertungen",
+      "folder": "spamWerbung",
+      "says": {
+        "de": "Im Namen steht Google, die Adresse gehört aber nicht dazu",
+        "en": "The name says Google, but the address isn’t one of theirs"
+      },
+      "note": "Sellers and lotteries using Google's name",
+      "when": {
+        "all": [
+          { "from": "/google (promo|winner|reviews|ads packages|drive-team)/i" },
+          { "not": { "from": "/[@.]google\\.(com|de)>/i" } }
+        ]
+      }
+    },
+    {
+      "id": "spam-freispiele",
+      "folder": "spamWerbung",
+      "says": {
+        "de": "Absender oder Betreff sind typisch für Werbung von Online-Casinos",
+        "en": "The sender or the subject is typical of advertising by online casinos"
+      },
+      "when": {
+        "any": [
+          { "subject": ["/\\d+ (gratis )?freispiele/i", "/gratis-?spins/i", "/\\d+ free ?spins/i"] },
+          {
+            "from": [
+              "/^[^<]*freispiele/i", "/^[^<]*(verde|online)[- ]casino/i",
+              "/betnjet|neon ?stakes|sherluck|vikingluck|moneymoon|spinsamurai|silverplay|wildzy/i"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "spam-krypto-abzocke",
+      "folder": "spamPhishing",
+      "says": {
+        "de": "Der Name des Absenders ist typisch für erfundene Handelsplattformen mit Bitcoin",
+        "en": "The sender’s name is typical of made-up Bitcoin trading platforms"
+      },
+      "note": "Trading platforms that do not exist, under changing senders. Whoever writes about Bitcoin has another name before the address",
+      "when": {
+        "all": [
+          {
+            "from": "/^\\W*(bitcoin[- ]?(revolution|era|trader|system|code|profit|evolution|handel|geld|genesis))\\b[^<]*</i"
+          },
+          { "not": { "kind": "newsletter" } }
+        ]
+      }
+    },
+    {
+      "id": "spam-kampagnen-domains",
+      "folder": "spamWerbung",
+      "says": {
+        "de": "Die Adresse des Absenders ist aus Spam bekannt",
+        "en": "The sender’s address is known from spam"
+      },
+      "note": "Throwaway domains that send changing advertisers",
+      "when": {
+        "from": ["health-carereform.com", "chtiba.site", "omniworld.site", "crabybabies.site", "globalservicemail.site"]
+      }
+    }
+  ]
+}

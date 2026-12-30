@@ -1,0 +1,64 @@
+{
+  "$schema": "../rules.schema.json",
+  "about": "Advertising that only the subject gives away, from senders without a rule and without an unsubscribe header. Last of all, so every rule for a known sender goes first. Few and unambiguous words; replies, orders, contracts and account security stay in the inbox.",
+  "lists": {
+    "bleibt": {
+      "note": "Subjects that are never advertising here",
+      "patterns": [
+        "/^(re|aw|wg|fwd?):/i",
+        "/rechnung|bestell|auftrag|vertrag|angebots?(nummer|anfrage)/i",
+        "/\\b(order|invoice)\\b/i",
+        "/sicherheit|security|code\\b/i",
+        "/best[aä]tig|confirm/i"
+      ]
+    }
+  },
+  "rules": [
+    {
+      "id": "werbung-betreff-aktion",
+      "folder": "lesen",
+      "note": "Prusa announces gifts for orders already placed that way. OpenAI and ChatGPT: a renewal can name a discount, and their offers are filed long before (07-werbung-vorrang.json). Meetup, Zoom and Google Calendar: an event that is cancelled may be about any of this, whatever word its title has (40-konten-dienste.json); from anybody, if the subject has a word for the event",
+      "when": {
+        "all": [
+          {
+            "subject": ["/\\b(black|cyber) ?(friday|monday|week)\\b/i", "/\\d ?(%|prozent) (rabatt|cashback|off\\b)/i"]
+          },
+          { "not": { "subject": "@bleibt" } },
+          {
+            "not": {
+              "all": [
+                { "from": ["/[@.]meetup\\.com>/i", "/[@.]zoom\\.us>/i", "/<calendar[\\w-]*@google\\.com>/i"] },
+                {
+                  "subject": "/\\b(cancell?ed|postponed|rescheduled|moved|abgesagt|verschoben|verlegt|f[aä]llt aus)\\b/i"
+                }
+              ]
+            }
+          },
+          {
+            "not": {
+              "subject": "/^(?!.*\\bsale\\b).*(\\b(events?|concerts?|courses?|class(es)?|workshops?|meetings?|webinars?|lectures?|festivals?|part(y|ies)|show|\\S*(veranstaltung|konzert|kurs|termin|treffen|workshop|webinar|seminar|vortrag|lesung|f[uü]hrung|vorstellung|feier|fest|abend|markt)(en|e?s|e)?)\\b.{0,80}\\b(cancell?ed|postponed|rescheduled|abgesagt|absage|verschoben|verlegt|f[aä]llt (\\S+ ){0,3}aus|entf[aä]llt)\\b|\\b(cancell?ed|postponed|rescheduled|abgesagt|absage|verschoben|verlegt|f[aä]llt (\\S+ ){0,3}aus|entf[aä]llt):? (\\S+ ){0,4}(events?|concerts?|courses?|class(es)?|workshops?|meetings?|webinars?|lectures?|festivals?|part(y|ies)|show|\\S*(veranstaltung|konzert|kurs|termin|treffen|workshop|webinar|seminar|vortrag|lesung|f[uü]hrung|vorstellung|feier|fest|abend|markt)(en|e?s|e)?)\\b)(?!\\s*\\?)/i"
+            }
+          },
+          { "not": { "from": ["prusa3d.com", "/@(gmail|googlemail|outlook|hotmail|yahoo|gmx|web)\\.\\w+>/i"] } },
+          { "not": { "from": "@openai-echt" } }
+        ]
+      }
+    },
+    {
+      "id": "werbung-betreff-umfrage",
+      "folder": "lesen",
+      "note": "Satisfaction surveys and requests for reviews",
+      "when": {
+        "all": [
+          {
+            "subject": [
+              "/(feedback|meinung) (ist gefragt|z[äa]hlt)/i", "/jetzt (produkt )?bewerten/i", "/^bitte bewerten sie /i"
+            ]
+          },
+          { "not": { "subject": "@bleibt" } },
+          { "not": { "from": "/@(gmail|googlemail|outlook|hotmail|yahoo|gmx|web)\\.\\w+>/i" } }
+        ]
+      }
+    }
+  ]
+}

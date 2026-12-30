@@ -1,0 +1,194 @@
+{
+ "module": "internal/mailparse/htmltext/testdata/convert.mjs",
+ "calls": [
+  {
+   "fn": "convert",
+   "args": [
+    [
+     "",
+     "Hallo Welt",
+     "\u003cp\u003eAbsatz eins\u003c/p\u003e\u003cp\u003eAbsatz zwei\u003c/p\u003e",
+     "\u003chtml\u003e\u003chead\u003e\u003ctitle\u003eTitel\u003c/title\u003e\u003cstyle\u003ep{color:red}\u003c/style\u003e\u003c/head\u003e\u003cbody\u003e\u003cp\u003eNur der Body\u003c/p\u003e\u003c/body\u003e\u003c/html\u003e",
+     "\u003ctitle\u003eOhne Body \u0026amp; mit Titel\u003c/title\u003e\u003cstyle\u003e.x{}\u003c/style\u003eText danach",
+     "\u003cdiv\u003ea\u003cdiv\u003eb\u003c/div\u003ec\u003c/div\u003e\u003cspan\u003ed\u003c/span\u003e",
+     "\u003ch1\u003eÜberschrift groß\u003c/h1\u003e\u003ch4\u003eklein ß straße\u003c/h4\u003e",
+     "\u003cul\u003e\u003cli\u003eeins\u003c/li\u003e\u003cli\u003ezwei\u003cul\u003e\u003cli\u003einnen\u003c/li\u003e\u003c/ul\u003e\u003c/li\u003e\u003c!-- k --\u003e\u003cli\u003edrei\u003c/li\u003e\u003c/ul\u003e",
+     "\u003col start=\"3\"\u003e\u003cli\u003ea\u003c/li\u003e\u003cli\u003eb\u003c/li\u003e\u003c/ol\u003e\u003col type=\"i\" start=\"8\"\u003e\u003cli\u003ex\u003c/li\u003e\u003cli\u003ey\u003c/li\u003e\u003c/ol\u003e\u003col type=\"A\"\u003e\u003cli\u003ep\u003c/li\u003e\u003c/ol\u003e",
+     "\u003col start=\"abc\"\u003e\u003cli\u003ea\u003c/li\u003e\u003c/ol\u003e\u003col start=\"0x10\" type=\"a\"\u003e\u003cli\u003eb\u003c/li\u003e\u003c/ol\u003e",
+     "\u003ca href=\"https://example.com/x?a=1\u0026amp;b=2\"\u003eLink\u003c/a\u003e und \u003ca href=\"mailto:a@b.de\"\u003eMail\u003c/a\u003e und \u003ca href=\"#top\"\u003eoben\u003c/a\u003e",
+     "\u003ca href=\"https://example.com\"\u003e\u003cimg src=\"https://example.com/i.png\" alt=\"Bild\"\u003e\u003c/a\u003e",
+     "\u003cimg src=\"cid:abc\"\u003e\u003cimg alt=\"nur alt\"\u003e\u003cimg\u003e",
+     "\u003cblockquote\u003e\u003cp\u003eZitat\u003c/p\u003e\u003cblockquote\u003etief\u003c/blockquote\u003e\u003c/blockquote\u003e",
+     "\u003cpre\u003e  vor\n   formatiert  \u003c/pre\u003enachher",
+     "Zeile\u003cbr\u003eUmbruch\u003cbr/\u003e\u003cbr\u003eleer\u003c/br\u003ex",
+     "\u003ctable\u003e\u003ctr\u003e\u003ctd\u003eZelle 1\u003c/td\u003e\u003ctd\u003eZelle 2\u003c/td\u003e\u003c/tr\u003e\u003ctr\u003e\u003cth\u003eKopf\u003c/th\u003e\u003c/tr\u003e\u003c/table\u003e",
+     "\u003cp\u003eunclosed\u003cp\u003enext\u003cdiv\u003eblock\u003c/p\u003e",
+     "\u0026nbsp;\u0026amp;\u0026lt;\u0026gt;\u0026quot;\u0026#39;\u0026#x20AC;\u0026#8364;\u0026euro;\u0026notit;\u0026not;\u0026noti \u0026copy \u0026COPY; \u0026#0; \u0026#128; \u0026#xD800; \u0026#99999999999;",
+     "\u003ca title=\"\u0026notit\" href=\"x?a=1\u0026copy=2\u0026amp;\"\u003et\u003c/a\u003e",
+     "\u0026Afr;\u0026NotEqualTilde;\u0026fjlig; \u0026amp",
+     "wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort ",
+     "https://example.com/sehrlangsehrlangsehrlangsehrlangsehrlangsehrlangsehrlangsehrlangsehrlangsehrlangsehrlangsehrlangsehrlangsehrlangsehrlangsehrlangsehrlangsehrlangsehrlangsehrlang danach",
+     "vor xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxundefinedyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy nach",
+     "\u003chr\u003e\u003cp\u003enach Linie\u003c/p\u003e",
+     "\u003cscript\u003ealert(1)\u003c/script\u003esichtbar\u003cstyle\u003e.a{}\u003c/style\u003e",
+     "\u003csvg\u003e\u003ctitle\u003esvg\u003c/title\u003e\u003cpath/\u003e\u003c/svg\u003enach svg",
+     "\u003c![CDATA[cdata]]\u003etext\u003c!DOCTYPE html\u003e\u003c?xml x?\u003e",
+     "\u003cp\u003ea\u003c/p\u003e\n\n   \u003cp\u003eb\u003c/p\u003e\n",
+     "\u003cdiv\u003e​  nbsp und zwsp \u003c/div\u003e",
+     "tab\tund\fform",
+     "\u003cp\u003eText\u003c/p\u003e\u003cunbekannt\u003etag\u003c/unbekannt\u003e\u003cb\u003efett\u003c/b\u003e\u003ci\u003ekursiv\u003c/i\u003e",
+     "\u003cbody\u003e\u003cp\u003eeins\u003c/p\u003e\u003c/body\u003e\u003cbody\u003ezwei\u003c/body\u003e",
+     "\u003cul\u003e \u003cli\u003ea\u003c/li\u003e text \u003cb\u003eb\u003c/b\u003e\u003c/ul\u003e",
+     "\u003ca href=\"x\"\u003ea\u003c/a\u003e\u003ca href=\"x\"\u003e\u003c/a\u003e",
+     "\u003ch2\u003e\u003ca href=\"https://e.de\"\u003eLink in Überschrift\u003c/a\u003e\u003c/h2\u003e",
+     "\u003cp\u003eabc\u003cwbr\u003edefgggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg\u003c/p\u003e",
+     "\u003cdiv\u003eabgeschnitten \u003ca href=\"x",
+     "\u003ctable\u003e\u003ctd\u003eohne tr\u003c/td\u003e\u003c/table\u003e",
+     "\u003cp\u003eemoji 😀 äääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääää ende\u003c/p\u003e",
+     "\u003cli\u003eohne liste\u003c/li\u003e",
+     "\u003cdl\u003e\u003cdt\u003eBegriff\u003c/dt\u003e\u003cdd\u003eErklärung\u003c/dd\u003e\u003c/dl\u003e",
+     "\u003cblockquote\u003elang lang lang lang lang lang lang lang lang lang lang lang lang lang lang lang lang lang lang lang lang lang lang lang lang lang lang lang lang lang \u003c/blockquote\u003e",
+     "\u003cul\u003e\u003cli\u003eeintrag eintrag eintrag eintrag eintrag eintrag eintrag eintrag eintrag eintrag eintrag eintrag eintrag eintrag eintrag eintrag eintrag eintrag eintrag eintrag \u003c/li\u003e\u003c/ul\u003e"
+    ]
+   ]
+  }
+ ],
+ "results": [
+  {
+   "value": [
+    {
+     "text": ""
+    },
+    {
+     "text": "Hallo Welt"
+    },
+    {
+     "text": "Absatz eins\n\nAbsatz zwei"
+    },
+    {
+     "text": "Nur der Body"
+    },
+    {
+     "text": "Ohne Body \u0026 mit TitelText danach"
+    },
+    {
+     "text": "a\nb\nc\nd"
+    },
+    {
+     "text": "ÜBERSCHRIFT GROSS\n\nKLEIN SS STRASSE"
+    },
+    {
+     "text": " * eins\n * zwei\n   * innen\n   \n * drei"
+    },
+    {
+     "text": " 3. a\n 4. b\n\n viii. x\n ix.   y\n\n A. p"
+    },
+    {
+     "text": " NaN. a\n\n p. b"
+    },
+    {
+     "text": "Link [https://example.com/x?a=1\u0026b=2] und Mail [a@b.de] und oben"
+    },
+    {
+     "text": "Bild [https://example.com/i.png]https://example.com"
+    },
+    {
+     "text": "[cid:abc]nur alt"
+    },
+    {
+     "text": "\u003e Zitat\n\u003e \n\u003e \u003e tief"
+    },
+    {
+     "text": "  vor\n   formatiert  \n\nnachher"
+    },
+    {
+     "text": "Zeile\nUmbruch\n\nleer\nx"
+    },
+    {
+     "text": "Zelle 1Zelle 2Kopf"
+    },
+    {
+     "text": "unclosed\n\nnext\n\nblock\n\n"
+    },
+    {
+     "text": " \u0026\u003c\u003e\"'€€€¬it;¬¬i © © � € � �"
+    },
+    {
+     "text": "t [x?a=1\u0026copy=2\u0026]"
+    },
+    {
+     "text": "𝔄≂̸fj \u0026"
+    },
+    {
+     "text": "wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort\nwort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort\nwort wort wort wort wort wort wort wort"
+    },
+    {
+     "text": "https://example.com/sehrlangsehrlangsehrlangsehrlangsehrlangsehrlangsehrlangsehrlangsehrlangsehrlangsehrlangsehrlangsehrlangsehrlangsehrlangsehrlangsehrlangsehrlangsehrlangsehrlang\ndanach"
+    },
+    {
+     "text": "vor\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxundefinedyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\nnach"
+    },
+    {
+     "text": "--------------------------------------------------------------------------------\n\nnach Linie"
+    },
+    {
+     "text": "sichtbar"
+    },
+    {
+     "text": "svgnach svg"
+    },
+    {
+     "text": "text"
+    },
+    {
+     "text": "a\n\nb"
+    },
+    {
+     "text": "  nbsp und zwsp"
+    },
+    {
+     "text": "tab und form"
+    },
+    {
+     "text": "Text\n\ntagfettkursiv"
+    },
+    {
+     "text": "eins\n\nzwei"
+    },
+    {
+     "text": " * a\n   text\n   b"
+    },
+    {
+     "text": "a [x]x"
+    },
+    {
+     "text": "LINK IN ÜBERSCHRIFT [https://e.de]"
+    },
+    {
+     "text": "abc\ndefgggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg"
+    },
+    {
+     "text": "abgeschnitten"
+    },
+    {
+     "text": "ohne tr"
+    },
+    {
+     "text": "emoji 😀\näääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääää\nende"
+    },
+    {
+     "text": "ohne liste"
+    },
+    {
+     "text": "BegriffErklärung"
+    },
+    {
+     "text": "\u003e lang lang lang lang lang lang lang lang lang lang lang lang lang lang lang\n\u003e lang lang lang lang lang lang lang lang lang lang lang lang lang lang lang"
+    },
+    {
+     "text": " * eintrag eintrag eintrag eintrag eintrag eintrag eintrag eintrag eintrag\n   eintrag eintrag eintrag eintrag eintrag eintrag eintrag eintrag eintrag\n   eintrag eintrag"
+    }
+   ]
+  }
+ ]
+}

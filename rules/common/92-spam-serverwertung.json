@@ -1,0 +1,143 @@
+{
+  "$schema": "../rules.schema.json",
+  "about": "Spam score of the mail server (header X-Spamd-Result, \"default: False [11.41 / 15.00]; ...\"): the server itself only acts at 15 points, much spam scores between 8 and 15. Comes after all rules for known senders because genuine notifications (servers, parcel services) also score 8 to 13, and before 95-newsletter-header because spam often carries an unsubscribe link and would end up in \"Lesen\". Accounts without this header (Strato, Gmail) are not affected. The rules at the top ignore the total and look at single findings of the server instead (R_DKIM_NA: not signed, BAYES_SPAM, HFILTER_HOSTNAME_UNKNOWN: sending machine without a name ...): a Bayes filter that has learned spam as good takes off points, so the total of such mails is often negative. The last rule has nothing to do with the score: it goes by a date that does not fit the delivery, and stands here because it leaves alone the same business mail and machines.",
+  "lists": {
+    "geschaeft": {
+      "note": "Subjects of real transactions and replies: they stay where they are, whatever the score",
+      "patterns": [
+        "/^(re|aw|wg|fwd?):/i",
+        "/rechnung/i",
+        "/auftrag/i",
+        "/bestell/i",
+        "/vergabe/i",
+        "/lizenz/i",
+        "/mahnung/i",
+        "/vertrag/i",
+        "/k[uü]ndigung/i",
+        "/bewerbung/i",
+        "/r[uü]cksendung/i",
+        "/\\border\\b/i",
+        "/\\binvoice\\b/i"
+      ]
+    },
+    "eigene": { "note": "Own machines (home network)", "patterns": ["/@\\S+\\.(lan|internal|local)>/i"] },
+    "geraete": {
+      "note": "Printers, scanners, fax, network storage and scheduled jobs: with an empty battery or no time server their clock is years off, and nobody signs their mail",
+      "patterns": [
+        "/<(scan(ner)?|drucker|printer|kopierer|copier|mfp|fax|nas|diskstation|qnap|fritz\\.?box|root|cron|backup)([\\d._+-][\\w.+-]*)?@/i",
+        "/^[^<]*\\b(diskstation|synology|qnap|fritz!?\\.?box)\\b/i"
+      ]
+    },
+    "dringend": {
+      "note": "Subjects of notices that must not be missed: an account, a sign-in, money, something that is cancelled, deleted or runs out. Forgeries use the same words, but the inbox is the safe side",
+      "patterns": [
+        "/gesperrt|sperrung|eingeschr[äa]nkt|verd[äa]chtig|ungew[öo]hnlich|\\bkontos?\\b|\\baccounts?\\b/i",
+        "/\\b(locked|suspended|restricted|suspicious|unusual)\\b/i",
+        "/sicherheit|security|passwor[dt]|kennwort|anmeldung|\\bsign-?in\\b|\\blog-?in\\b|\\bcode\\b/i",
+        "/zahlung|lastschrift|abbuchung|f[äa]llig|\\bpayments?\\b|\\boverdue\\b/i",
+        "/storniert|abgesagt|absage|verschoben|verlegt|f[äa]llt aus|versp[äa]tet|\\b(cancell?ed|postponed|rescheduled|moved|delayed)\\b/i",
+        "/gel[öo]scht|abgelaufen|l[äa]uft .{0,30}\\bab\\b|\\b(deleted|removed|expired|expires|expiring)\\b/i"
+      ]
+    },
+    "belege": {
+      "note": "Subjects of invoices, as fake invoices with malware use them",
+      "patterns": [
+        "/rechnung/i",
+        "/gutschrift/i",
+        "/mahnung/i",
+        "/zahlungs(erinnerung|kl[äa]rung|avis)/i",
+        "/\\binvoice\\b/i",
+        "/provisionsabrechnung/i"
+      ]
+    }
+  },
+  "rules": [
+    {
+      "id": "spam-gefaelschte-rechnung",
+      "folder": "spamPhishing",
+      "says": {
+        "de": "Es geht um eine Rechnung, die Mail ist aber nicht signiert und fiel schon dem Mailserver auf",
+        "en": "It is about an invoice, but the mail isn’t signed and already looked suspicious to the mail server"
+      },
+      "note": "Fake invoices with malware from hijacked domains, a new one each time. Not signed, no DMARC, and the sending machine has no name or the text is known as spam. Genuine unsigned invoices of small firms lack the second sign; a bad reputation of the sending machine is none, large providers have it too",
+      "when": {
+        "all": [
+          { "subject": "@belege" },
+          {
+            "header": {
+              "x-spamd-result": "/^(?=.*R_DKIM_NA\\()(?=.*(DMARC_NA|DMARC_POLICY_SOFTFAIL)\\()(?=.*(HFILTER_HOSTNAME_UNKNOWN|RDNS_NONE|BAYES_SPAM)\\([1-9])/"
+            }
+          },
+          { "not": { "subject": ["/^(re|aw):/i", "/\\be-rechnung/i"] } },
+          { "not": { "header": { "list-unsubscribe": "/./" } } },
+          { "not": { "from": "@eigene" } }
+        ]
+      }
+    },
+    {
+      "id": "spam-mietserver-werbung",
+      "folder": "spamWerbung",
+      "says": {
+        "de": "Die Mail ist nicht signiert und so verschickt wie viel unerwünschte Werbung",
+        "en": "The mail isn’t signed and was sent the way a lot of unwanted advertising is"
+      },
+      "note": "Advertorials sent straight from rented Google Cloud machines (ASN 396982) by a home-made program: HTML only, not signed, no valid DMARC. Some come from elsewhere, those show the wrong encoding and a failed DMARC check",
+      "when": {
+        "header": {
+          "x-spamd-result": "/^(?=.*R_DKIM_NA\\()(?=.*MIME_HTML_ONLY\\()((?=.*asn:396982)(?=.*(DMARC_NA|DMARC_POLICY_[SQR]\\w+)\\()|(?=.*R_BAD_CTE_7BIT\\()(?=.*DMARC_POLICY_[SQR]\\w+\\())/"
+        }
+      }
+    },
+    {
+      "id": "spam-serverwertung",
+      "folder": "spamWerbung",
+      "says": {
+        "de": "Der Mailserver gibt der Mail viele Spam-Punkte, und sie ist nicht gültig signiert",
+        "en": "The mail server gives the mail a high spam score, and it has no valid signature"
+      },
+      "note": "From 8 points, if the sender domain is not verified (no DMARC_POLICY_ALLOW). Newsletters of small clubs and notices of home-made programs reach that too: what is signed, or what the server knows as good, stays",
+      "when": {
+        "all": [
+          { "header": { "x-spamd-result": "/\\[([89]|\\d\\d)\\.\\d+ \\/ /" } },
+          { "not": { "header": { "x-spamd-result": ["DMARC_POLICY_ALLOW", "R_DKIM_ALLOW", "BAYES_HAM"] } } },
+          { "not": { "from": "@freemail" } },
+          { "not": { "from": "@eigene" } },
+          { "not": { "subject": "@geschaeft" } }
+        ]
+      }
+    },
+    {
+      "id": "spam-serverwertung-freemail",
+      "folder": "spamWerbung",
+      "says": {
+        "de": "Der Mailserver gibt der Mail sehr viele Spam-Punkte",
+        "en": "The mail server gives the mail a very high spam score"
+      },
+      "note": "Gmail, Outlook etc. only from 10 points: private circulars reach up to 8",
+      "when": {
+        "all": [
+          { "header": { "x-spamd-result": "/\\[\\d\\d\\.\\d+ \\/ /" } },
+          { "from": "@freemail" },
+          { "not": { "subject": "@geschaeft" } }
+        ]
+      }
+    },
+    {
+      "id": "spam-datum-passt-nicht",
+      "folder": "spamWerbung",
+      "says": {
+        "de": "Das Datum der Mail stimmt nicht, sie kam an einem ganz anderen Tag an",
+        "en": "The date of the mail is wrong, it arrived on quite another day"
+      },
+      "note": "Dated more than a day after its delivery, to stay on top of the inbox, or more than a week before it set out. Not what the provider confirmed: a genuine notice of an account service was dated two weeks back. Not replies, business, urgent notices and devices with a wrong clock either. A sender nobody checked counts, unlike elsewhere, because here the date is the sign. Mail held up on its way does not match (datedBack)",
+      "when": {
+        "all": [
+          { "any": [{ "datedAhead": "24h" }, { "datedBack": "7d" }] },
+          { "not": { "from": ["@eigene", "@geraete"] } },
+          { "not": { "subject": ["@geschaeft", "@dringend", "/^(scan(ned)?|gescannt\\w*|(tele)?fax)\\b/i"] } },
+          { "origin": ["unconfirmed", "failed", "unchecked"] }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,155 @@
+{
+  "$schema": "../rules.schema.json",
+  "about": "Werbung und Newsletter echter Firmen: nach \"Lesen\", nicht in den Spam, denn wer dort Kunde ist, will manches davon sehen. Steht NACH den Beleg-Regeln (REWE eBon, Epic usw.).",
+  "lists": {
+    "anmelden-werbung": {
+      "note": "What somebody needs in order to sign in, as in \"anmelden\" of lists.json, but without \"dein-code\": here \"your code\" is mostly a discount",
+      "patterns": ["@code", "@link"]
+    },
+    "vorgang": {
+      "note": "Orders, bookings and their changes, contracts, payments: a \"booking confirmation code\" is needed for longer than one to sign in",
+      "patterns": [
+        "@vertrag",
+        "@reise",
+        "@zahlung-offen",
+        "/bestell|auftrag|\\border\\b|sendung|liefer|retoure|r[uü]cksendung/i",
+        "/buchung|booking|check-?in|\\bflug\\b|\\bflight\\b|storn|cancel|versp[aä]t/i",
+        "/rechnung|invoice|zahlung|payment|mahnung|vertrag|k[uü]ndigung/i"
+      ]
+    },
+    "bleibt": {
+      "note": "From the same senders, but no advertising",
+      "patterns": ["@anmelden-werbung", "@sicherheit", "@vorgang"]
+    }
+  },
+  "rules": [
+    {
+      "id": "werbung-projekt-neuigkeiten",
+      "folder": "lesen",
+      "note": "News of a project on Kickstarter is for reading, whatever it is about: the creator writes the subject, and \"payment\" or \"shipping\" in it is not about one's own. First, before anything looks for these words",
+      "when": {
+        "all": [{ "from": "/@kickstarter\\.com>/i" }, { "subject": "/^\\W*(update zum projekt|project update)\\b/i" }]
+      }
+    },
+    {
+      "id": "konten-werbung-anmeldung",
+      "folder": "konten",
+      "note": "Codes and links to sign in are not for reading. While they are good for something they wait in the inbox (09-anmelden-fristen.json). What has already happened stays there for good, like orders and payments",
+      "when": {
+        "all": [
+          { "from": "@werbung-absender" },
+          { "subject": "@anmelden-werbung" },
+          {
+            "not": {
+              "subject": [
+                "@sicherheit-meldung", "@vorgang",
+                "/erfolgreich|\\bsuccess|\\b(wurden?|was|has been) (ge[aä]ndert|zur[uü]ckgesetzt|changed|reset|updated|completed)\\b/i"
+              ]
+            }
+          },
+          {
+            "not": {
+              "all": [
+                { "subject": ["@warnung", "@kundenkonto"] },
+                { "not": { "subject": ["@ratgeber", "@warnung-werbung"] } }
+              ]
+            }
+          },
+          {
+            "not": {
+              "all": [
+                { "subject": "@eigenes" },
+                { "not": { "subject": ["@ratgeber", "@wartung", "@warnung-werbung", "@eigenes-werbung"] } }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "werbung-shops",
+      "folder": "lesen",
+      "when": {
+        "all": [
+          {
+            "from": [
+              "/[@.](rewe|asgoodasnew|artsauna|takko|ikea|lidlplus|sleepling|payback|idealo|check24|bosch-home)\\.\\w+/i",
+              "/[@.](zooplus|bitiba|carwow|spoke-london|insta-drive|decathlon|backmarket|alibaba|aliexpress)\\.\\w+/i",
+              "/[@.](ryanair|ryanairemail|lastminute|secretescapes|kaufland-marktplatz|unihertz)\\.\\w+/i",
+              "/[@.]xtool\\.\\w+>/i", "info.o2.de", "e-mail.enbw.com", "content.schwarz", "ebay@ebay.com",
+              "news.paypal.com", "mail.paypal.de", "news.omio.com", "mydealz"
+            ]
+          },
+          { "not": { "from": "transaction@notice.aliexpress.com" } },
+          { "not": { "subject": "@bleibt" } },
+          {
+            "not": {
+              "all": [
+                { "subject": ["@warnung", "@kundenkonto"] },
+                { "not": { "subject": ["@ratgeber", "@warnung-werbung"] } }
+              ]
+            }
+          },
+          { "not": { "all": [{ "from": "@nachrichten-absender" }, { "subject": "@nachrichten" }] } },
+          {
+            "not": {
+              "all": [{ "subject": ["@termin", "@termin-weitere"] }, { "not": { "subject": "@termin-bericht" } }]
+            }
+          }
+        ]
+      },
+      "note": "AliExpress advertises from other addresses: what 50-bestellungen.json leaves alone from this one is a warning about the account"
+    },
+    {
+      "id": "werbung-dienste",
+      "folder": "lesen",
+      "when": {
+        "all": [
+          {
+            "from": [
+              "/[@.](brilliant\\.org|kickstarter\\.com|gog\\.com|humblebundle\\.com|gleam\\.io|duolingo\\.com)/i",
+              "/[@.](disneyplus|audible|canva|muffingroup|thenounproject|designcuts|topazlabs)\\.\\w+/i",
+              "/[@.](gfk\\.com|rakuten\\.tv|yougov\\.\\w+|yotpo\\.com|mcafee\\.com)/i", "feedback-ekomi",
+              "microsoftrewards", "githubeducation", "affinity.studio", "creators.gumroad.com"
+            ]
+          },
+          { "not": { "subject": "@bleibt" } },
+          {
+            "not": {
+              "all": [
+                { "subject": ["@warnung", "@kundenkonto"] },
+                { "not": { "subject": ["@ratgeber", "@warnung-werbung"] } }
+              ]
+            }
+          },
+          {
+            "not": {
+              "all": [
+                { "subject": "@eigenes" },
+                { "not": { "subject": ["@ratgeber", "@wartung", "@warnung-werbung", "@eigenes-werbung"] } }
+              ]
+            }
+          },
+          { "not": { "all": [{ "from": "@projekte" }, { "subject": "@projekt-fragen" }] } },
+          { "not": { "all": [{ "from": "@nachrichten-absender" }, { "subject": "@nachrichten" }] } },
+          {
+            "not": {
+              "all": [{ "subject": ["@termin", "@termin-weitere"] }, { "not": { "subject": "@termin-bericht" } }]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "werbung-ohne-abmeldekopf",
+      "folder": "lesen",
+      "note": "Marketing addresses of real companies that send no List-Unsubscribe header, so 95-newsletter-header does not see them. Codes and orders of the same companies come from other addresses (UPDF: superace.com, Klarna: klarna.de, OBI: shop.obi.de)",
+      "when": {
+        "from": [
+          "newsletter.updf.com", "hello.klarna.com", "bewertungen@email.obi.de", "kundenzufriedenheit@jalousiescout.de",
+          "feedback.dpd.de"
+        ]
+      }
+    }
+  ]
+}

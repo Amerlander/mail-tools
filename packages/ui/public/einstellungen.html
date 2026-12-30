@@ -1,0 +1,129 @@
+<section data-ansicht="einstellungen/programm" class="programm" aria-labelledby="t-programm" hidden>
+  <h2 id="t-programm">Programm</h2>
+  <!-- agenten.js; „erster“ from „Nächste Schritte“, whose step is on top then (agentschritt.js) -->
+  <div class="teil" data-teil="agenten erster">
+  <h3 id="t-agenten">Agenten</h3>
+  <p id="ag-ort" class="ergebnis teil" hidden></p>
+  <div id="ag-schritt" class="blatt" hidden></div>
+  <div class="blatt">
+    <label class="haken"><input type="checkbox" role="switch" class="schalter" id="ag-an" disabled> Zugang für Agenten</label>
+    <p class="lesebreite">Ein KI-Agent wie Claude Code kann deine gesicherten Mails durchsuchen und lesen und, wenn du es erlaubst, Entwürfe schreiben, deine Regeln
+      ändern und Mails verschieben. Was er liest, geht an den Anbieter seiner KI, bei Claude Code an Anthropic.</p>
+    <details class="ag-grenze">
+      <summary>Was er nie darf, und wie du ihn stoppst</summary>
+      <p class="hinweis lesebreite">Er verschickt und löscht keine Mails, und Spam und Papierkorb sieht er nie. In deinem Postfach verschiebt er nur, wo du
+        „Postfach sortieren“ gewählt hast, und die Methode ändern kann er nicht. Regeln und Verschobenes kannst du unten im Protokoll
+        zurücknehmen, einen Entwurf löschst du im Mailprogramm. Ausschalten beendet alle Freigaben sofort, das geht auch im Menü des Briefumschlags
+        <span data-mac="oben in der Menüleiste">unten rechts in der Taskleiste</span>.</p>
+    </details>
+    <details class="ag-grenze">
+      <summary>Was der Passkey nicht schützt</summary>
+      <p class="hinweis lesebreite">Der Passkey bewacht diesen Zugang, nicht den ganzen Computer. Ein Agent, der Programme starten und Dateien lesen darf,
+        wie Claude Code es meist kann, kommt auch ohne ihn an die Mails im Backup-Ordner und an die Adresse dieser Seite. Für ihn ist deine Wahl eine
+        klare Regel, kein Schloss.</p>
+    </details>
+  </div>
+
+  <div id="ag-inhalt" hidden>
+    <div id="ag-befehl" class="ergebnis ok" tabindex="-1" hidden></div>
+    <div class="blatt" id="ag-passkeys">
+      <h4 id="ag-pk-titel">Passkey</h4>
+      <div id="ag-pk-liste"></div>
+    </div>
+    <div id="ag-liste"></div>
+
+    <form id="ag-info" class="blatt" novalidate>
+      <h4 id="ag-info-titel">Was Agenten über deine Postfächer wissen sollen</h4>
+      <p class="lesebreite" id="ag-info-hilfe">Name, Adresse und Beschreibung seiner Postfächer erfährt jeder Agent sofort, ohne Freigabe. Die Beschreibung schreibst du unter <a href="#postfaecher">Postfächer</a> im Menü des Postfachs bei „Bearbeiten …“, hier steht, was für alle gilt.</p>
+      <label class="ag-info-zeile"><span>Was für alle gilt</span>
+        <textarea id="ag-info-text" rows="2" maxlength="500" autocomplete="off"
+          placeholder="Zum Beispiel: Hier sind nur meine eigenen Postfächer. Die Mails vom Verein liegen woanders."></textarea></label>
+      <button type="submit" id="ag-info-ok" disabled>Speichern</button>
+    </form>
+
+    <details id="ag-neu" class="bereich">
+      <summary>Agent hinzufügen</summary>
+      <form id="ag-form" novalidate>
+        <div class="zeile">
+          <label>Name <input id="ag-name" autocomplete="off" maxlength="40" value="Claude Code"></label>
+        </div>
+        <fieldset class="schalter-gruppe">
+          <legend>Diese Postfächer darf er sehen</legend>
+          <div id="ag-konten" class="schalter-gruppe"></div>
+        </fieldset>
+        <div id="ag-wahl"></div>
+        <button type="submit" id="ag-hinzu" class="primaer">Agent hinzufügen</button>
+      </form>
+    </details>
+
+    <!-- „aenderungen“ from the notification of a change -->
+    <details id="ag-protokoll" class="bereich" data-teil="aenderungen">
+      <summary>Protokoll <span class="hinweis">was Agenten getan haben</span></summary>
+      <p class="hinweis">Jeder Aufruf eines Agenten, ohne Inhalte aus Mails. Regeln und Verschobenes nimmst du hier zurück.</p>
+      <label class="haken"><input type="checkbox" id="ag-nur"> Nur Änderungen zeigen</label>
+      <div class="tabelle">
+        <table class="stapel">
+          <thead><tr><th scope="col">Wann</th><th scope="col">Agent</th><th scope="col">Aufruf</th><th scope="col">Freigabe</th><th scope="col"><span class="sr-only">Zurücknehmen</span></th></tr></thead>
+          <tbody id="ag-zeilen"></tbody>
+        </table>
+      </div>
+      <p hidden><button type="button" id="ag-mehr" class="leise">Ältere zeigen</button></p>
+    </details>
+  </div>
+  </div>
+
+  <!-- zeitplan.js -->
+  <div class="teil" data-teil="start">
+  <h3>Start</h3>
+  <div class="blatt">
+    <label class="haken"><input type="checkbox" role="switch" class="schalter" id="zp-autostart" aria-describedby="zp-autostart-wozu" disabled> <span data-mac="Bei der Anmeldung starten">Mit Windows starten</span></label>
+    <p id="zp-autostart-wozu" class="hinweis lesebreite">Von selbst sichert und sortiert Mail-Tools nur, solange es läuft. So läuft es ab der Anmeldung ohne Fenster, erreichbar über den Briefumschlag
+      <span data-mac="oben in der Menüleiste.">unten rechts in der Taskleiste (evtl. hinter „^“).</span></p>
+    <p id="zp-autostart-hinweis" class="hinweis lesebreite" hidden></p>
+  </div>
+  </div>
+
+  <!-- bilder.js -->
+  <div class="teil" data-teil="bilder">
+  <h3>Bilder im Backup</h3>
+  <div class="blatt">
+    <label class="haken"><input type="checkbox" role="switch" class="schalter" id="bi-an" aria-describedby="bi-hinweis" disabled> Bilder aus dem Internet laden</label>
+    <p id="bi-hinweis" class="hinweis lesebreite">Viele Mails holen ihre Bilder erst aus dem Internet. Schaltest du das ein, lädt Mail-Tools sie beim Sichern mit, und die Absender können sehen,
+      dass ihre Mail bei dir angekommen ist. Für Spam und Mails im Papierkorb lädt es nie Bilder.</p>
+  </div>
+  </div>
+
+  <!-- konten.js -->
+  <div class="teil" id="tresor-teil" data-teil="passwoerter" hidden>
+  <h3>Passwörter</h3>
+  <div class="blatt">
+    <p class="lesebreite">Deine Passwörter liegen verschlüsselt im Tresor auf diesem Rechner. Schutz: <strong id="tresor-schutz"></strong>.</p>
+  </div>
+  </div>
+
+  <!-- ueber.js -->
+  <div class="teil" data-teil="sprache">
+  <h3 id="t-sprache">Sprache</h3>
+  <div class="blatt">
+    <label class="sr-only" for="up-sprache">Sprache</label>
+    <select id="up-sprache"><option value="de" lang="de">Deutsch</option><option value="en" lang="en">English</option></select>
+  </div>
+  </div>
+
+  <div class="teil" data-teil="version">
+  <h3>Version</h3>
+  <div class="blatt">
+    <label class="haken" id="up-auto-zeile" hidden><input type="checkbox" role="switch" class="schalter" id="up-auto" aria-describedby="up-hinweis"> Updates von selbst installieren</label>
+    <p id="up-hinweis" class="hinweis lesebreite"></p>
+    <dl class="angaben">
+      <dt>Installiert</dt><dd id="up-version">…</dd>
+      <dt class="up-sucht">Neueste Version</dt><dd class="up-sucht"><span id="up-neueste">…</span> <a class="up-neues" id="up-neues" target="_blank" rel="noopener" hidden>Was ist neu</a></dd>
+      <dt class="up-sucht">Zuletzt gesucht</dt><dd class="up-sucht" id="up-gesucht">…</dd>
+    </dl>
+    <div class="knopf-zeile up-sucht"><button type="button" id="up-suchen">Jetzt suchen</button></div>
+    <p><button type="button" id="up-auftakt" class="leise">Auftakt noch einmal ansehen</button></p>
+    <p class="hinweis lesebreite">Mail-Tools ist freie Software unter der <a href="https://mozilla.org/MPL/2.0/" target="_blank" rel="noopener">Mozilla Public License 2.0</a>.
+      Der <a href="https://github.com/Amerlander/mail-tools" target="_blank" rel="noopener">Quelltext</a> liegt auf GitHub, und für fremde Teile gelten <a href="/lizenzen.txt" target="_blank" rel="noopener">deren Lizenzen</a>.</p>
+  </div>
+  </div>
+</section>

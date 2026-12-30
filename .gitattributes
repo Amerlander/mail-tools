@@ -1,0 +1,26 @@
+# Einheitliche Zeilenenden: im Repository und im Arbeitsordner LF, auf jedem System und unabhaengig von core.autocrlf.
+* text=auto eol=lf
+
+# Windows-Skripte mit CRLF (hello-key.ps1 wird eingebettet und von powershell.exe ausgefuehrt).
+*.ps1 text eol=crlf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+
+# Mails behalten ihre Bytes (CRLF gehoert zum Format); Testmails nie umwandeln.
+*.eml -text
+
+# Binaerdateien
+*.png binary
+*.jpg binary
+*.webp binary
+*.gif binary
+*.ico binary
+*.exe binary
+*.dll binary
+*.syso binary
+*.zip binary
+*.gz binary
+*.sqlite binary
+*.db binary
+*.pdf binary
+*.woff2 binary

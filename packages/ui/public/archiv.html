@@ -1,0 +1,228 @@
+<section data-ansicht="archiv/suche" id="ansicht-suche" aria-labelledby="t-suche" hidden>
+  <div class="su-kopf">
+    <h2 id="t-suche">Mail-Archiv</h2>
+    <form id="su-form" role="search" class="su-feld" novalidate hidden>
+      <label for="su-q" class="sr-only">In den gesicherten Mails suchen</label>
+      <span class="su-lupe" data-symbol="suche"></span>
+      <input id="su-q" type="search" role="combobox" aria-expanded="false" aria-controls="su-liste" aria-autocomplete="list" aria-describedby="su-tasten"
+        autocomplete="off" spellcheck="false" maxlength="500" placeholder="Betreff, Absender, Text, Dateiname … „Phrase“ oder -ausschließen">
+      <kbd class="su-taste" aria-hidden="true">/</kbd>
+    </form>
+    <div class="su-index">
+      <p id="su-index-text" class="hinweis" aria-live="polite"></p>
+      <!-- How up to date the search is, folded away: it keeps itself so -->
+      <details class="su-dateien" id="su-dateien" hidden>
+        <summary id="su-stand"></summary>
+        <div class="su-dateien-kasten">
+          <p id="su-umfang"></p>
+          <div id="su-alte" class="su-alte" hidden>
+            <span id="su-alte-text" tabindex="-1"></span>
+            <button type="button" id="su-alte-abbrechen" class="leise">Abbrechen</button>
+            <p class="hinweis">Mail-Tools prüft bei jeder älteren Mail einmal, ob ihr Absender echt ist. Mehr als bestätigen kann das nicht.</p>
+          </div>
+          <div id="su-anhaenge" hidden>
+            <p id="su-dateien-zahl"></p>
+            <dl id="su-dateien-liste"></dl>
+            <p class="hinweis">Über den Dateinamen findest du jeden Anhang. Den Text darin liest Mail-Tools nur bei gesendeten Mails, bei Absendern, deren Adresse als echt bestätigt ist, und bei Leuten, denen schon einmal geschrieben wurde.</p>
+          </div>
+        </div>
+      </details>
+    </div>
+  </div>
+  <p id="su-tasten" class="sr-only">Pfeiltasten wählen einen Treffer, Eingabe öffnet die Vorschau, Escape führt zurück ins Suchfeld. Beim Auswählen von Mails setzt die Leertaste in der Liste den Haken. Die Taste Schrägstrich springt von überall hierher.</p>
+  <p id="su-index-ergebnis" class="hinweis su-index-ergebnis" aria-live="polite" hidden></p>
+  <p id="su-veraltet" class="warnung su-veraltet" hidden></p>
+  <div id="su-fortschritt" class="fortschritt" hidden>
+    <div class="fortschritt-kopf">
+      <p id="su-fs-titel" aria-live="polite"></p>
+      <button type="button" id="su-abbrechen">Abbrechen</button>
+    </div>
+    <progress id="su-balken" max="1" aria-labelledby="su-fs-titel"></progress>
+    <p class="laufzeit" id="su-fs-zahl"></p>
+  </div>
+
+  <div id="su-start" class="su-start" hidden>
+    <h3>Noch kein Suchindex</h3>
+    <p class="lesebreite">Die Suche braucht einmal einen Index über alle gesicherten Mails. Das dauert einige Minuten; danach hält er sich nach jeder
+      Sicherung selbst aktuell. Die Mails werden dabei nur gelesen.</p>
+    <p id="su-start-hinweis" class="warnung lesebreite"></p>
+    <button type="button" id="su-aufbauen" class="primaer">Index aufbauen</button>
+    <p class="hinweis">Index-Datei: <code id="su-datei"></code></p>
+  </div>
+
+  <div id="su-bereich" hidden>
+    <div class="su-leiste">
+      <div class="su-filter" role="group" aria-label="Eingrenzen">
+        <label class="haken"><input type="checkbox" id="su-ohne-spam" checked> Spam ausblenden</label>
+        <label class="haken"><input type="checkbox" id="su-ohne-papierkorb"> Papierkorb ausblenden</label>
+        <label class="haken"><input type="checkbox" id="su-unscharf"> Unscharf</label>
+        <label class="haken"><input type="checkbox" id="su-anhang"> Nur mit Anhang</label>
+        <label class="su-kompakt" hidden><span class="sr-only">Postfach</span>
+          <select id="su-konto"><option value="">Alle Postfächer</option></select>
+        </label>
+        <label class="su-kompakt"><span class="sr-only">Zeitraum</span>
+          <select id="su-zeitraum">
+            <option value="">Jeder Zeitraum</option>
+            <option value="7">Letzte 7 Tage</option>
+            <option value="30">Letzte 30 Tage</option>
+            <option value="365">Letzte 12 Monate</option>
+            <option value="eigen">Eigener Zeitraum …</option>
+          </select>
+        </label>
+        <span id="su-eigen" class="su-eigen" hidden>
+          <label class="su-kompakt">von <input type="date" id="su-von"></label>
+          <label class="su-kompakt">bis <input type="date" id="su-bis"></label>
+        </span>
+      </div>
+      <div class="knopf-zeile">
+        <button type="button" id="su-auswaehlen" class="leise">Mails auswählen</button>
+        <button type="button" id="su-facetten-knopf" class="leise" aria-controls="su-facetten" aria-expanded="true">Ordner ausblenden</button>
+      </div>
+    </div>
+    <div id="su-auswahl" class="su-auswahl" hidden>
+      <p id="su-auswahl-text" aria-live="polite"></p>
+      <button type="button" id="su-auswahl-alle" class="leise">Alle in der Liste</button>
+      <fieldset class="wh-welche">
+        <legend class="sr-only">Welche der ausgewählten Mails wiederherstellen</legend>
+        <label class="haken"><input type="radio" name="su-welche" id="su-nur-fehlende" autocomplete="off" checked> Nur Mails, die auf dem Server fehlen</label>
+        <label class="haken"><input type="radio" name="su-welche" autocomplete="off"> Alle ausgewählten</label>
+      </fieldset>
+      <button type="button" id="su-wiederherstellen" class="primaer" disabled>Auf dem Server wiederherstellen …</button>
+    </div>
+    <div id="su-layout" class="su-layout">
+      <aside id="su-facetten" class="su-facetten" aria-label="Eingrenzen nach Postfach und Ordner"></aside>
+      <div class="su-mitte">
+        <p id="su-zahl" class="su-zahl" role="status" aria-live="polite"></p>
+        <p id="su-modus" class="su-modus" hidden></p>
+        <div id="su-liste" class="su-liste" role="listbox" aria-label="Treffer" tabindex="0"></div>
+        <div id="su-leer" class="su-leer" hidden></div>
+        <button type="button" id="su-mehr" class="su-mehr" hidden>Mehr laden</button>
+      </div>
+      <article id="su-vorschau" class="su-vorschau" aria-label="Vorschau" tabindex="-1">
+        <p class="su-vorschau-leer">Einen Treffer auswählen, um die Mail hier zu sehen.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section data-ansicht="archiv/backup" aria-labelledby="t-backup" hidden>
+  <div class="seitenkopf">
+    <div>
+      <h2 id="t-backup">Backup</h2>
+      <p class="hinweis">Gespeichert in <code id="backup-ordner">…</code>. Gesichert wird mit jedem Lauf unter <a href="#postfaecher">Postfächer</a>.</p>
+    </div>
+  </div>
+
+  <!-- sichern.js -->
+  <div id="bk-lauf"></div>
+  <div id="dp-befunde" class="ergebnis teil" hidden></div>
+  <div id="kp-befunde" class="ergebnis teil" hidden></div>
+
+  <div class="bk-schutz">
+    <div role="group" aria-labelledby="t-kopie">
+      <h3 id="t-kopie">Zweite Kopie</h3>
+      <div id="kp-stand"></div>
+      <div id="kp-frist" class="kp-frist" hidden>
+        <label>Auf diesem Rechner behalten
+          <select id="kp-monate" aria-describedby="kp-monate-hinweis">
+            <option value="0">alle Mails</option>
+            <option value="1">Mails des letzten Monats</option>
+            <option value="3">Mails der letzten 3 Monate</option>
+            <option value="6">Mails der letzten 6 Monate</option>
+            <option value="12">Mails der letzten 12 Monate</option>
+            <option value="24">Mails der letzten 2 Jahre</option>
+            <option value="60">Mails der letzten 5 Jahre</option>
+          </select>
+        </label>
+        <p id="kp-monate-hinweis" class="hinweis"></p>
+        <label>Dateien der Kopie prüfen
+          <select id="kp-abstand" aria-describedby="kp-abstand-hinweis">
+            <option value="week">wöchentlich</option>
+            <option value="month">monatlich</option>
+            <option value="quarter">vierteljährlich</option>
+          </select>
+        </label>
+        <p id="kp-abstand-hinweis" class="hinweis"></p>
+      </div>
+      <form id="kp-form" novalidate hidden>
+        <label>Ordner auf einem anderen Laufwerk oder im Netz
+          <input id="kp-ordner" type="text" autocomplete="off" spellcheck="false" placeholder="E:\Mail-Kopie oder \\server\ordner" data-mac-placeholder="/Volumes/Festplatte/Mail-Kopie" aria-describedby="kp-hinweis">
+        </label>
+        <p id="kp-hinweis" class="hinweis">Jede Sicherung kommt danach auch dorthin. In der Kopie wird nie etwas gelöscht, und beschädigte Dateien kommen nicht hinein.</p>
+        <div class="knopf-zeile">
+          <button type="submit" id="kp-ok">Kopie einrichten</button>
+          <button type="button" id="kp-abbrechen" hidden>Abbrechen</button>
+          <button type="button" id="kp-aus" class="leise" hidden>Nicht mehr kopieren …</button>
+        </div>
+      </form>
+      <div id="kp-knoepfe" class="knopf-zeile" hidden>
+        <button type="button" id="kp-nochmal" hidden>Jetzt erneut versuchen</button>
+        <button type="button" id="kp-pruefen" class="leise">Kopie jetzt prüfen</button>
+        <button type="button" id="kp-aendern" class="leise">Ordner ändern</button>
+      </div>
+    </div>
+    <div role="group" aria-labelledby="t-pruefung">
+      <h3 id="t-pruefung">Dateiprüfung</h3>
+      <div id="dp-stand"><p class="hinweis">Lade Stand …</p></div>
+      <p class="hinweis">Findet im Backup auf diesem Rechner Mails, die fehlen, beschädigt oder verändert sind. Läuft einmal in der Woche von selbst.</p>
+      <button type="button" id="dp-pruefen">Jetzt prüfen</button>
+    </div>
+  </div>
+
+  <details id="restore" class="bereich">
+    <summary>Mails auf dem Server wiederherstellen</summary>
+    <p class="hinweis lesebreite">Legt gesicherte Mails in einen neuen Ordner auf dem Mailserver, etwa wenn sie dort verloren gingen. Vorhandene Ordner und Mails
+      bleiben, wie sie sind. Einzelne Mails lassen sich im <a href="#archiv/suche">Mail-Archiv</a> auswählen.</p>
+    <div class="zeile">
+      <label>Postfach
+        <select id="wh-konto"></select>
+      </label>
+    </div>
+
+    <h3 id="t-wo">Wo fehlt etwas?</h3>
+    <p class="hinweis lesebreite">Prüft alle Ordner des Postfachs, ohne etwas zu ändern, und zeigt, in welchen Ordnern des Backups Mails auf dem Server fehlen.</p>
+    <form id="wo-form" class="zeile" aria-labelledby="t-wo" novalidate>
+      <label>Nur Mails ab
+        <input type="date" id="wo-ab" autocomplete="off" aria-describedby="wo-hinweis">
+      </label>
+      <button type="submit" id="wo-start" disabled>Ganzes Postfach prüfen</button>
+      <p id="wo-hinweis" class="feld-hinweis"></p>
+    </form>
+    <div id="wo-lauf"></div>
+    <div id="wo-uebersicht" hidden>
+      <h4 id="wo-titel"></h4>
+      <p id="wo-stand" class="hinweis lesebreite"></p>
+      <ul id="wo-ordner" class="wo-liste"></ul>
+      <details id="wo-abseits">
+        <summary id="wo-abseits-titel"></summary>
+        <ul id="wo-abseits-ordner" class="wo-liste"></ul>
+      </details>
+    </div>
+
+    <h3 id="t-einzeln">Einen Ordner wiederherstellen</h3>
+    <form id="wh-form" class="zeile" aria-labelledby="t-einzeln" novalidate>
+      <label>Ordner im Backup
+        <select id="wh-ordner"><option value="">Lade Ordner …</option></select>
+      </label>
+      <fieldset class="wh-welche">
+        <legend class="sr-only">Welche Mails wiederherstellen</legend>
+        <label class="haken"><input type="radio" name="wh-welche" id="wh-nur-fehlende" autocomplete="off" aria-describedby="wh-fehlende-hinweis" checked> Nur Mails, die auf dem Server fehlen</label>
+        <p id="wh-fehlende-hinweis" class="feld-hinweis">Prüft vorher alle Ordner des Postfachs, ohne etwas zu ändern. Mails im Papierkorb oder Spam gelten als fehlend.</p>
+        <label class="haken"><input type="radio" name="wh-welche" autocomplete="off"> Alle Mails des Ordners</label>
+      </fieldset>
+      <button type="submit" id="wh-start" disabled>Wiederherstellen …</button>
+    </form>
+    <div id="wh-lauf-unten"><div id="wh-lauf">
+    <div id="wh-fortschritt" class="fortschritt" hidden>
+      <div class="fortschritt-kopf">
+        <p id="wh-titel" aria-live="polite"></p>
+        <button type="button" id="wh-abbrechen">Abbrechen</button>
+      </div>
+      <progress id="wh-balken" max="1" aria-labelledby="wh-titel"></progress>
+      <p class="laufzeit"><span id="wh-zahl"></span> <span id="wh-laufzeit"></span></p>
+      <p id="wh-tresor" class="warnung" hidden></p>
+    </div>
+    <div id="wh-ergebnis" aria-live="polite"></div>
+    </div></div>
+  </details>
+</section>

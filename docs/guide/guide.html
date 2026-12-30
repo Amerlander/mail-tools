@@ -1,0 +1,224 @@
+<!doctype html>
+<!-- The English guide in the packages that are handed on; the German one, anleitung.html, has the same content and says how both are made. Buttons and
+     pages are called what packages/ui/en.json calls them (guide_test.go). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mail-Tools: Guide</title>
+<link rel="stylesheet" href="guide.css">
+</head>
+<body>
+<main>
+<h1>Mail-Tools</h1>
+<p>Mail-Tools backs up your mails on your <!--windows-->PC<!--mac Mac--> and, if you like, sorts your inbox into folders. At first it only looks around. Nothing is moved without your
+  click, and you can undo every move. A tidy inbox is a few minutes away.</p>
+<nav aria-label="Contents">
+  <ul>
+    <li><a href="#los">Get started</a></li>
+    <li><a href="#danach">Afterwards</a></li>
+    <li><a href="#zurueck">Undo</a></li>
+    <li><a href="#daten">Where your data is</a></li>
+    <li><a href="#neu">Update</a></li>
+    <li><a href="#weg">Remove</a></li>
+  </ul>
+</nav>
+
+<h2 id="los">Get started</h2>
+<p>You need <!--windows-->a Windows PC<!--mac a Mac with macOS 12 or later-->, your email address and its password.</p>
+<ol class="schritte">
+  <li>
+    <h3>Unpack and start</h3>
+    <!--windows--><p>Right-click the ZIP file in your downloads folder and choose “Extract All…”. In the new folder, double-click
+      <strong>mail-tools.exe</strong> to start it. Windows may only show it as “mail-tools”.</p><!--mac <p>Double-click the ZIP file in your Downloads folder. Safari may have unpacked it already. In the new folder <strong>Mail-Tools-Mac</strong>, double-click
+      <strong>Mail-Tools</strong> to open it.</p>-->
+  </li>
+  <li>
+    <!--windows--><h3>Get past the Windows warning</h3>
+    <p>Windows doesn’t know Mail-Tools yet and warns you at the first start. Click <strong>“More info”</strong> and then
+      <strong>“Run anyway”</strong>. Only do this if you got the file from someone you trust.</p>
+    <div class="windows" role="img" aria-label="Redrawn: in the blue window, first the link “More info”, then the button “Run anyway” at the bottom">
+      <div><b>Windows protected your PC</b>Microsoft Defender SmartScreen prevented an unrecognized app from starting.<u class="da">More info</u><span><i>Don’t run</i></span></div>
+      <div><b>Windows protected your PC</b>App: mail-tools.exe<br>Publisher: Unknown publisher<span><i class="da">Run anyway</i><i>Don’t run</i></span></div>
+    </div>
+    <p class="hinweis">No such link, but a message from “Smart App Control”? It allows no exceptions, so Mail-Tools can’t run on this PC
+      yet. Don’t switch the protection off just for this. Tell the person you got Mail-Tools from instead.</p><!--mac <h3>Get past the Mac’s warning</h3>
+    <p>Your Mac doesn’t know Mail-Tools yet and won’t open it the first time. Click <strong>“Done”</strong>, not “Move to Trash”. Then open “System Settings” from the Apple menu at
+      the top left, go to “Privacy &amp; Security” and scroll down to “Security”. There, click
+      <strong>“Open Anyway”</strong>. The Mac asks once more and wants your Mac password. Only do this if you got the file from someone you trust.</p>
+    <div class="mac" role="img" aria-label="Redrawn: in the warning the grey button “Done”, then in the System Settings the button “Open Anyway”">
+      <div><b>“Mail-Tools” Not Opened</b>Apple could not verify “Mail-Tools” is free of malware that may harm your Mac or compromise your privacy.<span class="reihe"><i class="da">Done</i><i class="blau">Move to Trash</i></span></div>
+      <div class="einstellung"><b>Security</b><span>“Mail-Tools” was blocked to protect your Mac.<i class="da">Open Anyway</i></span></div>
+    </div>
+    <p class="hinweis">No “Open Anyway” there? The button only stays for about an hour. Open Mail-Tools again and look right after that. On older versions of macOS,
+      the windows look a little different. On a Mac from work or school this may be blocked. Then ask the person who manages it.</p>-->
+  </li>
+  <li>
+    <!--windows--><h3>Give it a place to stay</h3>
+    <p>Mail-Tools opens in your browser, but it only runs on your PC. The first time, you see a short film that you can
+      skip whenever you like. Then it suggests a folder: click <strong>“Move”</strong>. From then on you find it in the start menu as “Mail-Tools”. You can delete the unpacked folder in your downloads, just keep this guide.</p>
+    <img src="umziehen-en.png" width="1092" height="515" alt="The page “Mail-Tools needs a place to stay” with the suggested folder and the button “Move”"><!--mac <h3>Give it a place to stay</h3>
+    <p>Mail-Tools first asks whether it may move to the “Applications” folder: click <strong>“Move”</strong>. From then on you find it there. It opens in your browser, but it only runs
+      on your Mac. The first time, you see a short film that you can skip whenever you like. You can delete the unpacked folder in your downloads, just keep this guide.</p>
+    <div class="mac" role="img" aria-label="Redrawn: the question from Mail-Tools with the buttons “Move” and “Leave it here”">
+      <div><svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5" fill="#1b1c1d"/><rect x="4" y="6.5" width="16" height="11.5" rx="2" fill="#fafafa"/><path d="M5 8l7 5.4L19 8" fill="none" stroke="#1b1c1d" stroke-width="1.8"/></svg><b>Move Mail-Tools to the Applications folder?</b>From there it updates itself and can start at login. You no longer need the download afterwards.<span class="reihe"><i>Leave it here</i><i class="blau da">Move</i></span></div>
+    </div>
+    <p>Your Mac may also ask whether Mail-Tools can send you notifications. It uses them to tell you what it did in the background. That’s up to you.</p>-->
+  </li>
+  <li>
+    <h3>Connect your mailbox</h3>
+    <p>Enter your email address and password. Mail-Tools usually finds the mail server by itself. If your provider needs something special, you see it right
+      below the address. If you have several mailboxes, connect the others after that.</p>
+<!--windows--><!--mac     <p>Your Mac asks for Touch ID or your Mac password while you do this, and from then on once after every start. That protects the passwords of your mailboxes. If you want it
+      differently, click “Change” below the password.</p>
+-->    <p><strong>Gmail</strong> doesn’t take your Google password here, but an app password:</p>
+    <ol>
+      <li>In your Google Account, switch on “2-Step Verification” if it is still off.</li>
+      <li>Open <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener noreferrer">myaccount.google.com/apppasswords</a> and create one named “Mail-Tools”.</li>
+      <li>Google shows you 16 letters. Paste them into Mail-Tools as the password.</li>
+    </ol>
+    <!--windows--><img src="gmail-en.png" width="1248" height="1017" alt="The page “Connect a mailbox” with a Gmail address and the three steps to the app password"><!--mac <img src="gmail-mac-en.png" width="1248" height="1017" alt="The page “Connect a mailbox” with a Gmail address and the three steps to the app password">-->
+  </li>
+  <li>
+    <h3>Say what should happen with the mailbox</h3>
+    <p>We ask you that for each mailbox, right after connecting it. It is always backed up. With <strong>“Only back up”</strong>, that is all. With <strong>“Sort the backup”</strong>, we sort the copies on your
+      <!--windows-->PC<!--mac Mac--> and don’t touch your mailbox. With <strong>“Sort the mailbox”</strong>, new mails go into their folders on the server too, and that is how you see them in your mail program and on your phone.</p>
+    <img src="methode-en.png" width="1248" height="704" alt="The question “What should happen with this mailbox?” with “Only back up”, “Sort the backup” and “Sort the mailbox”">
+    <p>If you choose “Only back up” everywhere, you’re done already: start the first backup on the overview. You can <a href="#methode">change it</a> at any time.</p>
+  </li>
+  <li>
+    <h3>Let the AI set it up, or do it yourself</h3>
+    <p>With <strong>“Let an AI set it up”</strong>, Claude Code or Codex suggests folders and rules for all your mailboxes. One of the two has to be installed and signed in on your <!--windows-->PC<!--mac Mac-->
+      for this, and Claude Code needs a paid subscription. If you have both, you choose. If you have neither, Mail-Tools tells you how to get one.</p>
+    <p>With <strong>“Set it up myself”</strong>, you choose from what Mail-Tools can do already. Then everything stays on your <!--windows-->PC<!--mac Mac-->, and you go on with step 8 below.</p>
+    <!--windows--><img src="wahl-en.png" width="1248" height="1329" alt="Three connected mailboxes, below them “Let an AI set it up” with the choice between Claude Code and Codex and the button “Get a suggestion” and “Set it up myself”"><!--mac <img src="wahl-mac-en.png" width="1248" height="1329" alt="Three connected mailboxes, below them “Let an AI set it up” with the choice between Claude Code and Codex and the button “Get a suggestion” and “Set it up myself”">-->
+  </li>
+  <li>
+    <h3>Check the AI’s suggestion</h3>
+    <p>The AI takes a few minutes and moves nothing. Then you see every folder with its mails and can change anything: by hand, or with a sentence under
+      “What should be different?”. <strong>“Apply rules”</strong> puts the rules into effect, and only “Move … mails” tidies up. Then you’re done.
+      The suggestion goes on using folders you have already. If everything is to stay in the inbox, click “Don’t move” and then “Only back up after all”.</p>
+    <img src="vorschlag-en.png" width="1248" height="1570" alt="The suggestion: how many mails would get a folder, the folders with their numbers, and the rule groups that are switched off">
+  </li>
+  <li>
+    <h3>Setting it up yourself: see what is there</h3>
+    <p>Mail-Tools goes through one mailbox after the other. It reads senders and subjects and shows you how it would divide up the inbox. Nothing changes while it does, and unread mails stay unread.</p>
+    <img src="ansehen-en.png" width="1248" height="495" alt="A bar divides 1,840 mails: newsletters, orders and invoices, money, notifications, spam, and what stays in the inbox">
+  </li>
+  <li>
+    <h3>Setting it up yourself: choose and move</h3>
+    <p>Tick what you want sorted. If you don’t like a folder, take your own with “Another folder …”. Then the <strong>Preview</strong> shows you exactly
+      which mails it is about. Only the button “Move … mails” tidies up.</p>
+    <p>With “Sort the backup”, we move nothing: you see which copy goes into which folder, and the first sync puts them there.</p>
+    <img src="vorschlaege-en.png" width="1308" height="1617" alt="The page “What should Mail-Tools sort?” with ticks, folders and numbers for each group">
+  </li>
+</ol>
+
+<h2 id="danach">Afterwards</h2>
+<p>The overview tells you what was sorted and what is still missing. Each step gets its tick as soon as it is set up.</p>
+<!--windows--><img src="schritte-en.png" width="1224" height="840" alt="The list “Next steps”: First mailbox, Backup, Repeat automatically, Second mailbox, Have your inbox looked at"><!--mac <img src="schritte-mac-en.png" width="1224" height="840" alt="The list “Next steps”: First mailbox, Backup, Repeat automatically, Second mailbox, Have your inbox looked at">-->
+<ul>
+  <li><strong>Backup</strong> puts a copy of every mail on your <!--windows-->PC<!--mac Mac-->. Nothing is deleted on the server. The first time can take long.</li>
+  <li><strong>Repeat automatically:</strong> Choose how often. Mail-Tools then does by itself what you chose for each mailbox. Also switch on “<!--windows-->Start with Windows<!--mac Start when I sign in-->”. Otherwise Mail-Tools only does something when you click
+    “Sync now” on the overview.</li>
+  <li><strong>Second mailbox:</strong> In case you have another one. We ask you what should happen with it, too. It is sorted into the same folders as the first.</li>
+  <li><strong>Have your inbox looked at:</strong> If you use Claude Code or Codex, the assistant suggests rules for what is still in your inbox after the first
+    backup. What it reads for this goes to Anthropic or OpenAI. Mail-Tools works without it too.</li>
+</ul>
+<h3 id="postfaecher">The page “Mailboxes”</h3>
+<p>Here you see all your mailboxes: what Mail-Tools does with each, how it is doing and whether anything is wrong. <strong>“Sync now”</strong> backs them up and sorts what you want sorted.
+  At <strong>“Automatically”</strong> you set how often that happens by itself.</p>
+<p>As long as Mail-Tools is running, it also sorts new mails in between. How soon, you choose at <strong>“Sort new mails”</strong>. With “at once”, one connection to the inbox stays open for each mailbox, and what arrives there, or what you drag
+  from there into a folder with rules of its own, is sorted after a few seconds. With “check every few minutes” and “check every hour” it takes longer, but no connection stays open. With “only with the next run”, the mails stay where they are
+  until then.</p>
+<img src="postfaecher-en.png" width="1236" height="804" alt="The page “Mailboxes” with three mailboxes, each with another method and how it is doing">
+<ul>
+  <li><strong>“New and moved”:</strong> Every time, we put a copy of every new mail on your <!--windows-->PC<!--mac Mac-->. If you move or delete a mail in your mail program, its copy moves too,
+    even to the trash. There it stays, even when you empty the trash in your mail program.</li>
+  <li><strong>“Everything matched”:</strong> Once a week we also compare all mails. Whatever you deleted for good right away in your mail program is then in the folder “No longer on the server” of your backup.
+    If a lot is missing at once, we ask you first. You set how often we compare at the method.</li>
+  <li>The menu ⋯ beside the mailbox has what you need less often: sort again, copy mails, pause. Under “Edit …” you change name, description, password, folders and server.</li>
+  <li>On the left you find every mailbox once more. A click on it shows you its mails in the “Mail archive”, and with “Search mails” at the top you search all of them.</li>
+</ul>
+<h3 id="methode">One method for each mailbox</h3>
+<p>On the page “Mailboxes”, click the method of a mailbox. That is how you decide what Mail-Tools does there:</p>
+<ul>
+  <li><strong>“Only back up”:</strong> Your mailbox stays as it is. Mail-Tools moves nothing there, and neither can an agent. In the backup, your mails are in the same folders as in the mailbox.</li>
+  <li><strong>“Sort the backup”:</strong> Here too, your mailbox stays as it is. In the backup, we put every new mail into its folder by your rules. There it stays, even if you move or delete it later
+    in your mail program.</li>
+  <li><strong>“Sort the mailbox”:</strong> New mails are backed up and then go into their folders on the server too. The copies in the backup move along. If older mails should stay
+    where they are, enter a date at “Only mails from”.</li>
+  <li><strong>“Paused”:</strong> Mail-Tools leaves the mailbox alone and doesn’t back it up either. You set that in the menu ⋯.</li>
+</ul>
+<p>Changing the method doesn’t move any mail by itself. Mail-Tools tells you what applies from the next run on. If there is something to tidy up, “See what would move” first shows you every mail.</p>
+<p>Is the server running out of space? With every method, you can choose at <strong>“Keep on the server”</strong> that only the last 1, 2, 3 or 5 years stay there. Before that applies, we tell you how many mails it is. The next run then
+  deletes them from the server for good, and they are gone from your phone too. They stay in your backup. We only delete what is provably intact there. Mails with a star and those you restored stay on the server. With Gmail
+  this isn’t available. If you change the method, it is off again.</p>
+<p>When you’ve changed your rules, the overview and the page “Rules” tell you how many mails would now be in another folder. “View” shows them to you, and you decide whether they move.
+  To check everything at once, choose <strong>“Sort again …”</strong> in the menu beside the mailbox. “View comparison” first shows you what would go where: click a folder to see its mails, and untick any
+  that should stay where they are. Mails that are only left in the backup are included.</p>
+<p>Later, the top of the overview tells you what is waiting for you, for example “6 senders are waiting for you”. Below it comes the list <strong>“Needs you”</strong>: new senders
+  whose origin isn’t confirmed, and senders who write often and have no rule yet. People you’ve already written to aren’t on it:
+  their mails stay in the inbox. That’s why the list only fills up after the first backup. The line below tells you how many mails we sorted in the mailbox or in the backup since you last
+  looked, and a coloured bar shows which areas they went to. “View” shows them to you.</p>
+<p>The overview also has <strong>“To go through”</strong>: mails you only want to see briefly. “Sort away” marks one of them as read and puts it into its
+  folder, and that also works for a whole group. You decide which mails go there: tick “Only suggest” in one of your rules.</p>
+<p>Under <strong>“Rules”</strong>, you switch whole groups such as newsletters or spam on and off. Your own rules are below them, and “New rule” adds
+  one. Everything else is folded up: the rules that come with Mail-Tools, the folders, the history for going back to an earlier version, and “Check a mail”.</p>
+<p>Rules can also apply in a folder that you choose under <strong>“Applies in”</strong>. That way everything from one customer goes to its folder, for example, and from there the invoices go on to the invoices. Or you
+  make a folder for your bookkeeping and drag mails into it in your mail program: Mail-Tools takes them from there to where they belong. How soon, “Sort new mails” under “Mailboxes” says.
+  The condition <strong>“the age”</strong> clears out a folder: what has been there for more than 30 days goes to the archive, for example.</p>
+<p>If you want Mail-Tools to leave your inbox alone altogether, choose “Edit …” in the menu beside the mailbox under “Mailboxes”, and another folder at <strong>“Default folder”</strong>. Then only what you drag into
+  that folder is sorted.</p>
+<p>When a new version of Mail-Tools brings new or better rules, the top of the page says so. That changes nothing in your rules. “View” puts them in a rule draft: there you see what they would do with
+  your mails, and you apply or discard them. Rules you changed or deleted yourself stay that way unless you take the new one.</p>
+<p>With Claude Code or Codex you can also adjust your rules later, on the page <strong>“Assistant”</strong>. “Tidy up rules” finds rules that are there twice, match
+  nothing, or whose mails you often move. “Set up anew” goes through everything once more. What you made yourself
+  doesn’t disappear without you being asked.</p>
+<p>You can close the browser whenever you like, Mail-Tools keeps running. You find it as an envelope <!--windows-->at the bottom right of the taskbar, sometimes behind the
+  little arrow “^”<!--mac at the top right of the menu bar-->. That is also where you quit it.</p>
+
+<h2 id="zurueck">Undo</h2>
+<p>On the overview, click <strong>“Undo”</strong> beside “… mails sorted”. The mails go back to the inbox. So that they stay there, the
+  mailbox is only backed up after that. You find every later run
+  under “Mailboxes” in the list “Past runs”, those in the backup too. There is an “Undo” there as well.
+  What ran by itself is put together by day, older runs by month. “View” shows you every run, and you can undo each on its own.</p>
+<p>If only a single mail is in the wrong place, use “Wrong folder” beside it.</p>
+
+<h2 id="daten">Where your data is</h2>
+<p>Everything is in one folder on your <!--windows-->PC, normally <code>C:\Users\YourName\Mail-Tools</code><!--mac Mac, normally <code>~/Library/Application Support/Mail-Tools</code>-->:</p>
+<ul>
+  <li>your mailboxes and settings,</li>
+  <li>the passwords, encrypted<!--windows--><!--mac  (your Mac’s keychain holds the key to them)-->,</li>
+  <li>the backed-up mails, in the subfolder <code>MAIL</code>.</li>
+</ul>
+<!--windows--><!--mac <p>The Finder doesn’t show this folder by itself. In its menu at the top, choose “Go › Go to Folder” and paste the path.</p>
+--><p>If you use the AI, senders, subjects and folder names from your mailboxes go to the company behind it: with Claude Code to <strong>Anthropic</strong>, with Codex to <strong>OpenAI</strong>. The text of single mails only
+  goes there if you tick “May read the text of mails too”, and spam and trash never do. The AI doesn’t get your passwords.</p>
+<p>Without the AI, Mail-Tools uploads none of this anywhere. By itself it only goes online to find your mail server, to read and sort your mails
+  there and, in published versions, to look for a new one.</p>
+<p>Many mails only get their pictures from the internet, and that shows the senders that their mail arrived. So Mail-Tools doesn’t load such pictures while backing up.
+  If you want them in the backup, switch on <strong>“Load pictures from the internet”</strong> under “Settings › Program”. Even then, Mail-Tools loads none for spam or for mails in the trash.</p>
+
+<h2 id="neu">Update</h2>
+<p>When you get a new package, <!--windows-->unpack and start it<!--mac unpack, allow and open it--> as you did the first time. Mail-Tools notices that it is already there and offers you
+  <strong>“<!--windows-->Update<!--mac Replace-->”</strong>. Mailboxes, rules and mails stay as they are.</p>
+<p>Published versions update themselves. “Settings › Program” tells you which one you have.</p>
+<!--windows--><!--mac <p>After an update, your Mac asks once whether Mail-Tools may use the keychain. Enter your Mac password and click <strong>“Always Allow”</strong>.</p>
+-->
+<h2 id="weg">Remove</h2>
+<ol>
+  <li>Under “Settings › Program”, switch off “<!--windows-->Start with Windows<!--mac Start when I sign in-->”.</li>
+  <li><!--windows-->Right-click the envelope at the bottom right and choose “Quit”<!--mac Click the envelope at the top right and choose “Quit Mail-Tools”-->.</li>
+  <li><strong>Do you want to keep the backed-up mails?</strong> Then copy the folder <code>MAIL</code> somewhere else first.</li>
+  <!--windows--><li>Delete the folder <code>Mail-Tools</code>. If there is a second one at <code>%LOCALAPPDATA%\Mail-Tools</code>, delete it too, it only holds temporary files.</li>
+  <li>Search for “Mail-Tools” in the start menu, right-click it, choose “Open file location” and delete the shortcut there.</li><!--mac <li>In the Finder, use “Go › Go to Folder” to open the folder <code>~/Library/Application Support</code> and move the folder <code>Mail-Tools</code> in it to the Trash. If there is a second one
+    in <code>~/Library/Caches</code>, delete it too, it only holds temporary files.</li>
+  <li>In the “Applications” folder, move Mail-Tools itself to the Trash.</li>
+  <li>Search for “Keychain Access” with Spotlight, open it and delete the entry “Mail-Tools: Schlüssel des Tresors”. That is German for the key to your passwords.</li>-->
+  <li>If you created an app password for Gmail, delete it on Google’s page.</li>
+</ol>
+<p>Your mails on the server stay where they are, including the sorted ones in their folders.</p>
+</main>
+</body>
+</html>

@@ -1,0 +1,363 @@
+<section data-ansicht="postfaecher" id="ansicht-postfaecher" aria-labelledby="t-postfaecher" hidden>
+  <div class="seitenkopf" data-teil="automatik">
+    <div>
+      <h2 id="t-postfaecher">Postfächer</h2>
+      <!-- zeitplan.js -->
+      <div data-sicht="liste">
+        <div class="pf-takt">
+          <label for="zp-abstand">Von selbst</label>
+          <select id="zp-abstand" aria-describedby="zp-stand">
+            <option value="0">nie</option>
+            <option value="1">jede Stunde</option>
+            <option value="2">alle 2 Stunden</option>
+            <option value="3">alle 3 Stunden</option>
+            <option value="4">alle 4 Stunden</option>
+            <option value="6">alle 6 Stunden</option>
+            <option value="8">alle 8 Stunden</option>
+            <option value="12">alle 12 Stunden</option>
+            <option value="24">einmal am Tag</option>
+          </select>
+          <span id="zp-stand" class="hinweis"></span>
+        </div>
+        <div class="pf-takt" id="zp-neu" hidden>
+          <label for="zp-zwischen">Neue Mails sortieren</label>
+          <select id="zp-zwischen" aria-describedby="zp-zwischen-stand">
+            <option value="now">sofort</option>
+            <option value="minutes">alle paar Minuten nachsehen</option>
+            <option value="hourly">stündlich nachsehen</option>
+            <option value="never">erst beim nächsten Lauf</option>
+          </select>
+          <span id="zp-zwischen-stand" class="hinweis"></span>
+        </div>
+        <div id="zp-zwischen-notiz" class="hinweis pf-notiz" hidden></div>
+      </div>
+    </div>
+    <button type="button" id="pf-sync" class="primaer" data-sicht="liste">Jetzt synchronisieren</button>
+  </div>
+
+  <!-- What runs, in every view of the page: a backup (sichern.js), sorting (sortieren.js) -->
+  <div id="pf-sichern"></div>
+  <div id="sort-status" class="fortschritt" tabindex="-1" hidden>
+    <div class="fortschritt-kopf">
+      <p id="sort-titel" aria-live="polite"></p>
+      <button type="button" id="btn-cancel" hidden>Abbrechen</button>
+    </div>
+    <div id="sort-balken"></div>
+    <p id="sort-laufzeit" class="laufzeit"></p>
+    <p id="sort-tresor" class="warnung" hidden></p>
+  </div>
+  <p id="sort-ansage" class="sr-only" role="status"></p>
+
+  <!-- The page has several views (data-sicht), the address says which: ?run=…, ?seit=… or ?zeitraum=… the mails of these runs, ?sortieren „Neu sortieren“,
+       ?uebertragen, ?abgleich, otherwise the list of the mailboxes (postfaecher.js) -->
+  <div data-sicht="lauf" data-teil="run seit zeitraum">
+    <a class="knopf leise pf-zurueck" id="lauf-zurueck" href="#postfaecher?laeufe"><span data-symbol="zurueck"></span>Alle Läufe</a>
+    <div id="lauf-mails"></div>
+  </div>
+
+  <div data-sicht="sortieren" data-teil="sortieren neu ordner vergleich server">
+    <a class="knopf leise pf-zurueck" href="#postfaecher"><span data-symbol="zurueck"></span>Alle Postfächer</a>
+    <div class="blatt" id="neu-sortieren" role="group" aria-labelledby="t-sortieren">
+      <div class="blatt-kopf">
+        <h3 id="t-sortieren">Neu sortieren</h3>
+        <button type="submit" form="sort-form" id="btn-dry" aria-controls="sort-vorschau">Vergleich ansehen</button>
+      </div>
+      <p id="sort-wo" class="hinweis lesebreite"></p>
+      <details id="sort-auswahl" class="ab-auswahl">
+        <summary>Welche Mails <span id="sort-welche" class="hinweis"></span></summary>
+        <form id="sort-form" aria-label="Welche Mails" novalidate>
+          <div id="sn-konten" class="sn-reihe" role="group" aria-labelledby="sn-konten-titel" hidden>
+            <span id="sn-konten-titel" class="sn-titel">Postfächer</span>
+            <div class="sn-wahl"></div>
+          </div>
+          <div class="sn-reihe" role="group" aria-labelledby="sn-was-titel">
+            <span id="sn-was-titel" class="sn-titel">Was prüfen?</span>
+            <div id="sn-kurz" class="sn-wahl">
+              <button type="button" data-kurz="posteingang">Posteingang</button>
+              <button type="button" data-kurz="spam">Spam</button>
+              <button type="button" data-kurz="papierkorb">Papierkorb</button>
+              <button type="button" data-kurz="einsortierte">Einsortierte</button>
+              <button type="button" data-kurz="alle" title="Ohne Spam und Papierkorb">Alle Ordner</button>
+            </div>
+          </div>
+          <div id="sn-baum"></div>
+          <div id="sn-ungelesen" class="sn-ungelesen" hidden></div>
+          <p id="sn-hinweis" class="hinweis lesebreite" aria-live="polite" hidden></p>
+          <div class="sn-fuss">
+            <label>Welcher Zeitraum
+              <select id="sn-zeit" autocomplete="off">
+                <option value="">Alle Mails</option>
+                <option value="7">Mails der letzten 7 Tage</option>
+                <option value="30">Mails der letzten 30 Tage</option>
+                <option value="90">Mails der letzten 90 Tage</option>
+                <option value="365">Mails der letzten 12 Monate</option>
+                <option value="ab">Mails ab einem Datum</option>
+              </select>
+            </label>
+            <label id="sn-ab-feld" hidden>Ab
+              <input type="date" id="sn-ab" autocomplete="off">
+            </label>
+            <button type="submit" id="sn-start" aria-controls="sort-vorschau">Vergleich ansehen</button>
+          </div>
+        </form>
+      </details>
+      <div id="sort-vorschau" class="ab-vorschau" hidden>
+        <div id="sort-ergebnis" tabindex="-1"></div>
+        <div class="ent-weg" data-assistent hidden>
+          <a class="knopf" href="#assistent?was=posteingang"><span data-symbol="gespraech"></span>Posteingang ansehen lassen</a>
+          <p class="hinweis">Der Assistent schlägt Regeln für das vor, was liegen bleibt.</p>
+        </div>
+        <details id="sort-protokoll" class="protokoll" hidden>
+          <summary>Protokoll</summary>
+          <pre id="sort-log"></pre>
+        </details>
+        <div id="sort-aktion" class="aktion-block unten" hidden>
+          <p id="vorschau-status" class="hinweis" aria-live="polite"></p>
+          <button type="button" id="btn-lassen" class="leise">Nichts verschieben</button>
+          <button type="button" id="btn-apply" class="primaer" disabled>Mails auf dem Server verschieben</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- abgleichen.js -->
+  <div data-sicht="abgleich" data-teil="abgleich">
+    <a class="knopf leise pf-zurueck" href="#postfaecher"><span data-symbol="zurueck"></span>Alle Postfächer</a>
+    <div class="blatt" role="group" aria-labelledby="t-abgleich">
+      <div class="blatt-kopf">
+        <h3 id="t-abgleich">Backup und Postfach vergleichen</h3>
+        <button type="button" id="pa-start" hidden>Neu vergleichen</button>
+      </div>
+      <p class="hinweis lesebreite">Zeigt, welche Mails im Backup in einem anderen Ordner liegen als im Postfach. Dein Postfach ändert sich nicht, gelöscht wird nichts.</p>
+      <div id="pa-fortschritt" class="fortschritt" tabindex="-1" hidden>
+        <div class="fortschritt-kopf">
+          <p id="pa-titel" aria-live="polite"></p>
+          <button type="button" id="pa-abbrechen">Abbrechen</button>
+        </div>
+        <progress id="pa-balken" max="1" aria-labelledby="pa-titel"></progress>
+        <p class="laufzeit"><span id="pa-zahl"></span> <span id="pa-laufzeit"></span></p>
+        <p id="pa-tresor" class="warnung" hidden></p>
+      </div>
+      <div id="pa-ergebnis" tabindex="-1"></div>
+      <div id="pa-aktion" class="aktion-block" hidden>
+        <p id="pa-status" class="hinweis" aria-live="polite"></p>
+        <button type="button" id="pa-anwenden" class="primaer" disabled>Mails im Backup verschieben</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- uebertragen.js; „von“ comes from the menu of a mailbox -->
+  <div data-sicht="uebertragen" data-teil="uebertragen von">
+    <a class="knopf leise pf-zurueck" href="#postfaecher"><span data-symbol="zurueck"></span>Alle Postfächer</a>
+    <div class="blatt" id="ut-bereich" role="group" aria-labelledby="t-uebertragen">
+      <h3 id="t-uebertragen">Mails übertragen</h3>
+      <p class="hinweis lesebreite">Kopiert die Mails eines Postfachs mit ihren Ordnern in ein anderes, etwa beim Wechsel des Anbieters oder beim
+        Zusammenlegen zweier Postfächer. Im alten Postfach bleibt alles, wie es ist.</p>
+      <p id="ut-zuwenig" hidden>Dazu braucht es zwei Postfächer mit gespeichertem Passwort.</p>
+      <form id="ut-form" class="zeile" novalidate>
+        <label>Aus dem Postfach
+          <select id="ut-von"></select>
+        </label>
+        <label>In das Postfach
+          <select id="ut-nach"></select>
+        </label>
+        <button type="submit" id="ut-vergleichen" class="primaer">Postfächer vergleichen</button>
+      </form>
+      <p id="ut-hinweis" class="hinweis lesebreite">Der Vergleich liest beide Postfächer und ändert nichts.</p>
+      <div id="ut-fortschritt" class="fortschritt" hidden>
+        <div class="fortschritt-kopf">
+          <p id="ut-titel" aria-live="polite"></p>
+          <button type="button" id="ut-abbrechen">Abbrechen</button>
+        </div>
+        <progress id="ut-balken" max="1" aria-labelledby="ut-titel"></progress>
+        <p class="laufzeit"><span id="ut-zahl"></span> <span id="ut-laufzeit"></span></p>
+        <p id="ut-tresor" class="warnung" hidden></p>
+      </div>
+      <div id="ut-ergebnis" aria-live="polite"></div>
+    </div>
+
+    <div id="ut-plan" hidden>
+      <div class="blatt">
+        <h3 id="ut-plan-titel"></h3>
+        <p id="ut-plan-stand" class="hinweis"></p>
+        <div id="ut-wahl">
+          <fieldset class="ut-ablage">
+            <legend class="sr-only">Wohin die Mails kommen</legend>
+            <label class="haken"><input type="radio" name="ut-ablage" id="ut-gleich" autocomplete="off" checked> In die gleichen Ordner, Posteingang zu Posteingang</label>
+            <div class="ut-eigen">
+              <label class="haken"><input type="radio" name="ut-ablage" id="ut-extra" autocomplete="off"> Alles in einen eigenen Ordner</label>
+              <input id="ut-ordner" type="text" maxlength="60" autocomplete="off" spellcheck="false" aria-label="Name des eigenen Ordners" hidden>
+            </div>
+          </fieldset>
+          <div id="ut-weiter-feld">
+            <label class="haken"><input type="checkbox" id="ut-weiter" autocomplete="off" aria-describedby="ut-weiter-hinweis"> <span id="ut-weiter-text"></span></label>
+            <p id="ut-weiter-hinweis" class="hinweis lesebreite">Alle 15 Minuten, solange Mail-Tools läuft und bis du es beendest. Kann der alte Anbieter
+              Mails weiterleiten, ist das noch besser: Eine Weiterleitung, dort im Postfach eingerichtet, wirkt auch bei ausgeschaltetem Rechner. Eins von beidem genügt.</p>
+          </div>
+          <div class="tabelle">
+            <table class="stapel ut-tabelle">
+              <thead><tr><th scope="col" id="ut-spalte-von"></th><th scope="col" id="ut-spalte-nach"></th><th scope="col" class="zahl">Schon da</th><th scope="col" class="zahl">Fehlen</th><th scope="col" class="zahl">Größe</th></tr></thead>
+              <tbody id="ut-ordner-zeilen"></tbody>
+            </table>
+          </div>
+          <label id="ut-weg-label" class="haken" hidden><input type="checkbox" id="ut-weg" autocomplete="off"> <span id="ut-weg-text"></span></label>
+        </div>
+      </div>
+      <div id="ut-aktion" class="aktion-block unten">
+        <p id="ut-summe" aria-live="polite"></p>
+        <button type="button" id="ut-start" class="primaer">Mails übertragen …</button>
+      </div>
+    </div>
+  </div>
+
+  <div data-sicht="liste">
+    <div id="tresor-status" class="blatt" hidden></div>
+
+    <div id="pf-hinweise" class="pf-hinweise">
+      <p id="zp-letzter" class="warnung" hidden></p>
+      <p id="zp-master" class="warnung" hidden>Der Tresor ist mit einem Master-Passwort geschützt. Im Hintergrund lässt es sich nicht abfragen,
+        dort scheitern Läufe daher. Mit <span data-mac="Touch ID oder Schlüsselbund">Windows Hello oder Windows-Konto</span> als Schutz gelingen sie.</p>
+      <p id="zp-start" class="hinweis" hidden>Von selbst läuft es nur, solange Mail-Tools läuft. <a href="#einstellungen/programm?start" data-mac="Bei der Anmeldung starten">Mit Windows starten</a></p>
+      <p id="pf-erstes" class="hinweis" hidden></p>
+      <p id="pf-woanders" class="hinweis" role="status" hidden></p>
+      <p id="pf-bereit" hidden></p>
+    </div>
+    <div id="pf-ergebnis" aria-live="polite"></div>
+
+    <ul id="pf-liste" class="pf-liste blatt" aria-labelledby="t-postfaecher"></ul>
+    <p id="pf-ansage" class="sr-only" role="status"></p>
+
+    <!-- konten.js -->
+    <details id="konto-neu" class="bereich">
+      <summary>Postfach hinzufügen</summary>
+      <!-- Only where the assistant was used before (einrichtung.js) -->
+      <p id="neu-assistent" class="lesebreite" hidden><a href="#einrichtung?konto=neu">Mit der Einrichtung verbinden</a>: Sie zeigt zuerst, was im Postfach liegt, und
+        sortiert es dann in dieselben Ordner wie beim ersten. Oder hier selbst eintragen:</p>
+      <form id="konto-form" class="konto-form" novalidate>
+        <label>E-Mail-Adresse (IMAP-Benutzer)
+          <input id="neu-user" type="email" autocomplete="off" spellcheck="false" required placeholder="name@beispiel.de">
+        </label>
+        <label>Passwort
+          <input id="neu-pw" type="password" autocomplete="new-password">
+        </label>
+        <label>Name (optional)
+          <input id="neu-label" autocomplete="off" placeholder="z. B. Arbeit">
+        </label>
+        <div class="neu-server">
+          <label>IMAP-Server
+            <input id="neu-host" autocomplete="off" spellcheck="false" required placeholder="imap.beispiel.de" aria-describedby="neu-server-hinweis">
+          </label>
+          <p id="neu-server-hinweis" class="feld-hinweis" role="status"></p>
+        </div>
+        <label class="schmal">Port
+          <input id="neu-port" inputmode="numeric" value="993" required>
+        </label>
+        <div>
+          <label>Methode
+            <select id="neu-methode" autocomplete="off" aria-describedby="neu-methode-hinweis">
+              <option value="backup">Nur sichern</option>
+              <option value="sort-backup">Backup sortieren</option>
+              <option value="sort-server">Postfach sortieren</option>
+            </select>
+          </label>
+          <p id="neu-methode-hinweis" class="feld-hinweis">Gesichert wird immer. „Backup sortieren“ legt neue Mails nur im Backup in ihre Ordner, „Postfach sortieren“ auch auf dem Server.</p>
+        </div>
+        <p id="neu-gmail" class="warnung voll" hidden>Gmail braucht ein App-Passwort (Google-Konto › Sicherheit › App-Passwörter).
+          Es nutzt Labels statt Ordner: Mit „Postfach sortieren“ zuerst mit „Neu sortieren …“ ansehen, was passieren würde.</p>
+        <p id="neu-oauth" class="warnung voll" hidden></p>
+        <div class="knopf-zeile voll">
+          <button type="submit" class="primaer" data-test="1">Speichern &amp; testen</button>
+          <button type="submit" data-test="0">Speichern</button>
+        </div>
+      </form>
+    </details>
+
+    <!-- uebertragen.js -->
+    <div id="ut-mit" class="blatt" hidden>
+      <h3>Neue Mails kommen weiter mit</h3>
+      <ul id="ut-mit-liste"></ul>
+      <p class="hinweis lesebreite">Das geht nur, solange Mail-Tools läuft, am besten also <a href="#einstellungen/programm?start" data-mac="bei der Anmeldung starten">mit Windows starten</a>.
+        Viele Anbieter können neue Mails auch selbst weiterleiten, das wirkt sogar bei ausgeschaltetem Rechner. Einrichten lässt es sich dort in den
+        Einstellungen des Postfachs, oft unter „Weiterleitung“. Dann braucht es das hier nicht mehr.</p>
+      <p id="ut-mit-master" class="warnung lesebreite" hidden>Der Tresor ist mit einem Master-Passwort geschützt. Im Hintergrund lässt es sich nicht abfragen,
+        dort kommen deshalb keine Mails mit. Mit <span data-mac="Touch ID oder Schlüsselbund">Windows Hello oder Windows-Konto</span> als Schutz gelingt es.</p>
+    </div>
+
+    <div id="lauf-tage" class="abschnitt" hidden></div>
+    <div id="lauf-liste" class="blatt" data-teil="laeufe">
+      <div class="blatt-kopf">
+        <h3 id="t-laeufe">Frühere Läufe</h3>
+        <label class="haken"><input type="checkbox" id="lauf-nur" autocomplete="off"> Nur Läufe, die etwas verschoben haben</label>
+      </div>
+      <p class="hinweis lesebreite">Auf dem Server und im Backup. Was von selbst lief, steht nach Tagen zusammen, Älteres nach Monaten. Rückgängig heißt: Die Mails kommen an ihren alten Platz zurück.</p>
+      <p id="lauf-neu" hidden></p>
+      <p id="lauf-fest" class="lesebreite" hidden></p>
+      <p data-rs-zurueck role="status" hidden>Die Mails gehen im Backup zurück …</p>
+      <div class="tabelle">
+        <table class="stapel" aria-labelledby="t-laeufe">
+          <thead><tr><th scope="col">Wann</th><th scope="col">Postfächer</th><th scope="col" class="zahl">Mails</th><th scope="col">Wohin</th><th scope="col"><span class="sr-only">Aktion</span></th></tr></thead>
+          <tbody id="lauf-zeilen"><tr><td colspan="5" class="hinweis">Lade Läufe …</td></tr></tbody>
+        </table>
+      </div>
+      <p hidden><button type="button" id="lauf-mehr" class="leise">Ältere zeigen</button></p>
+    </div>
+  </div>
+</section>
+
+<!-- The method of a mailbox with its settings (methode.js) -->
+<dialog id="methode-dialog" class="methode-dialog" aria-labelledby="me-titel">
+  <form id="me-form" novalidate>
+    <h2 id="me-titel" tabindex="-1"></h2>
+    <div id="me-wahl" role="radiogroup" aria-labelledby="me-titel"></div>
+    <p id="me-fehler" class="gefahr-text" role="alert" hidden></p>
+    <div class="dialog-knoepfe">
+      <button type="button" id="me-abbrechen">Abbrechen</button>
+      <button type="submit" id="me-ok" class="primaer">Übernehmen</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="konto-dialog" aria-labelledby="kd-titel">
+  <form id="kd-form" novalidate>
+    <h2 id="kd-titel">Postfach bearbeiten</h2>
+    <div class="dialog-felder">
+      <label>Name <input id="kd-label" autocomplete="off" placeholder="leer: die Adresse"></label>
+      <label>Beschreibung <input id="kd-notiz" autocomplete="off" maxlength="80" placeholder="zum Beispiel privat, Arbeit oder Verein" aria-describedby="kd-notiz-hinweis"></label>
+      <p id="kd-notiz-hinweis" class="feld-hinweis">Lesen KI-Agenten, damit sie im richtigen Postfach suchen.</p>
+    </div>
+    <!-- What has a dialog of its own (konten.js) -->
+    <ul id="kd-mehr" class="kd-mehr"></ul>
+    <details id="kd-server" class="kd-server">
+      <summary>Server</summary>
+      <div class="dialog-felder">
+        <label>IMAP-Benutzer <input id="kd-user" autocomplete="off" spellcheck="false" required></label>
+        <label>IMAP-Server <input id="kd-host" autocomplete="off" spellcheck="false" required></label>
+        <label>Port <input id="kd-port" inputmode="numeric" required></label>
+      </div>
+    </details>
+    <dl class="angaben">
+      <dt>Ordner im Backup</dt><dd id="kd-name"></dd>
+      <dt>Absender geprüft</dt><dd id="kd-pruefung"></dd>
+    </dl>
+    <div class="dialog-knoepfe">
+      <button type="button" id="kd-abbrechen">Abbrechen</button>
+      <button type="submit" class="primaer" id="kd-ok">Änderungen speichern</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="passwort-dialog" aria-labelledby="pd-titel">
+  <form id="pd-form" novalidate>
+    <h2 id="pd-titel">Passwort</h2>
+    <input id="pd-user" type="text" name="username" autocomplete="username" hidden aria-hidden="true" readonly>
+    <div class="dialog-felder">
+      <label>IMAP-Passwort <input id="pd-pw" type="password" autocomplete="new-password"></label>
+    </div>
+    <p id="pd-gmail" class="warnung" hidden>Gmail braucht ein App-Passwort (Google-Konto › Sicherheit › App-Passwörter).</p>
+    <p class="hinweis">Bleibt auf diesem Rechner, verschlüsselt im Tresor.</p>
+    <div class="dialog-knoepfe">
+      <button type="button" id="pd-abbrechen">Abbrechen</button>
+      <button type="submit" class="primaer" id="pd-ok">Passwort speichern</button>
+    </div>
+  </form>
+</dialog>

@@ -1,0 +1,161 @@
+{
+  "$schema": "../rules.schema.json",
+  "about": "Unbekannte Rundmails per Kopfzeile erkennen: List-Unsubscribe ist praktisch immer ein Newsletter/Verteiler. Landet in \"Lesen\" (nicht im Spam-Ordner), weil darunter auch nuetzliche Dienste sind. Steht ganz hinten: alle spezifischen Regeln (Bestellungen, Geld, Konten, Spam ...) gehen vor. Ausnahmen: Betreffs mit Konto-/Zahlungs-/Sicherheitsbezug bleiben im Posteingang. \"Ihre Domain\" and \"Lastschrift\" are among them because fake netcup invoices carry an unsubscribe header too: only mails without a match here get to the content rules (inhalt-betrug-netcup).",
+  "lists": {
+    "nur-lesen": {
+      "note": "What anybody's newsletter says about money and subscriptions without meaning one's own: advice, questions (\"Card declined?\"), thanks for signing up to the newsletter itself, benefits of a shop that expire. \"geld\" and \"abo\" do not count then",
+      "patterns": [
+        "/^\\W*(\\d+ )?(how|why|what|when|if|should|tips?|ways|reasons|ideas|wie|warum|was|wann|wenn|falls|soll(te|test|ten)?|tipps?|gr[uü]nde|ideen)\\b/i",
+        "/\\b(fail(s|ed)?|declined|rejected|refused|expired?|cancell?ed|end(s|ed|ing)?|overdue|unpaid|refunded|refund|abgelehnt|fehlgeschlagen|gescheitert|abgelaufen|gesperrt|gek[uü]ndigt|storniert|beendet|erstattet|erstattung|r[uü]ckzahlung|teurer|preis(e|[aä]nderung|erh[oö]hung|anpassung)|(price|pricing) (change|increase)s?)\\s*\\?/i",
+        "/\\bsubscribing\\b(\\W*$|\\W*to (our|the)\\b)/i",
+        "/^(?!.*\\b(subscription|membership|plan|trial)\\b).*\\bbenefits\\b/i"
+      ]
+    },
+    "konten-dienste": {
+      "note": "The senders of 30-dev.json and 40-konten-dienste.json that have a rule with the list \"abo\". The lists hold for every sender here, but there more is left in the inbox: warnings about the account, receipts, what expires. The list and the rules there are changed together",
+      "patterns": [
+        "coderabbitai",
+        "codesandbox",
+        "noreply@github.com",
+        "wakatime",
+        "/[@.]vercel\\.com(munity)?>/i",
+        "gitkraken",
+        "/[@.]linkedin\\.com>/i",
+        "/[@.]chess\\.com>/i",
+        "/[@.]splitwise\\.com>/i",
+        "/[@.](google|youtube)\\.(com|de)>/i",
+        "/[@.](openai|chatgpt|anthropic|claude)\\.com>/i",
+        "/<[^@>]*_(openai|chatgpt|anthropic|claude)_com_[^@>]*@privaterelay\\.appleid\\.com>/i",
+        "/^[^<]*(openai|anthropic)[^<]*<[^>]*@stripe\\.com>/i",
+        "/[@.](meetup|pinterest|cloudflare|discord|steampowered|autodesk|autodeskcommunications|myfritz|garmin|trello|instagram|devpost|dmarceye|codepen)(\\.com?)?\\.\\w+>/i",
+        "/[@.](fonic|bvg|7pass)\\.de>/i",
+        "/[@.]inwx\\.\\w+>/i",
+        "noreply-mobility@enbw.com",
+        "mail.xing.com",
+        "notify@twitter.com",
+        "/[@.]apple\\.com>/i",
+        "msa@communication.microsoft.com",
+        "windowsinsiderprogram",
+        "accounts.nintendo.com",
+        "/[@.](hytale|render|docker|chromatic|sketchfab|mbed|typeform|nexusmods)\\.com>/i",
+        "/[@.]zoom\\.us>/i",
+        "/[@.](ui|ubnt)\\.com>/i",
+        "codeberg",
+        "getmailbird",
+        "leavemealone",
+        "opencaching",
+        "testflight",
+        "support@github.com",
+        "no-reply@github.com",
+        "/[@.]paddle\\.com>/i"
+      ]
+    },
+    "bank-host-shop": {
+      "note": "The senders of the rules in 10-server.json, 45-geld.json and 50-bestellungen.json that leave warnings about one's own account in the inbox. From them \"warnung\" and \"kundenkonto\" hold here, too. The list and the rules there are changed together",
+      "patterns": [
+        "/[@.](val\\.town|valtown\\.email)\\b/i",
+        "/[@.](hetzner|crowdsec)\\.\\w+/i",
+        "/@([^>\\s]*\\.)?netcup\\.(de|com|net|eu|news)(?![\\w.-])/i",
+        "websiteuptime",
+        "/[@.]dkb\\.de/i",
+        "service@paypal.de",
+        "rechnung.o2online.de",
+        "no-reply@o2.de",
+        "/[@.](e-dis|ews-schoenau|maingau-energie)\\.de/i",
+        "/[@.](trading212|flatex|kontist|finanzguru|shellrecharge|binance)\\.\\w+/i",
+        "shine.co",
+        "lidlpay@lidl.de",
+        "Epic Games",
+        "/[@.](myhermes\\.de|hermesworld\\.com)>/i",
+        "/[@.]amazon\\.de>/i",
+        "/<amazonsmile(-de)?@amazon\\.com>/i",
+        "/@pinguindruck\\.de>/i",
+        "/<pinguindruck@trustedshops\\.com>/i",
+        "dhl.de",
+        "service.dpd.de",
+        "/<noreply@gls-group\\.eu>/i",
+        "/<pkginfo@ups\\.com>/i",
+        "/<mcinfo@ups\\.com>/i",
+        "nespresso",
+        "transaction@notice.aliexpress.com",
+        "service@omio.com"
+      ]
+    },
+    "hoster": {
+      "note": "The senders of the rules in 10-server.json with the list \"eigenes\". The list and the rules there are changed together",
+      "patterns": [
+        "/[@.](val\\.town|valtown\\.email)\\b/i",
+        "/[@.](hetzner|crowdsec)\\.\\w+/i",
+        "/@([^>\\s]*\\.)?netcup\\.(de|com|net|eu|news)(?![\\w.-])/i"
+      ]
+    }
+  },
+  "rules": [
+    {
+      "id": "newsletter-list-unsubscribe",
+      "folder": "lesen",
+      "note": "What gets here from OpenAI and ChatGPT was left in the inbox on purpose (40-konten-dienste.json): an invoice, a failed payment, the subscription. So was what comes from the other services in 30 and 40, only their offers are for reading, and a cancelled event is none, whatever its title says. One's own money and subscription stay from anybody (\"geld\", \"abo\"); a warning about one's own account stays from anybody, too, but not what advertising says with the same words (\"warnung-werbung\"); the notice that a domain, a project or a server of one's own was or will be deleted stays likewise (\"eigenes\" without \"eigenes-werbung\"); changed terms and privacy policies are for reading. What somebody needs in order to sign in (\"anmelden\") stays in the inbox for good from a sender without a rule: there is no folder for it but the one for newsletters",
+      "when": {
+        "all": [
+          { "header": { "list-unsubscribe": "/./" } },
+          {
+            "not": {
+              "subject": [
+                "@anmelden", "@sicherheit", "@vertrag", "@reise", "@buchung-anders", "@zahlung-offen", "/verifizier/i",
+                "/best[aä]tig/i", "/anmeld/i", "/code/i", "/rechnung/i", "/zahlung/i", "/bestellung/i", "/buchung/i",
+                "/vertrag/i", "/k[uü]ndigung/i", "/mahnung/i", "/frist/i",
+                "/\\b(ihre?[rn]?|deine?[rn]?)\\s+dom(ain|[äa]ne)/i", "/lastschrift/i"
+              ]
+            }
+          },
+          { "not": { "all": [{ "subject": "@geld" }, { "not": { "subject": "@nur-lesen" } }] } },
+          { "not": { "all": [{ "subject": "@abo" }, { "not": { "subject": ["@angebot", "@nur-lesen"] } }] } },
+          { "not": { "all": [{ "from": "@projekte" }, { "subject": "@projekt-fragen" }] } },
+          { "not": { "all": [{ "from": "@nachrichten-absender" }, { "subject": "@nachrichten" }] } },
+          { "not": { "from": "@openai-echt" } },
+          { "not": { "all": [{ "from": "@konten-dienste" }, { "not": { "subject": "@angebot" } }] } },
+          {
+            "not": {
+              "all": [
+                { "from": "@bank-host-shop" },
+                { "subject": ["@warnung", "@kundenkonto"] },
+                { "not": { "subject": "@ratgeber" } }
+              ]
+            }
+          },
+          {
+            "not": {
+              "all": [
+                { "from": ["@hoster", "@konten-dienste"] },
+                { "subject": "@eigenes" },
+                { "not": { "subject": ["@ratgeber", "@wartung"] } }
+              ]
+            }
+          },
+          {
+            "not": {
+              "all": [
+                { "subject": ["@warnung", "@kundenkonto"] },
+                { "not": { "subject": ["@ratgeber", "@warnung-werbung"] } }
+              ]
+            }
+          },
+          {
+            "not": {
+              "all": [
+                { "subject": "@eigenes" },
+                { "not": { "subject": ["@ratgeber", "@wartung", "@warnung-werbung", "@eigenes-werbung"] } }
+              ]
+            }
+          },
+          { "not": { "all": [{ "from": "@konten-dienste" }, { "subject": ["@termin", "@termin-wort"] }] } },
+          {
+            "not": {
+              "all": [{ "subject": ["@termin", "@termin-weitere"] }, { "not": { "subject": "@termin-bericht" } }]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

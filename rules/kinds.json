@@ -1,0 +1,61 @@
+{
+  "$schema": "kinds.schema.json",
+  "about": "Kinds of mail, named in rules with \"kind\": the same sign weighs differently with an invoice and with a newsletter. A kind only says what a mail claims to be, never whether that is true. By the subject alone, so that a rule with a kind needs no text.",
+  "lists": {
+    "zugang": {
+      "note": "What such a warning is about",
+      "patterns": [
+        "/\\b(konto|kontos|account|postfach|mailbox|zugang|zugriff|access|passwor[dt]|kennwort|domain)\\b/i",
+        "/speicher|storage|cloud|\\b\\d+ ?gb\\b|ihre dateien/i"
+      ]
+    },
+    "druck": {
+      "note": "What it threatens with, or what one is to do at once",
+      "patterns": [
+        "/gesperrt|sperrung|eingeschr[äa]nkt|deaktiviert|ausgesetzt|pausiert|herabgestuft|gel[öo]scht/i",
+        "/l[äa]uft (bald |heute |morgen )?ab\\b|abgelaufen|zur neige|\\bvoll\\b|letzte (chance|mahnung|warnung)/i",
+        "/handlungsbedarf|dringend|sofort|umgehend|warnung|best[äa]tigen|verifizier|erweitern sie|wichtiger hinweis/i",
+        "/\\b(locked|suspended|expired?|expires|denied|verify|full|urgent)\\b/i"
+      ]
+    }
+  },
+  "kinds": [
+    {
+      "key": "newsletter",
+      "name": "ein Rundbrief",
+      "note": "Can be unsubscribed from, or comes through a mailing list",
+      "when": { "any": [{ "header": { "list-unsubscribe": "/./" } }, { "listId": "/./" }] }
+    },
+    {
+      "key": "reply",
+      "name": "eine Antwort oder Weiterleitung",
+      "when": { "subject": "/^\\W*(re|aw|antw|wg|fwd?)\\s*:/i" }
+    },
+    {
+      "key": "invoice",
+      "name": "eine Rechnung",
+      "note": "Also credit notes and reminders. Not: calculations, advertising about the electricity bill, a changed invoice address, purchase on account",
+      "when": {
+        "subject": [
+          "/(?<!strom|gas|energie|heizkosten|zahnarzt|\\bbe|[üu]berschuss-|auf )rechnung(?!s?(adresse|wesen|programm|software|art))/i",
+          "/gutschrift(?!en? sichern)/i", "/mahnung/i", "/zahlungs(erinnerung|kl[äa]rung|avis|aufforderung)/i",
+          "/\\b(invoice|receipt|credit note)\\b/i"
+        ]
+      }
+    },
+    {
+      "key": "parcel",
+      "name": "eine Paketmeldung",
+      "when": {
+        "subject": [
+          "/\\b(paket|p[äa]ckchen|sendung|zustell|parcel|shipment)/i", "/(versand|liefer)(benachrichtigung|status)/i"
+        ]
+      }
+    },
+    {
+      "key": "account-warning",
+      "name": "eine Warnung zu Konto oder Speicher",
+      "when": { "all": [{ "subject": "@zugang" }, { "subject": "@druck" }] }
+    }
+  ]
+}

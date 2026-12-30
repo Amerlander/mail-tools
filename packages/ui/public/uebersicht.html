@@ -1,0 +1,41 @@
+<section data-ansicht="uebersicht" class="uebersicht" aria-labelledby="ue-titel" hidden>
+  <div class="seitenkopf">
+    <div id="ue-status" class="ue-status">
+      <h2 id="ue-titel">Übersicht</h2>
+      <p class="hinweis">Lade Übersicht …</p>
+    </div>
+    <button type="button" id="btn-kurz" class="primaer" aria-describedby="ue-hinweis" hidden>Jetzt synchronisieren</button>
+  </div>
+  <!-- The assistant was left before its end (einrichtung.js) -->
+  <div id="ue-einrichtung" class="fassung" hidden>
+    <p id="ue-einrichtung-text"></p>
+    <a class="knopf primaer" href="#einrichtung">Einrichtung fortsetzen</a>
+  </div>
+  <ul id="ue-probleme" class="ue-probleme" aria-label="Probleme" hidden></ul>
+  <!-- Only in a new installation; later the line below the heading says when it ran and runs next -->
+  <p id="ue-plan" class="hinweis ue-plan" hidden><span id="ue-hinweis"></span> <span id="ue-naechster"></span></p>
+
+  <div id="ue-lauf" class="fortschritt" hidden>
+    <div class="fortschritt-kopf">
+      <p id="ue-lauf-titel" aria-live="polite"></p>
+      <button type="button" id="ue-abbrechen">Abbrechen</button>
+    </div>
+    <div id="ue-balken"></div>
+    <p class="laufzeit"><span id="ue-lauf-text"></span> <a id="ue-lauf-ansehen" href="#postfaecher">Im Einzelnen</a></p>
+    <p id="ue-tresor" class="warnung" hidden></p>
+  </div>
+  <div id="ue-ergebnis" aria-live="polite"></div>
+  <!-- What the full match has to ask (abgleichfrage.js) -->
+  <div id="ue-abgleich" hidden></div>
+  <!-- Mails that would lie elsewhere since the rules changed (regelhinweis.js) -->
+  <div id="ue-regelhinweis" class="ergebnis hinweis-zeile" role="status" hidden></div>
+
+  <!-- After the assistant, until the owner closes it -->
+  <div id="ue-schritte" class="abschnitt" hidden></div>
+
+  <div id="ue-braucht" class="abschnitt" hidden></div>
+  <div id="ue-spam" class="abschnitt" hidden></div>
+  <!-- Mails to notice that ask for nothing (durchgehen.js) -->
+  <div id="ue-vorschlaege" class="abschnitt" hidden></div>
+  <div id="ue-sortiert" class="abschnitt" hidden></div>
+</section>

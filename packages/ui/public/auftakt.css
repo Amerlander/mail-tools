@@ -1,0 +1,24 @@
+/* The opening film (auftakt.js). It has its own light, from night to morning, so its few colours are its own too (DESIGN.md, "The opening film"). */
+#auftakt { --nacht: #020b08; --auf-nacht: #dfe9e4; --auf-tag: #1b1c1d; }
+/* Until it is decided whether it runs, and until it covers the page. If the program does not start at all, the page shows by itself. */
+.auftakt-warten body > :not(#auftakt) { visibility: hidden; animation: auftakt-doch 0s 5s forwards; }
+@keyframes auftakt-doch { to { visibility: visible; } }
+.auftakt-laeuft { overflow: hidden; }
+
+#auftakt { position: fixed; inset: 0; z-index: 1000; overflow: hidden; outline: none; background: var(--nacht); color: var(--auf-tag); animation: auftakt-da .35s ease-out; }
+#auftakt canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#auftakt p { position: absolute; inset: 13vh 16px auto; margin: 0; text-align: center; font-size: clamp(26px, min(4vw, 7vh), 62px); font-weight: 600; line-height: 1.16; letter-spacing: -.018em; pointer-events: none; }
+#auftakt p span { display: block; will-change: opacity, transform; }
+#auftakt button { position: absolute; right: 24px; bottom: 20px; min-height: 40px; padding: 0 14px; border: 0; background: color-mix(in srgb, var(--nacht) 55%, transparent); color: var(--auf-nacht); transition: color .6s, background-color .6s, opacity .2s; }
+#auftakt.hell button { background: rgb(255 255 255 / .45); color: var(--auf-tag); }
+#auftakt button:hover { text-decoration: underline; text-underline-offset: .2em; }
+#auftakt button:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+
+/* The sheet has become the form: its words come onto it one after the other */
+.auftakt-leer > * { opacity: 0; }
+.auftakt-kommt > * { animation: auftakt-kommt .7s cubic-bezier(.2, .7, .2, 1) both; }
+.auftakt-kommt > :nth-child(n+2) { animation-delay: .1s; }
+.auftakt-kommt > :nth-child(n+4) { animation-delay: .2s; }
+@keyframes auftakt-kommt { from { opacity: 0; transform: translateY(10px); } }
+@keyframes auftakt-da { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #auftakt, .auftakt-kommt > * { animation: none; } }

@@ -1,0 +1,132 @@
+{
+  "$schema": "../rules.schema.json",
+  "about": "What somebody needs in order to sign in with a bank, a payment service, a shop, a hosting provider or an account service stays in the inbox while it is good for something: a code for 15 minutes, a link for 24 hours, counted from the arrival on the mail server. After that these rules no longer match, and the rule for the sender (10, 30, 40, 45, 50, 70) sorts the mail with the next run. After 08-phishing.json, so forgeries never wait here. Senders that also advertise (60-werbung.json) wait too, in rules of their own, because \"your code\" is mostly a discount there. After that 60 puts their codes and links among the notifications, never among the newsletters.",
+  "lists": {
+    "absender": {
+      "note": "The senders of the rules in 10-server.json, 30-dev.json, 40-konten-dienste.json, 45-geld.json, 50-bestellungen.json and 70-lesen.json that sort by sender alone, or all but a few exceptions: one that is added there belongs here too. Left out are those with nothing to sign in to (Proxmox VE, Let's Encrypt, DMARC reports, newsletter addresses), and those whose links stay for good without it: ELSTER has no rule, Kleinanzeigen only one by the subject",
+      "patterns": [
+        "/[@.](hetzner|crowdsec)\\.\\w+/i",
+        "/@([^>\\s]*\\.)?netcup\\.(de|com|net|eu|news)(?![\\w.-])/i",
+        "/[@.](val\\.town|valtown\\.email)\\b/i",
+        "websiteuptime",
+        "/[@.]dkb\\.de/i",
+        "service@paypal.de",
+        "rechnung.o2online.de",
+        "no-reply@o2.de",
+        "/[@.](e-dis|ews-schoenau|maingau-energie)\\.de/i",
+        "/[@.](trading212|flatex|kontist|finanzguru|shellrecharge|binance)\\.\\w+/i",
+        "shine.co",
+        "lidlpay@lidl.de",
+        "Epic Games",
+        "/[@.](myhermes\\.de|hermesworld\\.com)>/i",
+        "/[@.]amazon\\.de>/i",
+        "/<amazonsmile(-de)?@amazon\\.com>/i",
+        "/@pinguindruck\\.de>/i",
+        "dhl.de",
+        "service.dpd.de",
+        "/<noreply@gls-group\\.eu>/i",
+        "/<pkginfo@ups\\.com>/i",
+        "nespresso",
+        "service@omio.com",
+        "transaction@notice.aliexpress.com",
+        "coderabbitai",
+        "codesandbox",
+        "noreply@github.com",
+        "wakatime",
+        "/[@.]vercel\\.com(munity)?>/i",
+        "gitkraken",
+        "/[@.]linkedin\\.com>/i",
+        "/[@.]chess\\.com>/i",
+        "/[@.]splitwise\\.com>/i",
+        "/[@.](google|youtube)\\.(com|de)>/i",
+        "/[@.](openai|chatgpt|anthropic|claude)\\.com>/i",
+        "/<[^@>]*_(openai|chatgpt|anthropic|claude)_com_[^@>]*@privaterelay\\.appleid\\.com>/i",
+        "/[@.](meetup|pinterest|cloudflare|discord|steampowered|autodesk|autodeskcommunications|myfritz|garmin|trello|instagram|devpost|dmarceye|codepen)(\\.com?)?\\.\\w+>/i",
+        "/[@.](fonic|bvg|7pass)\\.de>/i",
+        "/[@.]inwx\\.\\w+>/i",
+        "noreply-mobility@enbw.com",
+        "mail.xing.com",
+        "notify@twitter.com",
+        "/[@.]apple\\.com>/i",
+        "msa@communication.microsoft.com",
+        "windowsinsiderprogram",
+        "accounts.nintendo.com",
+        "/[@.](hytale|render|docker|chromatic|sketchfab|mbed|typeform|nexusmods)\\.com>/i",
+        "/[@.]zoom\\.us>/i",
+        "/[@.](ui|ubnt)\\.com>/i",
+        "codeberg",
+        "getmailbird",
+        "leavemealone",
+        "opencaching",
+        "testflight",
+        "support@github.com",
+        "no-reply@github.com",
+        "/[@.]paddle\\.com>/i",
+        "scribehow.com",
+        "lottiefiles",
+        "mein-grundeinkommen",
+        "/[@.]mapbox\\.com/i",
+        "/[@.]buhl\\.de/i",
+        "opensap",
+        "e-recht24"
+      ]
+    }
+  },
+  "rules": [
+    {
+      "id": "anmelden-code",
+      "folder": "posteingang",
+      "note": "Codes are good for a few minutes. Not if the mail provider's check of the sender failed: then it is a forgery and nothing to wait for. GitHub's notifications carry the name of a bot or a person and the title of an issue (\"Fix the sign-in code\"), but never a code",
+      "when": {
+        "all": [
+          { "from": "@absender" },
+          { "not": { "from": "notifications@github.com" } },
+          { "subject": ["@code", "@dein-code"] },
+          { "youngerThan": "15m" },
+          { "not": { "origin": "failed" } }
+        ]
+      }
+    },
+    {
+      "id": "anmelden-link",
+      "folder": "posteingang",
+      "note": "Links are mostly good for a day. Also where the subject does not tell whether there is a code or a link in the mail",
+      "when": {
+        "all": [
+          { "from": "@absender" },
+          { "not": { "from": "notifications@github.com" } },
+          { "subject": "@link" },
+          { "not": { "subject": ["@code", "@dein-code"] } },
+          { "youngerThan": "24h" },
+          { "not": { "origin": "failed" } }
+        ]
+      }
+    },
+    {
+      "id": "anmelden-code-werbung",
+      "folder": "posteingang",
+      "note": "The same for senders that also advertise, but without \"your code\": that is mostly a discount and goes to the newsletters at once",
+      "when": {
+        "all": [
+          { "from": "@werbung-absender" },
+          { "subject": "@code" },
+          { "youngerThan": "15m" },
+          { "not": { "origin": "failed" } }
+        ]
+      }
+    },
+    {
+      "id": "anmelden-link-werbung",
+      "folder": "posteingang",
+      "when": {
+        "all": [
+          { "from": "@werbung-absender" },
+          { "subject": "@link" },
+          { "not": { "subject": "@code" } },
+          { "youngerThan": "24h" },
+          { "not": { "origin": "failed" } }
+        ]
+      }
+    }
+  ]
+}

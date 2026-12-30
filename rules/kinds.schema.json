@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Kinds of mail (kinds.json in a rule folder)",
+  "description": "Conditions and lists as in the rule files (rules.schema.json)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["kinds"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "about": { "type": "string" },
+    "lists": { "$ref": "rules.schema.json#/properties/lists" },
+    "kinds": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["key", "name", "when"],
+        "properties": {
+          "key": { "$ref": "rules.schema.json#/$defs/kindKey", "description": "Named by rules with \"kind\"" },
+          "name": { "type": "string", "minLength": 1, "description": "For the interface, as in „die Mail ist eine Rechnung“: with the article" },
+          "note": { "type": "string" },
+          "when": { "$ref": "rules.schema.json#/$defs/when", "description": "May name the kinds before it" }
+        }
+      }
+    }
+  }
+}

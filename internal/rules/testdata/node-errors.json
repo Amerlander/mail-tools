@@ -1,0 +1,307 @@
+{
+ "module": "internal/rules/testdata/engine.mjs",
+ "calls": [
+  {
+   "fn": "compileErrors",
+   "args": [
+    [
+     {
+      "rules": [
+       {
+        "folder": "gibtsnicht",
+        "id": "x",
+        "when": {
+         "from": "a"
+        }
+       }
+      ]
+     },
+     {
+      "rules": [
+       {
+        "folder": "dev",
+        "id": "x",
+        "kommentar": "nein",
+        "when": {
+         "from": "a"
+        }
+       }
+      ]
+     },
+     {
+      "rules": [
+       {
+        "folder": "dev",
+        "id": "x",
+        "when": {
+         "all": [
+          {
+           "frm": "a"
+          }
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "regeln": [],
+      "rules": []
+     },
+     {
+      "rules": [
+       {
+        "folder": "dev",
+        "id": "x",
+        "when": {
+         "subject": [
+          "ok",
+          "/(offen/i"
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "rules": [
+       {
+        "folder": "dev",
+        "id": "r",
+        "when": {
+         "from": "/a/g"
+        }
+       }
+      ]
+     },
+     {
+      "rules": [
+       {
+        "folder": "dev",
+        "id": "r",
+        "when": {
+         "from": "/pfad/datei"
+        }
+       }
+      ]
+     },
+     {
+      "rules": [
+       {
+        "folder": "dev",
+        "id": "r",
+        "when": {
+         "from": "@muster.example"
+        }
+       }
+      ]
+     },
+     {
+      "lists": {
+       "a": {
+        "patterns": [
+         "@b"
+        ]
+       },
+       "b": {
+        "patterns": [
+         "@a"
+        ]
+       }
+      },
+      "rules": [
+       {
+        "folder": "dev",
+        "id": "r",
+        "when": {
+         "from": "@a"
+        }
+       }
+      ]
+     },
+     {
+      "lists": {
+       "a": {
+        "patterns": [
+         "/[/"
+        ]
+       }
+      },
+      "rules": []
+     },
+     {
+      "rules": [
+       {
+        "folder": "dev",
+        "when": {
+         "from": "a"
+        }
+       }
+      ]
+     },
+     {
+      "rules": [
+       {
+        "folder": "dev",
+        "id": "x"
+       }
+      ]
+     },
+     {
+      "rules": [
+       {
+        "folder": "dev",
+        "id": "r",
+        "when": {}
+       }
+      ]
+     },
+     {
+      "rules": [
+       {
+        "folder": "dev",
+        "id": "r",
+        "when": {
+         "from": ""
+        }
+       }
+      ]
+     },
+     {
+      "rules": [
+       {
+        "folder": "dev",
+        "id": "r",
+        "when": {
+         "bodyScore": {
+          "patterns": [
+           "a"
+          ]
+         }
+        }
+       }
+      ]
+     },
+     {
+      "rules": [
+       {
+        "folder": "dev",
+        "id": "r",
+        "when": {
+         "bodyScore": {
+          "min": 3,
+          "patterns": [
+           "a",
+           "b"
+          ]
+         }
+        }
+       }
+      ]
+     },
+     {
+      "rules": [
+       {
+        "folder": "dev",
+        "id": "r",
+        "when": {
+         "since": "1.1.2026"
+        }
+       }
+      ]
+     },
+     {
+      "rules": [
+       {
+        "folder": "dev",
+        "id": "r",
+        "when": {
+         "since": "2026-13-01"
+        }
+       }
+      ]
+     },
+     {
+      "about": "x"
+     },
+     {
+      "about": 1,
+      "rules": []
+     },
+     {
+      "rules": [
+       {
+        "folder": "dev",
+        "id": "x",
+        "sources": [],
+        "when": {
+         "from": "a"
+        }
+       }
+      ]
+     },
+     {
+      "lists": {
+       "A": {
+        "patterns": [
+         "a"
+        ]
+       }
+      },
+      "rules": []
+     },
+     {
+      "rules": [
+       {
+        "folder": "dev",
+        "id": "r",
+        "when": {
+         "header": {}
+        }
+       }
+      ]
+     },
+     {
+      "rules": [
+       {
+        "folder": "dev",
+        "id": "r",
+        "when": {
+         "from": []
+        }
+       }
+      ]
+     }
+    ]
+   ]
+  }
+ ],
+ "results": [
+  {
+   "value": [
+    "common/99-test.json, Regel \"x\": unbekannter Ordner-Schluessel \"gibtsnicht\" (siehe src/folders.js)",
+    "common/99-test.json, Regel \"x\": unbekannter Schluessel \"kommentar\" (erlaubt: id, folder, note, when, sources)",
+    "common/99-test.json, Regel \"x\", when.all[0].frm: unbekannter Matcher \"frm\" (erlaubt: from, to, subject, listId, body, header, since, before, bodyScore, all, any, not)",
+    "common/99-test.json: unbekannter Schluessel \"regeln\" (erlaubt: $schema, about, lists, rules)",
+    "common/99-test.json, Regel \"x\", when.subject[1]: kaputte Regex /(offen/i: Invalid regular expression: /(offen/i: Unterminated group",
+    "common/99-test.json, Regel \"r\", when.from: Regex /a/g: erlaubte Flags sind i, m, s (Text, der so aussieht, als { \"text\": ... } schreiben)",
+    "common/99-test.json, Regel \"r\", when.from: Regex /pfad/datei: erlaubte Flags sind i, m, s (Text, der so aussieht, als { \"text\": ... } schreiben)",
+    "common/99-test.json, Regel \"r\", when.from: unbekannte Liste \"@muster.example\" (Text, der mit @ beginnt, als { \"text\": \"@muster.example\" } schreiben)",
+    "common/99-test.json, Liste \"b\", patterns[0]: Liste \"@a\" bindet sich selbst ein",
+    "common/99-test.json, Liste \"a\", patterns[0]: kaputte Regex /[/: Invalid regular expression: /[/: Unterminated character class",
+    "common/99-test.json, Regel Nr. 1: \"id\" fehlt",
+    "common/99-test.json, Regel \"x\": \"when\" fehlt",
+    "common/99-test.json, Regel \"r\", when: leere Bedingung",
+    "common/99-test.json, Regel \"r\", when.from: Muster muss nicht leerer Text, \"/regex/flags\", \"@liste\" oder eine Liste davon sein",
+    "common/99-test.json, Regel \"r\", when.bodyScore.min: erwartet eine ganze Zahl ab 1",
+    "common/99-test.json, Regel \"r\", when.bodyScore.min: 3 ist mehr als die 2 Eintraege, die Bedingung traefe nie",
+    "common/99-test.json, Regel \"r\", when.since: Datum als \"JJJJ-MM-TT\"",
+    "common/99-test.json, Regel \"r\", when.since: Datum als \"JJJJ-MM-TT\"",
+    "common/99-test.json: \"rules\" fehlt oder ist keine Liste",
+    "common/99-test.json: \"about\" muss Text sein",
+    "common/99-test.json, Regel \"x\": \"sources\" muss eine nicht leere Liste von Ordnernamen sein",
+    "common/99-test.json, Liste \"A\": Name nur aus a-z, 0-9 und -",
+    "common/99-test.json, Regel \"r\", when.header: erwartet { \"kopfzeile\": Muster }",
+    "common/99-test.json, Regel \"r\", when.from: leere Liste"
+   ]
+  }
+ ]
+}

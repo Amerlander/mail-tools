@@ -1,0 +1,203 @@
+package backup
+
+import (
+	"bytes"
+	"context"
+	"fmt"
+	"net/url"
+	"os"
+	"path"
+	"path/filepath"
+	"strings"
+	"sync"
+
+	htmltomarkdown "github.com/JohannesKaufmann/html-to-markdown/v2"
+	"golang.org/x/net/html"
+	"golang.org/x/net/html/atom"
+)
+
+// Markdown einer Mail wie convertEmailToMarkdown, mit html-to-markdown statt turndown. Kein Code liest die .md;
+// sie ist zum Anschauen da. Bewusst anders als Node:
+//   - Mails ohne HTML: der Text unveraendert (Node: textAsHtml durch turndown).
+//   - Anhaenge als [Dateiname](cid) statt [undefined](cid).
+//   - Images on the internet: only if the owner wants it and not for every mail (images.go), http(s) only. One that is not loaded keeps its
+//     address (Node fell back to the text of the whole mail then). Local paths are never read.
+
+// imageExt wie path.extname(new URL(src).pathname).slice(1) || 'jpg', nur Buchstaben und Ziffern.
+func imageExt(u *url.URL) string {
+	ext := strings.TrimPrefix(path.Ext(u.Path), ".")
+	for _, r := range ext {
+		if !(r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9') || len(ext) > 10 {
+			return "jpg"
+		}
+	}
+	if ext == "" {
+		return "jpg"
+	}
+	return ext
+}
+
+func attr(n *html.Node, key string) (string, bool) {
+	for _, a := range n.Attr {
+		if a.Key == key {
+			return a.Val, true
+		}
+	}
+	return "", false
+}
+
+func setAttr(n *html.Node, key, val string) {
+	for i := range n.Attr {
+		if n.Attr[i].Key == key {
+			n.Attr[i].Val = val
+			return
+		}
+	}
+	n.Attr = append(n.Attr, html.Attribute{Key: key, Val: val})
+}
+
+// localizeImages laedt externe Bilder nach assetsDir (1.png, 2.jpg, … in der Reihenfolge im Dokument) und setzt
+// src auf ./assets/<name>. Entfernt vorher CSS (style, link rel=stylesheet). fetch nil: loads nothing.
+func localizeImages(ctx context.Context, doc *html.Node, assetsDir string, fetch ImageFetcher) {
+	var imgs, remove []*html.Node
+	var walk func(*html.Node)
+	walk = func(n *html.Node) {
+		if n.Type == html.ElementNode {
+			switch n.DataAtom {
+			case atom.Style:
+				remove = append(remove, n)
+				return
+			case atom.Link:
+				if rel, _ := attr(n, "rel"); rel == "stylesheet" {
+					remove = append(remove, n)
+					return
+				}
+			case atom.Img:
+				imgs = append(imgs, n)
+			}
+		}
+		for c := n.FirstChild; c != nil; c = c.NextSibling {
+			walk(c)
+		}
+	}
+	walk(doc)
+	for _, n := range remove {
+		n.Parent.RemoveChild(n)
+	}
+	if fetch == nil {
+		return
+	}
+
+	type job struct {
+		n    *html.Node
+		u    *url.URL
+		data []byte
+	}
+	var jobs []*job
+	for _, n := range imgs {
+		src, _ := attr(n, "src")
+		if strings.HasPrefix(src, "data:image/") {
+			continue // eingebettet (auch cid:-Bilder, die mailparse eingesetzt hat)
+		}
+		u, err := url.Parse(src)
+		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+			continue
+		}
+		jobs = append(jobs, &job{n: n, u: u})
+	}
+	if len(jobs) == 0 {
+		return
+	}
+	ch := make(chan *job)
+	var wg sync.WaitGroup
+	for range min(imageWorkers, len(jobs)) {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for j := range ch {
+				if ctx.Err() == nil {
+					j.data, _ = fetch(ctx, j.u.String())
+				}
+			}
+		}()
+	}
+	for _, j := range jobs {
+		ch <- j
+	}
+	close(ch)
+	wg.Wait()
+	counter := 1
+	for _, j := range jobs {
+		if j.data == nil {
+			continue
+		}
+		name := fmt.Sprintf("%d.%s", counter, imageExt(j.u))
+		if err := os.WriteFile(filepath.Join(assetsDir, name), j.data, 0o644); err != nil {
+			continue
+		}
+		setAttr(j.n, "src", "./assets/"+name)
+		counter++
+	}
+}
+
+// htmlToMarkdown: Bilder lokal ablegen, dann html-to-markdown (Fehler und Panik: ok false).
+func htmlToMarkdown(ctx context.Context, src, assetsDir string, fetch ImageFetcher) (md string, ok bool) {
+	defer func() {
+		if recover() != nil {
+			md, ok = "", false
+		}
+	}()
+	doc, err := html.Parse(strings.NewReader(src))
+	if err != nil {
+		return "", false
+	}
+	localizeImages(ctx, doc, assetsDir, fetch)
+	out, err := htmltomarkdown.ConvertNode(doc)
+	if err != nil {
+		return "", false
+	}
+	return string(out), true
+}
+
+// MailMarkdown bildet den Inhalt der .md und legt assetsDir an (auch ohne Bilder, wie in Node).
+func MailMarkdown(ctx context.Context, msg *Message, assetsDir string, fetch ImageFetcher) string {
+	os.MkdirAll(assetsDir, 0o755)
+	m := msg.Mail
+	or := func(s, alt string) string {
+		if s == "" {
+			return alt
+		}
+		return s
+	}
+	from, to := "", ""
+	if m.From != nil {
+		from = m.From.Text
+	}
+	if m.To != nil {
+		to = m.To.Text
+	}
+	var atts []string
+	for _, a := range m.Attachments {
+		atts = append(atts, fmt.Sprintf("[%s](%s)", a.Filename, a.CID))
+	}
+	body := m.Text
+	if m.HasHTML {
+		if md, ok := htmlToMarkdown(ctx, m.HTML, assetsDir, fetch); ok {
+			body = md
+		}
+	}
+	spamState := ""
+	if m.Headers.String("x-spam-level") != "" || m.Headers.String("x-spam") != "" {
+		spamState = fmt.Sprintf("# Spam: %s: %s", m.Headers.String("x-spam"), m.Headers.String("x-spam-level"))
+	}
+	var b bytes.Buffer
+	fmt.Fprintf(&b, "%s\n  \n### Email Metadata:\n", spamState)
+	fmt.Fprintf(&b, "- **Mailbox:** %s\n", or(msg.Mailbox.Name, "Unknown Mailbox"))
+	fmt.Fprintf(&b, "- **From:** %s\n", or(from, "Unknown Sender"))
+	fmt.Fprintf(&b, "- **To:** %s\n", or(to, "Unknown Receiver"))
+	fmt.Fprintf(&b, "- **Subject:** %s\n", or(m.Subject, "No Subject"))
+	fmt.Fprintf(&b, "- **Date:** %s\n", DateString(m))
+	fmt.Fprintf(&b, "- **Attachments:** %s\n", or(strings.Join(atts, ", "), "None"))
+	fmt.Fprintf(&b, "\n### Email Body:\n\n%s", body)
+	return b.String()
+}

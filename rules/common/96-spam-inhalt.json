@@ -1,0 +1,556 @@
+{
+  "$schema": "../rules.schema.json",
+  "about": "Inhaltsregeln: Spam, der sich nur am Mailtext erkennen laesst (Advertorials mit Fantasie-Absendern, wechselnden Domains, harmlosen Betreffs, ohne List-Unsubscribe). Laufen NUR im zweiten Durchgang: fuer Mails, auf die keine Absender-/Betreff-/Kopfzeilen-Regel zutraf (siehe CLAUDE.md, \"Inhaltsregeln\"). Die Dateireihenfolge zaehlt hier nur unter den Inhaltsregeln selbst. Vorsichtsprinzip: lieber eine Spam-Mail im Posteingang lassen als eine echte Kunden-/Geschaeftsmail wegsortieren. Deshalb: einzelne Woerter reichen nie; nur eindeutige Kennzeichnungen (@stark) allein, sonst mehrere Signale (bodyScore). Mails mit typischen Geschaeftsmerkmalen (@geschaeft) werden von keiner Inhaltsregel angefasst (inhalt-betrug-netcup and the three rules after it allow invoice and customer numbers, they are part of the scheme). Text-Muster: ohne Gross/Klein, ä=ae, ß=ss, Bindestrich = Leerzeichen, Zeilenumbrueche = Leerzeichen. Regex-Muster: gegen den Text mit Umlauten, Zeilenumbrueche als ein Leerzeichen (Flag i setzen). Der Advertorial-Block (@stark, oder zwei @advertorial, oder ein @advertorial mit zwei @schwach) steht in beiden Advertorial-Regeln gleich.",
+  "lists": {
+    "stark": {
+      "note": "Eindeutige Kennzeichnungen von Werbe-Advertorials: ein Treffer reicht. Die Regex ist ein Abmelde-Link auf fremdem Cloud-Speicher.",
+      "patterns": [
+        "diese e-mail ist eine werbeanzeige",
+        "diese nachricht ist eine werbeanzeige",
+        "/storage\\.googleapis\\.com\\/\\S*unsub/i"
+      ]
+    },
+    "advertorial": {
+      "note": "Typische Advertorial-Bausteine (je Eintrag ein Signal)",
+      "patterns": [
+        "/produkt[-\\s]?testbericht/i",
+        "/bewertung:?\\s*\\d[.,]\\d\\s*\\/\\s*5(?:[.,]0)?\\s*\\(\\s*[\\d.]+\\s*(stimmen|bewertungen)/i",
+        "offizieller direktbezug",
+        "/max(\\.|imal)?\\s*\\d+\\s*(stück\\s*)?pro\\s*haushalt/i",
+        "/r[üu]e?ckerstattungsquote/i",
+        "/verf[üu]e?gbarkeit\\s*(&|und|&amp;)\\s*preis(e)?\\s*pr[üu]e?fen/i",
+        "/exklusiv(er|es)?\\s*(online)?\\s*(rabatt|angebot)\\s*f[üu]r\\s*(unsere\\s*)?leser/i"
+      ]
+    },
+    "schwach": {
+      "note": "Schwache Bausteine: kommen auch in serioeser Werbung oder echten Projektmails vor (\"im Praxistest hat sich gezeigt, das Ergebnis variiert je nach Scanner\"), zaehlen nur zusammen mit einem @advertorial-Signal",
+      "patterns": [
+        "praxistest",
+        "/(das|die)\\s*ergebnis(se)?\\s*(variiert|variieren|k[öo]e?nnen\\s*variieren)/i",
+        "/nur\\s*(noch)?\\s*(heute|f[üu]r kurze zeit)\\s*(zum|im)\\s*(aktions|sonder|einf[üu]hrungs)preis/i",
+        "/bis\\s*zu\\s*\\d{2}\\s*%\\s*rabatt/i",
+        "/\\d+[-\\s]tage[-\\s]geld[-\\s]zur[üu]e?ck[-\\s]garantie/i",
+        "/solange\\s*(der\\s*)?vorrat\\s*reicht/i",
+        "/jetzt\\s*(bestellen|sichern)\\s*(→|->|»|>)/i"
+      ]
+    },
+    "gesundheit": {
+      "note": "Gesundheits-/Abnehm-/Potenz-Themen (allein kein Spam-Signal)",
+      "patterns": [
+        "/nahrungserg[äa]e?nzung/i",
+        "/kapseln/i",
+        "/gelenk/i",
+        "/arthrose/i",
+        "/abnehm/i",
+        "/fettverbrenn/i",
+        "/stoffwechsel/i",
+        "/blutzucker/i",
+        "/diabetes/i",
+        "/cholesterin/i",
+        "/blutdruck/i",
+        "/potenz/i",
+        "/erektion/i",
+        "/libido/i",
+        "/prostata/i",
+        "/testosteron/i",
+        "/tinnitus/i",
+        "/h[öo]e?rverlust/i",
+        "/nagelpilz/i",
+        "/haarausfall/i",
+        "/darmflora/i",
+        "/hei[ßs]hunger/i",
+        "/\\d+\\s*kilo\\b/i",
+        "/\\d+\\s*kg\\s*(abgenommen|verloren|weniger)/i"
+      ]
+    },
+    "betrug-scam": {
+      "note": "Betrug (Phishing, Erbschaft, Gewinn): erst ab zwei Signalen",
+      "patterns": [
+        "/erbschaft|nachlass\\s*(von|des|ihres)/i",
+        "/verstorbene[nrm]?\\s*(kunde|kunden|mandant|mandanten|klient)/i",
+        "/(ihr|einen)\\s*gewinn\\s*(von|in h[öo]he)|sie\\s*(haben|wurden)\\s*\\S*\\s*(als\\s*)?(gewinner|ausgelost)/i",
+        "/(bearbeitungs|freigabe|überweisungs|ueberweisungs|transfer)geb[üu]hr/i",
+        "/western\\s*union|moneygram|bitcoin[-\\s]?(wallet|adresse)/i",
+        "/\\d+[.,]?\\d*\\s*(millionen|mio\\.?)\\s*(euro|eur|us-?dollar|usd|\\$|€)/i",
+        "/streng\\s*vertraulich|absolute\\s*diskretion/i"
+      ]
+    },
+    "betrug-drohung": {
+      "note": "Drohung/Druck rund um Konto oder Zahlung (mindestens zwei verschiedene davon muessen vorkommen) ...",
+      "patterns": [
+        "/(konto|zugang|passwort|kennwort|identit[äa]t|daten)\\S*\\s+.{0,60}(sofort|umgehend|unverz[üu]glich)\\s+.{0,20}(best[äa]tigen|verifizieren|aktualisieren)/i",
+        "/(sofort|umgehend|unverz[üu]glich)\\s+(ihr(e|en)?\\s+)?(konto|zugang|passwort|kennwort|daten|identit[äa]t)\\S*\\s+(zu\\s+)?(best[äa]tigen|verifizieren|aktualisieren)/i",
+        "/(best[äa]tigen|verifizieren|aktualisieren)\\s+sie\\s+(bitte\\s+)?(sofort|umgehend|unverz[üu]glich)\\s+(ihr(e|en)?\\s+)?(konto|zugang|passwort|kennwort|daten|identit[äa]t)/i",
+        "/zahlung\\s+(ist\\s+|wurde\\s+)?fehlgeschlagen.{0,200}(link|klicken|hier)/i",
+        "/(konto|zugang|account|postfach)\\s+(wird|wurde|ist)\\s+(vor[üu]bergehend\\s+)?(gesperrt|eingeschr[äa]nkt|deaktiviert|suspendiert)/i"
+      ]
+    },
+    "betrug-konto": {
+      "note": "... und zusammen mit den Begleitmerkmalen mindestens drei Signale",
+      "patterns": [
+        "@betrug-drohung",
+        "/innerhalb\\s+(von\\s+)?(24|48|72)\\s+(stunden|std)/i",
+        "/sehr\\s+geehrte[rn]?\\s+(kunde|kundin|nutzer|benutzer|kontoinhaber)\\b/i",
+        "/klicken\\s+sie\\s+(auf\\s+)?(den|diesen|folgenden|untenstehenden)\\s+(folgenden\\s+)?(link|button|schaltfl[äa]che)/i"
+      ]
+    },
+    "geschaeft": {
+      "note": "Typische Merkmale echter Geschaefts- und Behoerdenpost: dann nie per Inhaltsregel wegsortieren",
+      "patterns": [
+        "@geschaeft-ohne-rechnung",
+        "/rechnungs?[-\\s]?(nummer|nr\\.?)\\s*:?\\s*\\S*\\d/i",
+        "/auftrags[-\\s]?(nummer|nr\\.?)/i",
+        "/kundennummer\\s*:?\\s*\\d/i",
+        "/vertragsnummer/i"
+      ]
+    },
+    "geschaeft-ohne-rechnung": {
+      "note": "The part of @geschaeft that a fake invoice does not carry; inhalt-betrug-netcup excludes only these",
+      "patterns": [
+        "/angebots[-\\s]?(nummer|nr\\.?)/i",
+        "/aktenzeichen/i",
+        "/\\b(ihr|unser)\\s+zeichen\\b/i",
+        "/vergabe(verfahren|stelle|nummer|unterlagen)/i",
+        "/lizenz(vertrag|vereinbarung|nummer)/i"
+      ]
+    },
+    "netcup-echt": {
+      "note": "Senders that rightly speak as netcup: their own domains, the customer panel, the registry Ascio, and services that pass on mail under an address of their own. No rule before takes all of these mails, so they do get here",
+      "patterns": [
+        "/@([^>\\s]*\\.)?netcup\\.(de|com|net|eu|news)(?![\\w.-])/i",
+        "/@([^>\\s]*\\.)?customercontrolpanel\\.de(?![\\w.-])/i",
+        "/@([^>\\s]*\\.)?(ascio|registrant-verification)\\.com(?![\\w.-])/i",
+        "privaterelay.appleid.com",
+        "googlegroups.com"
+      ]
+    },
+    "netcup-ausgegeben": {
+      "note": "The mail speaks as netcup (signature, company address, copyright), it does not just mention it",
+      "patterns": [
+        "/\\b(ihr|dein|your)\\s+netcup[-\\s]*(team|support|kunden|buchhaltung)/i",
+        "/gr[üu]e?(ß|ss)en?,?\\s+(ihre?\\s+)?netcup\\b/i",
+        "/(©|\\(c\\)|copyright)\\s*(20\\d\\d\\s*)?netcup\\b/i",
+        "/netcup\\s+gmbh.{0,160}(daimlerstr|karlsruhe)/i"
+      ]
+    },
+    "netcup-druck": {
+      "note": "One entry per sign: domain suspended, deleted or expired; direct debit failed; pay or renew now",
+      "patterns": [
+        [
+          "/\\bdom(ain|[äa]nen)\\S*\\s.{0,100}\\b(ausgesetzt|gesperrt|suspendiert|deaktiviert|abgeschaltet|gel[öo]e?scht|abgelaufen)/i",
+          "/\\b(aussetzung|sperrung|l[öo]e?schung|ablauf)\\s+(ihrer|der)\\s+dom(ain|[äa]ne)/i",
+          "/\\bdomain\\S*\\s.{0,60}\\b(suspended|expired|deleted|deactivated)\\b/i"
+        ],
+        [
+          "/(lastschrift|abbuchung|bankeinzug|zahlung)\\S*\\s.{0,100}(nicht\\s+(ausgef[üu]e?hrt|eingel[öo]e?st|eingezogen|abgebucht|durchgef[üu]e?hrt|m[öo]e?glich|erfolgreich)|fehlgeschlagen|gescheitert|abgelehnt|zur[üu]e?ck(gegeben|gebucht|gewiesen))/i",
+          "/(direct debit|payment)\\s.{0,60}(failed|declined|rejected|could not be)/i"
+        ],
+        [
+          "/\\b(jetzt|sofort|umgehend|hier)\\s+(sicher\\s+)?(be)?(zahlen|gleichen|verl[äa]e?ngern|reaktivieren)\\b/i",
+          "/\\b(per|mit|via)\\s+(ihrer\\s+)?(kredit|debit|bank)karte/i",
+          "/\\b(pay|renew)\\s+now\\b|\\bby\\s+(credit\\s+)?card\\b/i"
+        ]
+      ]
+    },
+    "casino": {
+      "note": "Online casinos",
+      "patterns": [
+        "/freispiele|free ?spins|gratis-?spins/i",
+        "/willkommens(bonus|angebot|paket)/i",
+        "/\\bslots?\\b|spielautomaten/i",
+        "/online-?casino|casino-?bonus|live-?casino/i",
+        "/ohne einzahlung/i"
+      ]
+    },
+    "dating": {
+      "note": "Dating and affair portals",
+      "patterns": [
+        "/fremdgehen/i",
+        "/seitensprung/i",
+        "/diskret (und|&) anonym/i",
+        "/dating und flirten eingetragen/i",
+        "/(hei[ßs]e|private|lokale|einsame)\\s+(singles|flirts|kontakte|frauen|dates)/i",
+        "/sexkontakte|sextreffen|camgirls?/i"
+      ]
+    },
+    "lieferant": {
+      "note": "Cold mails from factories looking for buyers",
+      "patterns": [
+        "/co\\.?,? ?ltd/i",
+        "/\\b(moq|oem|odm)\\b/i",
+        "/factory[- ]?(direct|price)|direct factory|(professional|leading) (manufacturer|supplier|factory)/i",
+        "/free (rc )?samples?\\b|sample pack/i",
+        "/lead time/i",
+        "/iso ?9001|iatf ?16949|rohs/i",
+        "/(checked|visited|found|came across) your (website|company|site)/i",
+        "/(competitive|wholesale|bulk) (price|pricing|components|order)/i",
+        "/established in (19|20)\\d\\d|we (provide|offer|supply) (below|blew|the following)|(quotation|quote) within \\d+/i",
+        "/following up on my (previous|last)/i"
+      ]
+    },
+    "absender-ohne-antwort": {
+      "note": "Nobody reads the answers. Alone it says nothing",
+      "patterns": ["/<(no|do-?not)[-_.]?reply@/i"]
+    },
+    "server-verdacht": {
+      "note": "Findings of a mail server with rspamd (92-spam-serverwertung): sending machine without a name, text known as spam",
+      "patterns": ["/(HFILTER_HOSTNAME_UNKNOWN|RDNS_NONE|BAYES_SPAM)\\([1-9]/"]
+    },
+    "andere-schrift": {
+      "note": "A word in another script than Latin (Greek, Cyrillic, Hebrew, Arabic, Chinese, ...), or the letters of Turkish and Vietnamese that linkSpelling takes for lookalikes in a domain. Web addresses do not count: the text of an HTML mail shows where its links lead",
+      "patterns": [
+        "/[\\u0370-\\u1cff\\u1f00-\\u1fff\\u3040-\\ud7ff]{3}(?<!https?:\\/\\/[^\\s\\]]*)/",
+        "/[ı\\u1ea0-\\u1eff]/"
+      ]
+    },
+    "name-in-domain": {
+      "note": "A word of the sender's name is in the domain too (\"Anne <hey@anne-muster.example>\")",
+      "patterns": ["/\\b([a-z]{4,})\\b[^<]*<[^>]*@[^>]*\\1/i"]
+    },
+    "potenz": {
+      "note": "Pills sold without a prescription, one entry per sign. Practices and pharmacies write about several of them too, but not that they need no prescription",
+      "patterns": [
+        "/potenz(?!ial|iell)|erektion|manneskraft|stehkraft|standfest|liebeshelfer|samenerguss/i",
+        "/rezept[- ]?frei|(?<!nicht\\s)(?<!nie\\s)ohne\\s+(\\S+\\s+){0,2}(rezept|arztbesuch)/i",
+        "/pillen|tabletten|pr(ä|ae)parat|medikament|arznei/i",
+        "/im bett\\b|sexuelle\\w* leben|liebesleben|liebesspiel|geschlechtsverkehr|h(ö|oe)hepunkt|orgas?mus|leidenschaft/i",
+        "/diskret/i",
+        "/online-?\\s?(apotheke|bestellung)|zur apotheke|(kostenlos|schnell|frei)\\w*\\s+(lieferung|versand)|versand heute|direkt (vor die t|in den briefk)/i"
+      ]
+    },
+    "geldmaschine": {
+      "note": "Trading programs that earn by themselves, one entry per sign",
+      "patterns": [
+        "/\\b(ki|chatgpt|k[üu]nstliche\\w*\\s+intelligenz|adaptive\\s+intelligenz|software|maschine|algorithmus)\\b.{0,160}\\b(aktien\\w*|handelt\\s+(für|automatisch|selbst|rund)|trades?|trading|wertpapier\\w*)\\b/i",
+        "/ohne\\s+(dass\\s+sie\\s+)?(handeln\\s+m[üu]ssen|vorkenntnisse|zu\\s+arbeiten)|keine\\s+vorkenntnisse/i",
+        "/(gewinne?|ertr[äa]ge?|rendite|erfolgsquote)\\s+(\\S+\\s+){0,4}(garantier|versprechen)|garantier\\w*\\s+(gewinn|ertr[äa]g|rendite)/i",
+        "/(?<![\\d.,])250\\s*(,-|€|eur\\b|euro\\b)/i",
+        "/finanzielle\\w*\\s+(freiheit|sorgen|zw[äa]nge)|reich\\s+werden|macht\\s+\\S+\\s+reich/i",
+        "/bitcoin|krypto/i",
+        "/jetzt\\s+(sofort\\s+)?(registrier|anmelden|dabei)|sich\\s+(sofort|jetzt)\\s+an\\b|kostenlos\\s+(registrier|einsteig)|(letzter|einen)\\s+klick/i"
+      ]
+    },
+    "advertorial-kopf": {
+      "note": "How such an article begins",
+      "patterns": [
+        "/^\\W*anzeige\\b(?=\\W*$)|sponsored|sonder-?bericht|spezial(ler)?-?\\s?bericht|eilmeldung|exklusiv-?bericht/im",
+        "/h(ö|oe)hle\\s+der\\s+l(ö|oe)wen/i"
+      ]
+    }
+  },
+  "rules": [
+    {
+      "id": "inhalt-cloudspeicher-link",
+      "folder": "spamWerbung",
+      "says": {
+        "de": "Ein Link führt zu einer Seite in einem Cloudspeicher statt zu einer Website des Absenders",
+        "en": "A link leads to a page in cloud storage instead of to a website of the sender"
+      },
+      "note": "The button leads to a page in a storage bucket (storage.googleapis.com/<bucket>/<page>.html), not to a site of the sender. Pictures and files lie there with genuine senders too and do not count",
+      "when": {
+        "all": [
+          { "body": "/storage\\.googleapis\\.com\\/[^\\s\\/\\])>\\\"]+\\/[^\\s\\])>\\\"]+\\.html?\\b/i" },
+          { "not": { "body": "@geschaeft" } }
+        ]
+      }
+    },
+    {
+      "id": "inhalt-advertorial-gesundheit",
+      "folder": "spamGesund",
+      "says": {
+        "de": "Der Text ist typisch für unerwünschte Werbung zu Gesundheit und Abnehmen",
+        "en": "The text is typical of unwanted advertising about health and losing weight"
+      },
+      "when": {
+        "all": [
+          {
+            "any": [
+              { "body": "@stark" },
+              { "bodyScore": { "patterns": "@advertorial", "min": 2 } },
+              {
+                "all": [
+                  { "bodyScore": { "patterns": "@advertorial", "min": 1 } },
+                  { "bodyScore": { "patterns": "@schwach", "min": 2 } }
+                ]
+              }
+            ]
+          },
+          { "bodyScore": { "patterns": "@gesundheit", "min": 1 } },
+          { "not": { "body": "@geschaeft" } }
+        ]
+      }
+    },
+    {
+      "id": "inhalt-advertorial-werbung",
+      "folder": "spamWerbung",
+      "says": {
+        "de": "Der Text ist typisch für unerwünschte Werbung",
+        "en": "The text is typical of unwanted advertising"
+      },
+      "when": {
+        "all": [
+          {
+            "any": [
+              { "body": "@stark" },
+              { "bodyScore": { "patterns": "@advertorial", "min": 2 } },
+              {
+                "all": [
+                  { "bodyScore": { "patterns": "@advertorial", "min": 1 } },
+                  { "bodyScore": { "patterns": "@schwach", "min": 2 } }
+                ]
+              }
+            ]
+          },
+          { "not": { "body": "@geschaeft" } }
+        ]
+      }
+    },
+    {
+      "id": "inhalt-betrug-erbschaft-gewinn",
+      "folder": "spamPhishing",
+      "says": {
+        "de": "Der Text ist typisch für Betrug mit Erbschaften, Gewinnen und hohen Geldsummen",
+        "en": "The text is typical of scams with inheritances, prizes and large sums of money"
+      },
+      "when": {
+        "all": [{ "bodyScore": { "patterns": "@betrug-scam", "min": 2 } }, { "not": { "body": "@geschaeft" } }]
+      }
+    },
+    {
+      "id": "inhalt-betrug-konto",
+      "folder": "spamPhishing",
+      "says": {
+        "de": "Der Text macht Druck wegen eines Kontos oder einer Zahlung, wie es Betrugsmails oft tun",
+        "en": "The text puts pressure on you about an account or a payment, as scam mails often do"
+      },
+      "note": "Zwei verschiedene Drohungen (echte Dienste schreiben \"Zahlung fehlgeschlagen\" auch, aber nicht zusammen mit Sperre und Sofort-Bestaetigung) und insgesamt mindestens drei Signale",
+      "when": {
+        "all": [
+          { "bodyScore": { "patterns": "@betrug-drohung", "min": 2 } },
+          { "bodyScore": { "patterns": "@betrug-konto", "min": 3 } },
+          { "not": { "body": "@geschaeft" } }
+        ]
+      }
+    },
+    {
+      "id": "inhalt-betrug-netcup",
+      "folder": "spamPhishing",
+      "says": {
+        "de": "Der Text gibt sich als netcup aus und macht Druck, die Adresse gehört aber nicht dazu",
+        "en": "The text claims to be from netcup and puts pressure on you, but the address isn’t one of theirs"
+      },
+      "note": "Fake invoices and expiry notices of the hosting provider netcup: signed as netcup, sent from another domain, and two signs of pressure. The invoice is the pretext, so an invoice or customer number does not protect the mail as in the other rules. Forwarded and quoted mails and those that greet a person informally stay: colleagues and customers ask whether such a mail is genuine. If the forged name itself says netcup, phishing-netcup-name catches it before",
+      "when": {
+        "all": [
+          { "not": { "from": "@netcup-echt" } },
+          { "not": { "subject": "/^\\s*(re|aw|antw|wg|fwd?)\\s*:/i" } },
+          { "body": "@netcup-ausgegeben" },
+          { "bodyScore": { "patterns": "@netcup-druck", "min": 2 } },
+          {
+            "not": {
+              "body": [
+                "@geschaeft-ohne-rechnung", "/inkasso|rechtsanw[äa]lt|mandant/i",
+                "/(original|urspr[üu]ngliche\\s+|weitergeleitete\\s+)nachricht|(original|forwarded)\\s+message/i",
+                "/\\b(wrote|schrieb)\\b.{0,120}:/i", "/\\b(from|von):\\s.{0,120}@/i",
+                "/\\b(hallo|hi|hey|moin|servus|liebe[rs]?|guten\\s+(tag|morgen|abend))\\s+(zusammen|ihr|alle|team)\\b/i",
+                "/\\b([Hh]allo|[Hh]i|[Hh]ey|[Mm]oin|[Ss]ervus|[Ll]iebe[rs]?)\\s+(?!Kund|Nutzer|Domain|Netcup|netcup|Gr[üu])[A-ZÄÖÜ][\\wäöüß-]*(\\s+[A-ZÄÖÜ][\\wäöüß-]*)?\\s*[,!]/"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "inhalt-betrug-rechnung",
+      "folder": "spamPhishing",
+      "says": {
+        "de": "Es geht um eine Rechnung, aber nichts bestätigt den Absender, und der Text nennt seine Domain nicht",
+        "en": "It is about an invoice, but nothing confirms the sender, and the text doesn’t mention their domain"
+      },
+      "note": "Fake invoices with malware, sent through hijacked domains in the name of some firm: nothing confirms the sender, the text never mentions the domain it comes from, and nobody answers (no-reply) or two more signs agree. Each sign alone is common with genuine invoices of small firms. Measured on one backup since 2021 (63,000 mails): 11 fakes the other rules had missed, no genuine invoice. Not with origin \"unchecked\", though that would have found 64 more: at a provider whose checks Mail-Tools cannot read it holds for every mail, also for signed invoices",
+      "when": {
+        "all": [
+          { "kind": "invoice" },
+          { "not": { "kind": "newsletter" } },
+          { "origin": ["unsigned", "failed"] },
+          { "senderInText": false },
+          {
+            "any": [
+              { "from": "@absender-ohne-antwort" },
+              {
+                "atLeast": {
+                  "min": 2,
+                  "of": [
+                    { "origin": "failed" },
+                    { "replyTo": "other" },
+                    { "header": { "x-spamd-result": "@server-verdacht" } }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "inhalt-betrug-kontowarnung",
+      "folder": "spamPhishing",
+      "says": {
+        "de": "Die Mail warnt wegen eines Kontos, aber nichts bestätigt den Absender, und der Text nennt seine Domain nicht",
+        "en": "The mail warns you about an account, but nothing confirms the sender, and the text doesn’t mention their domain"
+      },
+      "note": "\"Your storage is full\", \"your account is locked\" from an unsigned or forged address that the text does not mention. Genuine services sign such mails or name themselves in the text; a person who writes \"mailbox full\" bears the name of the domain",
+      "when": {
+        "all": [
+          { "kind": "account-warning" },
+          { "not": { "kind": ["reply", "newsletter"] } },
+          { "origin": ["unsigned", "failed"] },
+          { "senderInText": false },
+          { "not": { "from": "@name-in-domain" } }
+        ]
+      }
+    },
+    {
+      "id": "inhalt-betrug-paket",
+      "folder": "spamPhishing",
+      "says": {
+        "de": "Im Betreff steht ein Paketdienst, aber nichts bestätigt den Absender, und der Text nennt seine Domain nicht",
+        "en": "The subject names a parcel service, but nothing confirms the sender, and the text doesn’t mention their domain"
+      },
+      "note": "The subject names a parcel service, the mail comes unsigned from a domain the text does not mention. Shops that report a parcel name themselves, and the parcel services sign",
+      "when": {
+        "all": [
+          { "kind": "parcel" },
+          { "not": { "kind": ["reply", "newsletter"] } },
+          { "subject": "/\\b(dhl|dpd|gls|ups|hermes|deutsche post)\\b/i" },
+          { "origin": ["unsigned", "failed"] },
+          { "senderInText": false },
+          { "not": { "from": "@name-in-domain" } }
+        ]
+      }
+    },
+    {
+      "id": "inhalt-casino",
+      "folder": "spamWerbung",
+      "says": {
+        "de": "Der Text ist typisch für Werbung von Online-Casinos",
+        "en": "The text is typical of advertising by online casinos"
+      },
+      "when": { "all": [{ "bodyScore": { "patterns": "@casino", "min": 2 } }, { "not": { "body": "@geschaeft" } }] }
+    },
+    {
+      "id": "inhalt-dating",
+      "folder": "spamWerbung",
+      "says": {
+        "de": "Der Text ist typisch für Werbung von Dating- und Seitensprungportalen",
+        "en": "The text is typical of advertising by dating and affair sites"
+      },
+      "when": { "all": [{ "bodyScore": { "patterns": "@dating", "min": 2 } }, { "not": { "body": "@geschaeft" } }] }
+    },
+    {
+      "id": "inhalt-potenzpillen",
+      "folder": "spamGesund",
+      "says": {
+        "de": "Der Text ist typisch für Potenzmittel aus erfundenen Apotheken",
+        "en": "The text is typical of potency pills from made-up pharmacies"
+      },
+      "note": "Prescription drugs for men from pharmacies that do not exist, sent through hijacked domains that are often signed correctly. Four signs, one of them that no prescription is needed or that the parcel is discreet, and the text never names the domain it comes from; a genuine pharmacy or practice does",
+      "when": {
+        "all": [
+          { "bodyScore": { "patterns": "@potenz", "min": 4 } },
+          {
+            "body": [
+              "/rezept[- ]?frei|(?<!nicht\\s)(?<!nie\\s)ohne\\s+(\\S+\\s+){0,2}(rezept|arztbesuch)/i", "/diskret/i"
+            ]
+          },
+          { "not": { "kind": ["reply", "newsletter"] } },
+          { "not": { "body": "@geschaeft" } },
+          { "senderInText": false }
+        ]
+      }
+    },
+    {
+      "id": "inhalt-geldmaschine",
+      "folder": "spamPhishing",
+      "says": {
+        "de": "Der Text ist typisch für Programme, die angeblich von selbst Geld verdienen",
+        "en": "The text is typical of programs that supposedly earn money by themselves"
+      },
+      "note": "\"The AI trades for you, from 250 euros\": the same senders as the pills. Three signs, one of them about money that makes money, no newsletter, and the text never names the domain it comes from",
+      "when": {
+        "all": [
+          { "bodyScore": { "patterns": "@geldmaschine", "min": 3 } },
+          {
+            "body": "/aktien|trading|bitcoin|krypto|finanzielle\\w*\\s+freiheit|reich\\s+werden|rendite|passives\\s+einkommen/i"
+          },
+          { "not": { "kind": ["reply", "newsletter"] } },
+          { "not": { "body": "@geschaeft" } },
+          { "senderInText": false }
+        ]
+      }
+    },
+    {
+      "id": "inhalt-advertorial-support",
+      "folder": "spamWerbung",
+      "says": {
+        "de": "Der Text beginnt wie ein Werbeartikel, und nichts bestätigt den Absender",
+        "en": "The text begins like an advertorial, and nothing confirms the sender"
+      },
+      "note": "Advertorials from support@ of a hijacked domain. Each sign alone is common: a Message-ID of exactly 32 hex digits (programs of genuine platforms write it too), a sender that nothing confirms, a text that begins like an advertorial and never names the domain",
+      "when": {
+        "all": [
+          { "from": "/<support@/i" },
+          { "header": { "message-id": "/^<?[0-9a-f]{32}@/i" } },
+          { "origin": ["unsigned", "failed"] },
+          { "body": "@advertorial-kopf" },
+          { "not": { "kind": ["reply", "newsletter"] } },
+          { "not": { "body": "@geschaeft" } },
+          { "senderInText": false }
+        ]
+      }
+    },
+    {
+      "id": "inhalt-lieferanten-werbung",
+      "folder": "spamWerbung",
+      "says": {
+        "de": "Der Text ist typisch für Werbung von Fabriken, die Abnehmer suchen",
+        "en": "The text is typical of advertising from factories looking for buyers"
+      },
+      "note": "English cold mails from factories (LEDs, PCBs, toys). Four signs, never freemail and never a mail that answers one of ours",
+      "when": {
+        "all": [
+          { "bodyScore": { "patterns": "@lieferant", "min": 4 } },
+          {
+            "not": {
+              "body": [
+                "@geschaeft", "/\\b(wrote|schrieb)\\b.{0,80}:/i", "/\\b(from|von): .{0,80}\\b(sent|gesendet): /i"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "inhalt-link-fremde-schrift",
+      "folder": "spamWerbung",
+      "says": {
+        "de": "Ein Link führt zu einer Domain in fremder Schrift oder mit Buchstaben, die nur lateinisch aussehen",
+        "en": "A link leads to a domain in another script or with letters that only look Latin"
+      },
+      "note": "Little text and a link to a domain in another script, or with letters that only look Latin: gadgets, pills and investments, sent through throwaway domains. Who writes with people in Greece, Bulgaria or Ukraine gets such links rightly: a mail with a word in that script, in its text, subject or sender, stays, and so does a reply or a sender who is confirmed or was not checked. Measured on one backup of 81,000 mails: all 215 spam mails with such a link that the other rules had missed, no genuine mail. The short text comes first because the links of long mails are expensive to read",
+      "when": {
+        "all": [
+          { "body": "/^.{0,1000}$/" },
+          {
+            "not": {
+              "any": [{ "from": "@andere-schrift" }, { "subject": "@andere-schrift" }, { "body": "@andere-schrift" }]
+            }
+          },
+          { "not": { "subject": "/^\\W*(re|aw|antw|wg|fwd?)\\s*:\\s*\\S/i" } },
+          { "linkSpelling": ["foreign", "mixed", "case"] },
+          { "origin": ["unconfirmed", "failed"] }
+        ]
+      }
+    }
+  ]
+}

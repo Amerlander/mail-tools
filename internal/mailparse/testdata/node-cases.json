@@ -1,0 +1,922 @@
+{
+ "module": "internal/mailparse/testdata/dump.mjs",
+ "calls": [
+  {
+   "fn": "fromSource",
+   "args": [
+    "RnJvbTogIk3DvGxsZXIsIEhhbnMiIDxoYW5zQGIuZXhhbXBsZT4NClRvOiBHcnVwcGU6IGFAYi5leGFtcGxlLCBCIDxiQGIuZXhhbXBsZT47LCBjQGQuZXhhbXBsZQ0KU3ViamVjdDogPT9VVEYtOD9CP3c1eGlaWEk9Pz0gPT9VVEYtOD9CP0lHUnBaUT09Pz0gU2FjaGUNCkRhdGU6IFR1ZSwgMTUgT2N0IDIwMjQgMTA6MDA6MDAgKzAyMDAgKENFU1QpDQpNZXNzYWdlLUlEOiA8YWJjQHg+DQpNSU1FLVZlcnNpb246IDEuMA0KQ29udGVudC1UeXBlOiBtdWx0aXBhcnQvYWx0ZXJuYXRpdmU7IGJvdW5kYXJ5PSJiMSINCg0KLS1iMQ0KQ29udGVudC1UeXBlOiB0ZXh0L3BsYWluOyBjaGFyc2V0PWlzby04ODU5LTENCkNvbnRlbnQtVHJhbnNmZXItRW5jb2Rpbmc6IHF1b3RlZC1wcmludGFibGUNCg0KR3I9RkM9REZlID0NCmF1cyBLPUY2bG4gIA0KLS1iMQ0KQ29udGVudC1UeXBlOiB0ZXh0L2h0bWw7IGNoYXJzZXQ9dXRmLTgNCg0KPHA+R3LDvMOfZTwvcD4NCi0tYjEtLQ0K"
+   ]
+  },
+  {
+   "fn": "fromSource",
+   "args": [
+    "RnJvbTogYUBiLmV4YW1wbGUNCkNvbnRlbnQtVHlwZTogdGV4dC9wbGFpbjsgY2hhcnNldD13aW5kb3dzLTEyNTINCkNvbnRlbnQtVHJhbnNmZXItRW5jb2Rpbmc6IGJhc2U2NA0KDQpXbVZwYkdVZ1pXbHVjeUNBDQplbmRsYVE9PQ=="
+   ]
+  },
+  {
+   "fn": "fromSource",
+   "args": [
+    "RnJvbTogYUBiLmV4YW1wbGUNCkRhdGU6IDIwMjQtMDMtMDVUMTA6MTE6MTJaDQoNCng="
+   ]
+  },
+  {
+   "fn": "fromSource",
+   "args": [
+    "RnJvbTogYUBiLmV4YW1wbGUNCkRhdGU6IFdlZCwgNiBNYXIgMjAyNCAxMDoxMToxMg0KDQp4"
+   ]
+  },
+  {
+   "fn": "fromSource",
+   "args": [
+    "RnJvbTogTUFJTEVSLURBRU1PTkBiLmV4YW1wbGUNCkNvbnRlbnQtVHlwZTogbXVsdGlwYXJ0L3JlcG9ydDsgcmVwb3J0LXR5cGU9ZGVsaXZlcnktc3RhdHVzOyBib3VuZGFyeT0iZCINCg0KLS1kDQpDb250ZW50LVR5cGU6IHRleHQvcGxhaW4NCg0KWnVzdGVsbHVuZyBmZWhsZ2VzY2hsYWdlbg0KLS1kDQpDb250ZW50LVR5cGU6IG1lc3NhZ2UvZGVsaXZlcnktc3RhdHVzDQoNClN0YXR1czogNS4xLjENCi0tZC0t"
+   ]
+  },
+  {
+   "fn": "fromSource",
+   "args": [
+    "RnJvbTogYUBiLmV4YW1wbGUNCkNvbnRlbnQtVHlwZTogbXVsdGlwYXJ0L21peGVkOyBib3VuZGFyeT0iZSINCg0KLS1lDQpDb250ZW50LVR5cGU6IHRleHQvcGxhaW4NCg0KV2VpdGVyZ2VsZWl0ZXQ6DQotLWUNCkNvbnRlbnQtVHlwZTogbWVzc2FnZS9yZmM4MjINCkNvbnRlbnQtRGlzcG9zaXRpb246IGlubGluZQ0KDQpGcm9tOiBjQGQuZXhhbXBsZQ0KU3ViamVjdDogSW5uZW4NCkRhdGU6IE1vbiwgMiBKYW4gMjAyMyAwODowMDowMCBHTVQNCg0KSW5uZXJlciBUZXh0DQotLWUtLQ=="
+   ]
+  },
+  {
+   "fn": "fromSource",
+   "args": [
+    "RnJvbTogYUBiLmV4YW1wbGUNCkNvbnRlbnQtVHlwZTogdGV4dC9wbGFpbjsgZm9ybWF0PWZsb3dlZDsgZGVsc3A9eWVzDQoNCkVpbiBsYW5nZXIgDQpTYXR6IGRlciANCiB3ZWl0ZXJnZWh0DQotLSANClNpZ25hdHVy"
+   ]
+  },
+  {
+   "fn": "fromSource",
+   "args": [
+    "RnJvbTogYUBiLmV4YW1wbGUNCkNvbnRlbnQtVHlwZTogdGV4dC9wbGFpbjsgZm9ybWF0PWZsb3dlZA0KDQpFaW4gbGFuZ2VyIA0KIFNhdHoNCg0KTmV1"
+   ]
+  },
+  {
+   "fn": "fromSource",
+   "args": [
+    "RnJvbTogYUBiLmV4YW1wbGUNClN1YmplY3Q6ID0/aXNvLTg4NTktMT9RP0dyPUZDPURGZV9hdXNfSz1GNmxuPz0NCkRhdGU6IDEgSmFuIDIwMjQgMTI6MDANCkNvbnRlbnQtVHlwZTogdGV4dC9odG1sDQoNCjxodG1sPjxoZWFkPjx0aXRsZT5UPC90aXRsZT48c3R5bGU+eHt9PC9zdHlsZT48L2hlYWQ+PGJvZHk+PGgxPlRpdGVsPC9oMT48cD5BYnNhdHogbWl0IDxhIGhyZWY9Imh0dHBzOi8vZS5leGFtcGxlL3giPkxpbms8L2E+PC9wPg0KPHVsPjxsaT5laW5zPC9saT48bGk+endlaTwvbGk+PC91bD48dGFibGU+PHRyPjx0ZD5hPC90ZD48dGQ+YjwvdGQ+PC90cj48L3RhYmxlPjwvYm9keT48L2h0bWw+"
+   ]
+  },
+  {
+   "fn": "fromSource",
+   "args": [
+    "RnJvbTogYUBiLmV4YW1wbGUNCkNvbnRlbnQtVHlwZTogbXVsdGlwYXJ0L21peGVkOyBib3VuZGFyeT0iYXVzc2VuIg0KDQotLWF1c3Nlbg0KQ29udGVudC1UeXBlOiBtdWx0aXBhcnQvYWx0ZXJuYXRpdmU7IGJvdW5kYXJ5PSJpbm5lbiINCg0KLS1pbm5lbg0KQ29udGVudC1UeXBlOiB0ZXh0L3BsYWluDQoNClRlaWwgZWlucw0KLS1hdXNzZW4NCkNvbnRlbnQtVHlwZTogdGV4dC9wbGFpbg0KDQpUZWlsIHp3ZWkNCi0tYXVzc2VuLS0="
+   ]
+  },
+  {
+   "fn": "fromSource",
+   "args": [
+    "RnJvbTogYUBiLmV4YW1wbGUNCkthcHV0dCBvaG5lIERvcHBlbHB1bmt0DQogRm9ydHNldHp1bmc6IG1pdA0KU3ViamVjdDogIA0KRGF0ZTogZ2VzdGVybg0KUmVwbHktVG86ID0/dXRmLTg/UT89M0NldmlsPTQweD0zRT89IDxva0BiLmV4YW1wbGU+DQpYLVNwYW06IHllcw0KWC1TcGFtLUxldmVsOiAqKioNCg0KVGV4dA=="
+   ]
+  },
+  {
+   "fn": "fromSource",
+   "args": [
+    "RnJvbTogSvxyZ2VuIDxqQGIuZXhhbXBsZT4NClN1YmplY3Q6IEdy/N9lDQoNClRleHQg5A=="
+   ]
+  },
+  {
+   "fn": "fromSource",
+   "args": [
+    "RnJvbTogYUBiLmV4YW1wbGUNCkNvbnRlbnQtVHlwZTogbXVsdGlwYXJ0L21peGVkOyBib3VuZGFyeT0ibSINCg0KLS1tDQpDb250ZW50LVR5cGU6IHRleHQvaHRtbDsgY2hhcnNldD11dGYtOA0KDQo8cD5udXIgSFRNTDwvcD4NCi0tbQ0KQ29udGVudC1UeXBlOiBhcHBsaWNhdGlvbi9wZGY7IG5hbWU9InIucGRmIg0KQ29udGVudC1UcmFuc2Zlci1FbmNvZGluZzogYmFzZTY0DQpDb250ZW50LURpc3Bvc2l0aW9uOiBhdHRhY2htZW50OyBmaWxlbmFtZSo9dXRmLTgnJ1JlY2hudW5nJTIwTSVDMyVBNHJ6LnBkZg0KDQpRVUpEDQpSRVZHDQotLW0tLQ=="
+   ]
+  },
+  {
+   "fn": "fromSource",
+   "args": [
+    "RnJvbTogYUBiLmV4YW1wbGUNCkNvbnRlbnQtVHlwZTogbXVsdGlwYXJ0L21peGVkOyBib3VuZGFyeT0ibyINCg0KLS1vDQpDb250ZW50LVR5cGU6IHRleHQvcGxhaW4NCg0KVGV4dCBvaG5lDQpFbmRl"
+   ]
+  },
+  {
+   "fn": "fromSource",
+   "args": [
+    "RnJvbTogPT91dGYtOD9RP009QzM9QkNsbGVyPz0gPGluZm9AeG4tLW1sbGVyLWt2YS5leGFtcGxlPg0KDQp4"
+   ]
+  },
+  {
+   "fn": "fromSource",
+   "args": [
+    "RnJvbTogYUBiLmV4YW1wbGUNCkNvbnRlbnQtVHlwZTogbXVsdGlwYXJ0L3JlbGF0ZWQ7IGJvdW5kYXJ5PSJyIg0KDQotLXINCkNvbnRlbnQtVHlwZTogdGV4dC9odG1sDQoNCjxpbWcgc3JjPSJjaWQ6YmlsZDEiPg0KLS1yDQpDb250ZW50LVR5cGU6IGltYWdlL3BuZw0KQ29udGVudC1JRDogPGJpbGQxPg0KQ29udGVudC1UcmFuc2Zlci1FbmNvZGluZzogYmFzZTY0DQoNClFRPT0NClFrTT0NCi0tci0t"
+   ]
+  }
+ ],
+ "results": [
+  {
+   "value": {
+    "full": {
+     "messageId": "\u003cabc@x\u003e",
+     "subject": "Über die Sache",
+     "date": "2024-10-15T08:00:00.000Z",
+     "hasDate": true,
+     "from": {
+      "value": [
+       {
+        "address": "hans@b.example",
+        "name": "Müller, Hans"
+       }
+      ],
+      "text": "\"Müller, Hans\" \u003chans@b.example\u003e"
+     },
+     "to": {
+      "value": [
+       {
+        "name": "Gruppe",
+        "group": [
+         {
+          "address": "a@b.example",
+          "name": ""
+         },
+         {
+          "address": "b@b.example",
+          "name": "B"
+         }
+        ]
+       },
+       {
+        "address": "c@d.example",
+        "name": ""
+       }
+      ],
+      "text": "\"Gruppe\": a@b.example, \"B\" \u003cb@b.example\u003e;, c@d.example"
+     },
+     "cc": null,
+     "bcc": null,
+     "replyTo": null,
+     "xSpam": null,
+     "xSpamLevel": null,
+     "text": "Grüße aus Köln",
+     "html": "\u003cp\u003eGrüße\u003c/p\u003e",
+     "textErr": null,
+     "attachments": []
+    },
+    "rec": {
+     "msgid": "abc@x",
+     "subject": "Über die Sache",
+     "senderName": "Müller, Hans",
+     "senderAddr": "hans@b.example",
+     "recipients": "Gruppe, c@d.example",
+     "dateTs": 1728979200000,
+     "hasAtt": 0,
+     "body": "Grüße aus Köln"
+    },
+    "body": "Grüße aus Köln",
+    "head": {
+     "messageId": "\u003cabc@x\u003e",
+     "from": "Müller, Hans \u003chans@b.example\u003e",
+     "to": " \u003ca@b.example\u003e, B \u003cb@b.example\u003e,  \u003cc@d.example\u003e, , , ",
+     "subject": "Über die Sache",
+     "date": "2024-10-15T08:00:00.000Z",
+     "headers": {
+      "message-id": "\u003cabc@x\u003e"
+     }
+    }
+   }
+  },
+  {
+   "value": {
+    "full": {
+     "messageId": null,
+     "subject": null,
+     "date": null,
+     "hasDate": false,
+     "from": {
+      "value": [
+       {
+        "address": "a@b.example",
+        "name": ""
+       }
+      ],
+      "text": "a@b.example"
+     },
+     "to": null,
+     "cc": null,
+     "bcc": null,
+     "replyTo": null,
+     "xSpam": null,
+     "xSpamLevel": null,
+     "text": "Zeile eins €zwei",
+     "html": null,
+     "textErr": null,
+     "attachments": []
+    },
+    "rec": {
+     "msgid": null,
+     "subject": "",
+     "senderName": "",
+     "senderAddr": "a@b.example",
+     "recipients": "",
+     "dateTs": null,
+     "hasAtt": 0,
+     "body": "Zeile eins €zwei"
+    },
+    "body": "Zeile eins €zwei",
+    "head": {
+     "messageId": null,
+     "from": " \u003ca@b.example\u003e",
+     "to": ", , , ",
+     "subject": "",
+     "date": null,
+     "headers": {}
+    }
+   }
+  },
+  {
+   "value": {
+    "full": {
+     "messageId": null,
+     "subject": null,
+     "date": "2024-03-05T10:11:12.000Z",
+     "hasDate": true,
+     "from": {
+      "value": [
+       {
+        "address": "a@b.example",
+        "name": ""
+       }
+      ],
+      "text": "a@b.example"
+     },
+     "to": null,
+     "cc": null,
+     "bcc": null,
+     "replyTo": null,
+     "xSpam": null,
+     "xSpamLevel": null,
+     "text": "x",
+     "html": null,
+     "textErr": null,
+     "attachments": []
+    },
+    "rec": {
+     "msgid": null,
+     "subject": "",
+     "senderName": "",
+     "senderAddr": "a@b.example",
+     "recipients": "",
+     "dateTs": 1709633472000,
+     "hasAtt": 0,
+     "body": "x"
+    },
+    "body": "x",
+    "head": {
+     "messageId": null,
+     "from": " \u003ca@b.example\u003e",
+     "to": ", , , ",
+     "subject": "",
+     "date": "2024-03-05T10:11:12.000Z",
+     "headers": {}
+    }
+   }
+  },
+  {
+   "value": {
+    "full": {
+     "messageId": null,
+     "subject": null,
+     "date": "2024-03-06T09:11:12.000Z",
+     "hasDate": true,
+     "from": {
+      "value": [
+       {
+        "address": "a@b.example",
+        "name": ""
+       }
+      ],
+      "text": "a@b.example"
+     },
+     "to": null,
+     "cc": null,
+     "bcc": null,
+     "replyTo": null,
+     "xSpam": null,
+     "xSpamLevel": null,
+     "text": "x",
+     "html": null,
+     "textErr": null,
+     "attachments": []
+    },
+    "rec": {
+     "msgid": null,
+     "subject": "",
+     "senderName": "",
+     "senderAddr": "a@b.example",
+     "recipients": "",
+     "dateTs": 1709716272000,
+     "hasAtt": 0,
+     "body": "x"
+    },
+    "body": "x",
+    "head": {
+     "messageId": null,
+     "from": " \u003ca@b.example\u003e",
+     "to": ", , , ",
+     "subject": "",
+     "date": "2024-03-06T09:11:12.000Z",
+     "headers": {}
+    }
+   }
+  },
+  {
+   "value": {
+    "full": {
+     "messageId": null,
+     "subject": null,
+     "date": null,
+     "hasDate": false,
+     "from": {
+      "value": [
+       {
+        "address": "MAILER-DAEMON@b.example",
+        "name": ""
+       }
+      ],
+      "text": "MAILER-DAEMON@b.example"
+     },
+     "to": null,
+     "cc": null,
+     "bcc": null,
+     "replyTo": null,
+     "xSpam": null,
+     "xSpamLevel": null,
+     "text": "Zustellung fehlgeschlagen\nStatus: 5.1.1",
+     "html": null,
+     "textErr": null,
+     "attachments": []
+    },
+    "rec": {
+     "msgid": null,
+     "subject": "",
+     "senderName": "",
+     "senderAddr": "mailer-daemon@b.example",
+     "recipients": "",
+     "dateTs": null,
+     "hasAtt": 0,
+     "body": "Zustellung fehlgeschlagen Status: 5.1.1"
+    },
+    "body": "Zustellung fehlgeschlagen\nStatus: 5.1.1",
+    "head": {
+     "messageId": null,
+     "from": " \u003cMAILER-DAEMON@b.example\u003e",
+     "to": ", , , ",
+     "subject": "",
+     "date": null,
+     "headers": {}
+    }
+   }
+  },
+  {
+   "value": {
+    "full": {
+     "messageId": null,
+     "subject": null,
+     "date": null,
+     "hasDate": false,
+     "from": {
+      "value": [
+       {
+        "address": "a@b.example",
+        "name": ""
+       }
+      ],
+      "text": "a@b.example"
+     },
+     "to": null,
+     "cc": null,
+     "bcc": null,
+     "replyTo": null,
+     "xSpam": null,
+     "xSpamLevel": null,
+     "text": "Weitergeleitet:\n\nFrom: c@d.example\nSubject: Innen\nDate: Mon, 02 Jan 2023 08:00:00 GMT\n\nInnerer Text",
+     "html": null,
+     "textErr": null,
+     "attachments": []
+    },
+    "rec": {
+     "msgid": null,
+     "subject": "",
+     "senderName": "",
+     "senderAddr": "a@b.example",
+     "recipients": "",
+     "dateTs": null,
+     "hasAtt": 0,
+     "body": "Weitergeleitet: From: c@d.example Subject: Innen Date: Mon, 02 Jan 2023 08:00:00 GMT Innerer Text"
+    },
+    "body": "Weitergeleitet:\n\nFrom: c@d.example\nSubject: Innen\nDate: Mon, 02 Jan 2023 08:00:00 GMT\n\nInnerer Text",
+    "head": {
+     "messageId": null,
+     "from": " \u003ca@b.example\u003e",
+     "to": ", , , ",
+     "subject": "",
+     "date": null,
+     "headers": {}
+    }
+   }
+  },
+  {
+   "value": {
+    "full": {
+     "messageId": null,
+     "subject": null,
+     "date": null,
+     "hasDate": false,
+     "from": {
+      "value": [
+       {
+        "address": "a@b.example",
+        "name": ""
+       }
+      ],
+      "text": "a@b.example"
+     },
+     "to": null,
+     "cc": null,
+     "bcc": null,
+     "replyTo": null,
+     "xSpam": null,
+     "xSpamLevel": null,
+     "text": "Ein langerSatz der weitergeht\n-- \nSignatur",
+     "html": null,
+     "textErr": null,
+     "attachments": []
+    },
+    "rec": {
+     "msgid": null,
+     "subject": "",
+     "senderName": "",
+     "senderAddr": "a@b.example",
+     "recipients": "",
+     "dateTs": null,
+     "hasAtt": 0,
+     "body": "Ein langerSatz der weitergeht -- Signatur"
+    },
+    "body": "Ein langerSatz der weitergeht\n-- \nSignatur",
+    "head": {
+     "messageId": null,
+     "from": " \u003ca@b.example\u003e",
+     "to": ", , , ",
+     "subject": "",
+     "date": null,
+     "headers": {}
+    }
+   }
+  },
+  {
+   "value": {
+    "full": {
+     "messageId": null,
+     "subject": null,
+     "date": null,
+     "hasDate": false,
+     "from": {
+      "value": [
+       {
+        "address": "a@b.example",
+        "name": ""
+       }
+      ],
+      "text": "a@b.example"
+     },
+     "to": null,
+     "cc": null,
+     "bcc": null,
+     "replyTo": null,
+     "xSpam": null,
+     "xSpamLevel": null,
+     "text": "Ein langer Satz\n\nNeu",
+     "html": null,
+     "textErr": null,
+     "attachments": []
+    },
+    "rec": {
+     "msgid": null,
+     "subject": "",
+     "senderName": "",
+     "senderAddr": "a@b.example",
+     "recipients": "",
+     "dateTs": null,
+     "hasAtt": 0,
+     "body": "Ein langer Satz Neu"
+    },
+    "body": "Ein langer Satz\n\nNeu",
+    "head": {
+     "messageId": null,
+     "from": " \u003ca@b.example\u003e",
+     "to": ", , , ",
+     "subject": "",
+     "date": null,
+     "headers": {}
+    }
+   }
+  },
+  {
+   "value": {
+    "full": {
+     "messageId": null,
+     "subject": "Grüße aus Köln",
+     "date": "2024-01-01T11:00:00.000Z",
+     "hasDate": true,
+     "from": {
+      "value": [
+       {
+        "address": "a@b.example",
+        "name": ""
+       }
+      ],
+      "text": "a@b.example"
+     },
+     "to": null,
+     "cc": null,
+     "bcc": null,
+     "replyTo": null,
+     "xSpam": null,
+     "xSpamLevel": null,
+     "text": "TITEL\n\nAbsatz mit Link [https://e.example/x]\n\n * eins\n * zwei\n\nab",
+     "html": "\u003chtml\u003e\u003chead\u003e\u003ctitle\u003eT\u003c/title\u003e\u003cstyle\u003ex{}\u003c/style\u003e\u003c/head\u003e\u003cbody\u003e\u003ch1\u003eTitel\u003c/h1\u003e\u003cp\u003eAbsatz mit \u003ca href=\"https://e.example/x\"\u003eLink\u003c/a\u003e\u003c/p\u003e\n\u003cul\u003e\u003cli\u003eeins\u003c/li\u003e\u003cli\u003ezwei\u003c/li\u003e\u003c/ul\u003e\u003ctable\u003e\u003ctr\u003e\u003ctd\u003ea\u003c/td\u003e\u003ctd\u003eb\u003c/td\u003e\u003c/tr\u003e\u003c/table\u003e\u003c/body\u003e\u003c/html\u003e",
+     "textErr": null,
+     "attachments": []
+    },
+    "rec": {
+     "msgid": null,
+     "subject": "Grüße aus Köln",
+     "senderName": "",
+     "senderAddr": "a@b.example",
+     "recipients": "",
+     "dateTs": 1704106800000,
+     "hasAtt": 0,
+     "body": "TITEL Absatz mit Link [https://e.example/x] * eins * zwei ab"
+    },
+    "body": "TITEL\n\nAbsatz mit Link [https://e.example/x]\n\n * eins\n * zwei\n\nab",
+    "head": {
+     "messageId": null,
+     "from": " \u003ca@b.example\u003e",
+     "to": ", , , ",
+     "subject": "Grüße aus Köln",
+     "date": "2024-01-01T11:00:00.000Z",
+     "headers": {}
+    }
+   }
+  },
+  {
+   "value": {
+    "full": {
+     "messageId": null,
+     "subject": null,
+     "date": null,
+     "hasDate": false,
+     "from": {
+      "value": [
+       {
+        "address": "a@b.example",
+        "name": ""
+       }
+      ],
+      "text": "a@b.example"
+     },
+     "to": null,
+     "cc": null,
+     "bcc": null,
+     "replyTo": null,
+     "xSpam": null,
+     "xSpamLevel": null,
+     "text": "Teil eins\nTeil zwei",
+     "html": null,
+     "textErr": null,
+     "attachments": []
+    },
+    "rec": {
+     "msgid": null,
+     "subject": "",
+     "senderName": "",
+     "senderAddr": "a@b.example",
+     "recipients": "",
+     "dateTs": null,
+     "hasAtt": 0,
+     "body": "Teil eins Teil zwei"
+    },
+    "body": "Teil eins\nTeil zwei",
+    "head": {
+     "messageId": null,
+     "from": " \u003ca@b.example\u003e",
+     "to": ", , , ",
+     "subject": "",
+     "date": null,
+     "headers": {}
+    }
+   }
+  },
+  {
+   "value": {
+    "full": {
+     "messageId": null,
+     "subject": null,
+     "date": "2026-10-20T13:06:45.723Z",
+     "hasDate": true,
+     "from": {
+      "value": [
+       {
+        "address": "a@b.example",
+        "name": ""
+       }
+      ],
+      "text": "a@b.example"
+     },
+     "to": null,
+     "cc": null,
+     "bcc": null,
+     "replyTo": {
+      "value": [
+       {
+        "address": "ok@b.example",
+        "name": "\u003cevil@x\u003e"
+       }
+      ],
+      "text": "\"\u003cevil@x\u003e\" \u003cok@b.example\u003e"
+     },
+     "xSpam": "yes",
+     "xSpamLevel": "***",
+     "text": "Text",
+     "html": null,
+     "textErr": null,
+     "attachments": []
+    },
+    "rec": {
+     "msgid": null,
+     "subject": "",
+     "senderName": "",
+     "senderAddr": "a@b.example",
+     "recipients": "",
+     "dateTs": 1792501605724,
+     "hasAtt": 0,
+     "body": "Text"
+    },
+    "body": "Text",
+    "head": {
+     "messageId": null,
+     "from": " \u003ca@b.example\u003e",
+     "to": ", , , ",
+     "subject": "",
+     "date": "2026-10-20T13:06:45.725Z",
+     "headers": {}
+    }
+   }
+  },
+  {
+   "value": {
+    "full": {
+     "messageId": null,
+     "subject": "Gr��e",
+     "date": null,
+     "hasDate": false,
+     "from": {
+      "value": [
+       {
+        "address": "j@b.example",
+        "name": "J�rgen"
+       }
+      ],
+      "text": "\"J�rgen\" \u003cj@b.example\u003e"
+     },
+     "to": null,
+     "cc": null,
+     "bcc": null,
+     "replyTo": null,
+     "xSpam": null,
+     "xSpamLevel": null,
+     "text": "Text �",
+     "html": null,
+     "textErr": null,
+     "attachments": []
+    },
+    "rec": {
+     "msgid": null,
+     "subject": "Gr��e",
+     "senderName": "J�rgen",
+     "senderAddr": "j@b.example",
+     "recipients": "",
+     "dateTs": null,
+     "hasAtt": 0,
+     "body": "Text �"
+    },
+    "body": "Text �",
+    "head": {
+     "messageId": null,
+     "from": "J�rgen \u003cj@b.example\u003e",
+     "to": ", , , ",
+     "subject": "Gr��e",
+     "date": null,
+     "headers": {}
+    }
+   }
+  },
+  {
+   "value": {
+    "full": {
+     "messageId": null,
+     "subject": null,
+     "date": null,
+     "hasDate": false,
+     "from": {
+      "value": [
+       {
+        "address": "a@b.example",
+        "name": ""
+       }
+      ],
+      "text": "a@b.example"
+     },
+     "to": null,
+     "cc": null,
+     "bcc": null,
+     "replyTo": null,
+     "xSpam": null,
+     "xSpamLevel": null,
+     "text": null,
+     "html": "\u003cp\u003enur HTML\u003c/p\u003e",
+     "textErr": null,
+     "attachments": [
+      {
+       "filename": "Rechnung März.pdf",
+       "contentType": "application/pdf",
+       "contentDisposition": "attachment",
+       "cid": null,
+       "related": false,
+       "size": 6,
+       "sha": "970093678b182127f60bb51b8af2c94d539eca3a"
+      }
+     ]
+    },
+    "rec": {
+     "msgid": null,
+     "subject": "",
+     "senderName": "",
+     "senderAddr": "a@b.example",
+     "recipients": "",
+     "dateTs": null,
+     "hasAtt": 1,
+     "body": "nur HTML"
+    },
+    "body": " nur HTML\n",
+    "head": {
+     "messageId": null,
+     "from": " \u003ca@b.example\u003e",
+     "to": ", , , ",
+     "subject": "",
+     "date": null,
+     "headers": {}
+    }
+   }
+  },
+  {
+   "value": {
+    "full": {
+     "messageId": null,
+     "subject": null,
+     "date": null,
+     "hasDate": false,
+     "from": {
+      "value": [
+       {
+        "address": "a@b.example",
+        "name": ""
+       }
+      ],
+      "text": "a@b.example"
+     },
+     "to": null,
+     "cc": null,
+     "bcc": null,
+     "replyTo": null,
+     "xSpam": null,
+     "xSpamLevel": null,
+     "text": "Text ohne\nEnde",
+     "html": null,
+     "textErr": null,
+     "attachments": []
+    },
+    "rec": {
+     "msgid": null,
+     "subject": "",
+     "senderName": "",
+     "senderAddr": "a@b.example",
+     "recipients": "",
+     "dateTs": null,
+     "hasAtt": 0,
+     "body": "Text ohne Ende"
+    },
+    "body": "Text ohne\nEnde",
+    "head": {
+     "messageId": null,
+     "from": " \u003ca@b.example\u003e",
+     "to": ", , , ",
+     "subject": "",
+     "date": null,
+     "headers": {}
+    }
+   }
+  },
+  {
+   "value": {
+    "full": {
+     "messageId": null,
+     "subject": null,
+     "date": null,
+     "hasDate": false,
+     "from": {
+      "value": [
+       {
+        "address": "info@müller.example",
+        "name": "Müller"
+       }
+      ],
+      "text": "\"Müller\" \u003cinfo@müller.example\u003e"
+     },
+     "to": null,
+     "cc": null,
+     "bcc": null,
+     "replyTo": null,
+     "xSpam": null,
+     "xSpamLevel": null,
+     "text": "x",
+     "html": null,
+     "textErr": null,
+     "attachments": []
+    },
+    "rec": {
+     "msgid": null,
+     "subject": "",
+     "senderName": "Müller",
+     "senderAddr": "info@müller.example",
+     "recipients": "",
+     "dateTs": null,
+     "hasAtt": 0,
+     "body": "x"
+    },
+    "body": "x",
+    "head": {
+     "messageId": null,
+     "from": "Müller \u003cinfo@müller.example\u003e",
+     "to": ", , , ",
+     "subject": "",
+     "date": null,
+     "headers": {}
+    }
+   }
+  },
+  {
+   "value": {
+    "full": {
+     "messageId": null,
+     "subject": null,
+     "date": null,
+     "hasDate": false,
+     "from": {
+      "value": [
+       {
+        "address": "a@b.example",
+        "name": ""
+       }
+      ],
+      "text": "a@b.example"
+     },
+     "to": null,
+     "cc": null,
+     "bcc": null,
+     "replyTo": null,
+     "xSpam": null,
+     "xSpamLevel": null,
+     "text": null,
+     "html": "\u003cimg src=\"cid:bild1\"\u003e",
+     "textErr": null,
+     "attachments": [
+      {
+       "filename": null,
+       "contentType": "image/png",
+       "contentDisposition": null,
+       "cid": "bild1",
+       "related": true,
+       "size": 3,
+       "sha": "3c01bdbb26f358bab27f267924aa2c9a03fcfdb8"
+      }
+     ]
+    },
+    "rec": {
+     "msgid": null,
+     "subject": "",
+     "senderName": "",
+     "senderAddr": "a@b.example",
+     "recipients": "",
+     "dateTs": null,
+     "hasAtt": 0,
+     "body": ""
+    },
+    "body": " ",
+    "head": {
+     "messageId": null,
+     "from": " \u003ca@b.example\u003e",
+     "to": ", , , ",
+     "subject": "",
+     "date": null,
+     "headers": {}
+    }
+   }
+  }
+ ]
+}

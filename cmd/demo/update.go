@@ -1,0 +1,143 @@
+package main
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
+	"strconv"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"time"
+
+	"mail-tools/internal/update"
+)
+
+// updateStarten (--update): the real program in version 1.0.0 with the demo accounts, in place of the interface within this
+// process, and a server that answers like GitHub: 1.1.0 is out, and once that runs and looks a second time, 1.2.0. Updates do
+// not install themselves at first, so that the offer can be seen. The program ends together with this command.
+func updateStarten(ctx context.Context, dir string, port int, url string) error {
+	if runtime.GOOS != "windows" {
+		return errors.New("--update gibt es nur unter Windows")
+	}
+	versions := []string{"v1.0.0", "v1.1.0", "v1.2.0"}
+	releases := filepath.Join(dir, "releases")
+	exe := filepath.Join(dir, "mail-tools.exe")
+	files := map[string]string{versions[0]: exe}
+	var wg sync.WaitGroup
+	errs := make([]error, len(versions))
+	for i, v := range versions {
+		if i > 0 {
+			files[v] = filepath.Join(releases, v+".exe")
+		}
+		wg.Add(1)
+		go func(out string) {
+			defer wg.Done()
+			errs[i] = bauen(ctx, out, v)
+		}(files[v])
+	}
+	wg.Wait()
+	if err := errors.Join(errs...); err != nil {
+		return err
+	}
+	github, err := releaseServer(files)
+	if err != nil {
+		return err
+	}
+	defer github.Close()
+	if err := os.WriteFile(filepath.Join(dir, "update.json"), []byte("{\n  \"auto\": false\n}\n"), 0o644); err != nil {
+		return err
+	}
+
+	cmd := exec.Command(exe) // MAIL_TOOLS_HOME and the rest are set already
+	cmd.Dir = dir
+	cmd.Env = append(os.Environ(), "MAIL_TOOLS_UPDATE_URL="+github.URL+"/latest", "MAIL_UI_PORT="+strconv.Itoa(port))
+	if err := startAndAnswer(ctx, cmd, url, geduld); err != nil {
+		return err
+	}
+	defer instanzBeenden(filepath.Join(dir, "state", "mail-tools.json"))
+	fmt.Fprintln(os.Stderr, "Version 1.1.0 wird angeboten; „Jetzt suchen“ findet danach 1.2.0. Beenden mit Strg+C.")
+	fmt.Println("Demo läuft:", url)
+	<-ctx.Done()
+	return nil
+}
+
+// updateNie: nobody answers there, so that a program with a version does not ask the real GitHub.
+const updateNie = "MAIL_TOOLS_UPDATE_URL=http://127.0.0.1:9/"
+
+// bauen builds the program as the release with this version.
+func bauen(ctx context.Context, out, version string) error {
+	build := exec.CommandContext(ctx, "go", "build", "-ldflags", "-s -w -X main.stamp="+update.Stamp(version), "-o", out, "mail-tools/cmd/mail-tools")
+	build.Stdout, build.Stderr = os.Stderr, os.Stderr
+	if err := build.Run(); err != nil {
+		return fmt.Errorf("go build: %w", err)
+	}
+	return nil
+}
+
+// releaseServer answers like GitHub's API for the newest release and hands out its file, slowly enough to be watched.
+func releaseServer(files map[string]string) (*httptest.Server, error) {
+	sums := map[string]string{}
+	for v, path := range files {
+		b, err := os.ReadFile(path)
+		if err != nil {
+			return nil, err
+		}
+		sum := sha256.Sum256(b)
+		sums[v] = hex.EncodeToString(sum[:])
+	}
+	var again atomic.Int32
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /latest", func(w http.ResponseWriter, r *http.Request) {
+		v := "v1.1.0"
+		if a := r.UserAgent(); strings.HasSuffix(a, "v1.2.0") || strings.HasSuffix(a, "v1.1.0") && again.Add(1) > 1 {
+			v = "v1.2.0"
+		}
+		fi, err := os.Stat(files[v])
+		if err != nil {
+			http.Error(w, err.Error(), 500)
+			return
+		}
+		json.NewEncoder(w).Encode(map[string]any{"tag_name": v, "html_url": "https://github.com/Amerlander/mail-tools/releases/tag/" + v,
+			"assets": []any{map[string]any{"name": update.Asset(runtime.GOARCH), "size": fi.Size(), "digest": "sha256:" + sums[v],
+				"browser_download_url": "http://" + r.Host + "/download/" + v}}})
+	})
+	mux.HandleFunc("GET /download/{version}", func(w http.ResponseWriter, r *http.Request) {
+		f, err := os.Open(files[r.PathValue("version")])
+		if err != nil {
+			http.NotFound(w, r)
+			return
+		}
+		defer f.Close()
+		for { // about 5 seconds for 25 MB
+			if _, err := io.CopyN(w, f, 1<<20); err != nil {
+				return
+			}
+			time.Sleep(180 * time.Millisecond)
+		}
+	})
+	return httptest.NewServer(mux), nil
+}
+
+// instanzBeenden ends the program that uses the data folder now: after an update it is no longer the one started here.
+func instanzBeenden(file string) {
+	var inst struct {
+		PID int `json:"pid"`
+	}
+	if b, err := os.ReadFile(file); err != nil || json.Unmarshal(b, &inst) != nil || inst.PID == 0 {
+		return
+	}
+	if p, err := os.FindProcess(inst.PID); err == nil {
+		p.Kill()
+	}
+}

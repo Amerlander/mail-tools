@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mail-Tools: a clean inbox and a backup on your own computer</title>
+<meta name="description" content="Mail-Tools sorts your inbox by rules you can read and backs up every mail to your own computer. Free and open source, for Windows and Mac. You need no account with us, and an AI only if you want one.">
+<meta name="theme-color" content="#04291c">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://amerlander.github.io/mail-tools/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="1,683 mails. One of them matters.">
+<meta property="og:description" content="Get your inbox sorted by rules you can read, and every mail backed up on your own computer. Free and open source.">
+<meta property="og:image" content="https://amerlander.github.io/mail-tools/img/share.jpg">
+<meta property="og:url" content="https://amerlander.github.io/mail-tools/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="fonts/atkinson-next.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<link rel="modulepreload" href="js/page.js"><link rel="modulepreload" href="js/world.js"><link rel="modulepreload" href="js/film.js"><link rel="modulepreload" href="js/shaders.js"><link rel="modulepreload" href="js/math.js"><link rel="modulepreload" href="js/mails.js"><link rel="modulepreload" href="js/words.js">
+<script>
+{ // before the first picture is there: the page loads those in its language only
+  const root = document.documentElement, ours = l => l === 'de' || l === 'en'
+  let kept = null
+  try { kept = localStorage.getItem('mt-lang') } catch { /* private window */ }
+  root.className = 'js'
+  root.lang = [new URLSearchParams(location.search).get('lang'), kept, navigator.language.slice(0, 2)].find(ours) ?? 'en'
+}
+</script>
+<script type="module" src="js/page.js"></script>
+</head>
+<body data-tone="night">
+<a class="skip" href="#program" data-w="skip">Skip the film</a>
+<canvas id="film" aria-hidden="true"></canvas>
+
+<header class="bar">
+  <a class="brand" href="#top" aria-label="Mail-Tools">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect class="tile" width="24" height="24" rx="5"/><rect class="env" x="4" y="6.5" width="16" height="11.5" rx="2"/><path class="lid" d="M5 8l7 5.4L19 8"/></svg>
+    <span>Mail-Tools</span>
+  </a>
+  <p class="inbox" aria-hidden="true"><span data-w="inbox">Inbox</span> <b id="count">1,683</b></p>
+  <nav data-w-label="nav" aria-label="Page">
+    <button id="still" type="button" aria-pressed="false" data-w-label="still" aria-label="Pause the motion"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pause" d="M8.5 6v12M15.5 6v12"/><path class="play" d="M8 5.5v13l10.5-6.5z"/></svg></button>
+    <button id="lang" type="button" lang="de" aria-label="Seite auf Deutsch">DE</button>
+    <a class="get" href="#download" data-w="get">Download</a>
+  </nav>
+</header>
+
+<main>
+  <section class="chapter" id="top" style="--h:150" data-tone="night">
+    <div class="stage hero">
+      <div class="beat" data-out=".52">
+        <h1 data-gl="17.2" data-w="h1">1,683 mails.
+One of them matters.</h1>
+        <p data-w="lead">We built Mail-Tools to keep your inbox clean and all your mail backed up. It runs on your own computer, by rules you can read. You don’t need an account with us, or an AI.</p>
+        <p class="doors"><a class="main" data-download href="https://github.com/Amerlander/mail-tools/releases/latest" data-w="dl">Download</a> <span data-w="works">Free and open source. For Windows and Mac, with the mailbox you have.</span></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="chapter" id="look" style="--h:190" data-tone="night">
+    <div class="stage middle">
+      <div class="beat hole" data-in=".2" data-out=".93">
+        <h2 data-w="look">First, have a look.</h2>
+        <p data-w="lookp">You start with a dry run. Every mail gets a stamp with the folder it would go to, and nothing moves until you say so.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="chapter" id="sort" style="--h:260" data-tone="day">
+    <div class="stage left">
+      <div class="beat" data-in=".34" data-out="1.02">
+        <h2 data-w="sort">Then you get your inbox back.</h2>
+        <p data-w="sortp">Rules put newsletters into Reading, receipts into Orders and statements into Money. Bills you still have to pay and people you know stay where you see them, and so do login codes while you need them.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="chapter" id="undo" style="--h:170" data-tone="day">
+    <div class="stage right">
+      <div class="beat" data-in=".18" data-out=".86">
+        <h2 data-w="undo">Changed your mind? Take it back.</h2>
+        <p data-w="undop">You can undo every run, and your mails go back to where they were. If just one landed in the wrong place, move it with a click and make a rule for the next one.</p>
+        <p class="doors"><button class="main" id="undo-run" type="button" data-w="undob">Undo this run</button> <span id="undo-state" role="status"></span></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="chapter" id="copy" style="--h:210" data-tone="vault">
+    <div class="stage top">
+      <div class="beat" data-in=".34" data-out=".97">
+        <h2 data-w="copy">Your backup is on your own disk.</h2>
+        <p data-w="copyp">You get every mail as a plain file with its attachments, in folders you can open without Mail-Tools. Pick a second drive or a network folder, and each backup goes there too.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="chapter" id="check" style="--h:190" data-tone="vault">
+    <div class="stage top">
+      <div class="beat" data-in=".1" data-out=".86">
+        <h2 data-w="check">Your backup gets a check-up every week.</h2>
+        <p data-w="checkp">Files go bad, and usually you find out on the day you need them. So Mail-Tools compares each one with the day it was saved. If one is broken, you can bring the good version back from your second copy.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="chapter" id="find" style="--h:260" data-tone="vault">
+    <div class="stage find">
+      <div class="beat" data-in=".08" data-out=".8">
+        <h2 data-w="find">Now find Nina’s letter.</h2>
+        <div class="search">
+          <label for="q" data-w="findl">Search the archive below you</label>
+          <div class="field"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4.2-4.2"/></svg><input id="q" type="search" autocomplete="off" spellcheck="false" enterkeyhint="search"></div>
+          <p id="hits" role="status"></p>
+          <ol id="list"></ol>
+        </div>
+        <p class="tries"><span data-w="tries">Or try</span> <button type="button" data-try="0">parcel 2019</button> <button type="button" data-try="1">invioce</button> <button type="button" data-try="2">dad</button></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="chapter" id="reply" style="--h:600" data-tone="gold">
+    <div class="stage left reply">
+      <div class="beat" data-in=".165" data-out=".355">
+        <h2 data-w="open">There it is.</h2>
+        <p data-w="openp">You search all your mailboxes while you type, attachments too, by file name and by what is written in them. Typos are fine, and it works without internet, because your mails are right there on your disk.</p>
+      </div>
+      <div class="beat" data-in=".39" data-out=".63">
+        <h2 data-w="agent">Need a hand with the reply?</h2>
+        <p data-w="agentp">So far you haven’t needed an AI for anything. If you’d like one, let Claude Code or another agent search your mails and write the draft. You switch that on yourself and approve it with your passkey.</p>
+        <div class="ask" id="ask">
+          <p><b>Claude Code</b> <span data-w="wants">wants to save a draft to Nina Albers.</span></p>
+          <button type="button" class="main" id="approve"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 11.5a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM11 12.5L19.5 4M16 7.5l3 3"/></svg><span data-w="approve">Approve with passkey</span></button>
+          <p class="done" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5.5 12.5l4.3 4.3 8.7-9.3"/></svg><span data-w="approved">Approved. The draft is in your mail program.</span></p>
+        </div>
+      </div>
+      <div class="beat" data-in=".645" data-out="1.1">
+        <h2 data-w="send">Only you can send it.</h2>
+        <p data-w="sendp">You’ll find the draft in your own mail program. No agent can send a mail or delete one, and whatever else it changes, you can take back.</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="paper" id="program">
+    <section class="ledger" aria-labelledby="ledger-h">
+      <h2 id="ledger-h" data-w="led">Your mail is yours.
+We never get to see it.</h2>
+      <p class="intro" data-w="ledp">We don’t run a service. You download a program, and it talks to your mail server directly. It’s free, the source is on GitHub, and if you ever stop using it, your mails are still there as plain files in your folder.</p>
+      <div class="sides">
+        <div>
+          <h3 data-w="stays">What stays on your computer</h3>
+          <ul>
+            <li data-w="st1">Your mails, in a folder you choose</li>
+            <li data-w="st2">Your mail password, in a vault that you can lock with Windows Hello or Touch ID</li>
+            <li data-w="st3">Your rules, the search index and the log of every move</li>
+          </ul>
+        </div>
+        <div>
+          <h3 data-w="goes">What goes out</h3>
+          <ul>
+            <li data-w="go1">The connection to your own mail server</li>
+            <li data-w="go2">Lookups that find your mail server and check whether a sender is genuine</li>
+            <li data-w="go3">One request to a newsletter, when you click Unsubscribe</li>
+            <li data-w="go6">Requests for the pictures in a mail, only if you load them while reading or switch them on for the backup</li>
+            <li data-w="go4">Once a day, a look at GitHub for a new version</li>
+            <li data-w="go5">If you use an AI: what it reads, to its provider</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="why" aria-labelledby="why-h">
+      <h2 id="why-h" data-w="why">You can always see why a mail went where it went.</h2>
+      <p class="intro"><span data-w="whyp">Mail-Tools sorts by rules, without an AI. About a hundred come with it, you add your own, and you can read, change or switch off every one.</span> <span class="try" data-w="whyt">Pick a mail and see which rule takes it.</span></p>
+      <div class="pick">
+        <ul id="mails"></ul>
+        <div class="verdict" id="verdict" role="status"></div>
+      </div>
+    </section>
+
+    <section class="tour" aria-labelledby="tour-h">
+      <h2 id="tour-h" data-w="tour">Here’s what you see of it. Most days, nothing.</h2>
+      <p class="intro" data-w="tourp">Mail-Tools sits beside your clock, backs up and sorts as often as you want, and opens in your browser when you want to look. The program speaks English and German. These are real screens with made-up mails.</p>
+      <div class="walk">
+        <div class="window" aria-hidden="true">
+          <div class="glass">
+            <img class="on" lang="en" data-shot="0" src="img/overview-en.webp" width="2720" height="1700" alt="" loading="lazy">
+            <img class="on" lang="de" data-shot="0" src="img/overview.webp" width="2720" height="1700" alt="" loading="lazy">
+            <img lang="en" data-shot="1" src="img/rules-en.webp" width="2720" height="1700" alt="" loading="lazy">
+            <img lang="de" data-shot="1" src="img/rules.webp" width="2720" height="1700" alt="" loading="lazy">
+            <img lang="en" data-shot="2" src="img/assistant-en.webp" width="2720" height="1700" alt="" loading="lazy">
+            <img lang="de" data-shot="2" src="img/assistant.webp" width="2720" height="1700" alt="" loading="lazy">
+            <img lang="en" data-shot="3" src="img/dryrun-en.webp" width="2720" height="1700" alt="" loading="lazy">
+            <img lang="de" data-shot="3" src="img/dryrun.webp" width="2720" height="1700" alt="" loading="lazy">
+            <img lang="en" data-shot="4" src="img/newsletter-en.webp" width="2720" height="1700" alt="" loading="lazy">
+            <img lang="de" data-shot="4" src="img/newsletter.webp" width="2720" height="1700" alt="" loading="lazy">
+            <img lang="en" data-shot="5" src="img/restore-en.webp" width="2720" height="1700" alt="" loading="lazy">
+            <img lang="de" data-shot="5" src="img/restore.webp" width="2720" height="1700" alt="" loading="lazy">
+            <img lang="en" data-shot="6" src="img/transfer-en.webp" width="2720" height="1700" alt="" loading="lazy">
+            <img lang="de" data-shot="6" src="img/transfer.webp" width="2720" height="1700" alt="" loading="lazy">
+          </div>
+        </div>
+        <ol class="stops">
+          <li><h3 data-w="s1">You see at a glance if all is well</h3><p data-w="s1p">What needs you comes first, then what was sorted. If something’s wrong, it’s right at the top, in a sentence.</p></li>
+          <li><h3 data-w="s2">You write rules as sentences</h3><p data-w="s2p">Take a mail, say where the next ones should go, and see what your rule would catch before you save it.</p></li>
+          <li><h3 data-w="s3">An AI can help you set it up</h3><p data-w="s3p">If you have Claude Code or Codex, our assistant looks at who writes to you, asks when it isn’t sure and suggests rules. You try them out and decide. After that they work without it.</p></li>
+          <li><h3 data-w="s4">We help you spot the fakes</h3><p data-w="s4p">If a new sender fails the check, their mail goes to a folder of its own, so it can’t pass for your bank. You can do the same with every new sender nobody confirms, and switch on our rules against spam and fraud. You decide who’s genuine. Mail-Tools also looks through new spam and tells you when a mail there looks real.</p></li>
+          <li><h3 data-w="s5">You unsubscribe with one click</h3><p data-w="s5p">Mail-Tools asks the sender to stop, once. If they keep writing, you hear about it and can make a rule for them.</p></li>
+          <li><h3 data-w="s6">You get lost mails back</h3><p data-w="s6p">Mail-Tools finds what’s missing on your mail server and puts it back from your backup, into a new folder. The mails you have there stay as they are.</p></li>
+          <li><h3 data-w="s7">Changing providers? Take it all with you</h3><p data-w="s7p">You can copy a whole mailbox to another one, folder by folder. Mails that still arrive at the old one can follow.</p></li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="questions" aria-labelledby="q-h">
+      <h2 id="q-h" data-w="ask">Before you download</h2>
+      <div>
+        <details><summary data-w="q5">Do I need an AI for this?</summary><p data-w="a5">No. Sorting, backup and search work without one, and Mail-Tools sends nothing to an AI on its own. If you want help, there are two ways: the assistant, which suggests rules, and access for agents, which can search your mails and write drafts. You start both yourself. What the AI reads then goes to its provider.</p></details>
+        <details><summary data-w="q6">Does it replace my mail program?</summary><p data-w="a6">No, keep the one you like. You go on reading and writing there, and Mail-Tools looks after the rest: a clean inbox, the backup, finding old mails, moving to another mailbox.</p></details>
+        <details><summary data-w="q1">Does it work with my mailbox?</summary><p data-w="a1">Yes, if it offers IMAP. Gmail, iCloud, Yahoo and T-Online want an app password, and with GMX and WEB.DE you have to switch IMAP on first; we show you how. Outlook.com, Hotmail and Microsoft 365 don’t work yet, because they only let programs in through a sign-in that we haven’t built.</p></details>
+        <details><summary data-w="q7">Can my mailbox stay the way it is?</summary><p data-w="a7">Yes. You choose for each mailbox: we only back it up, we sort just the copies on your computer, or we sort the mailbox too, so you see the folders in your mail program and on your phone. In the first two, Mail-Tools can’t move a single mail on your server. You can change your mind at any time.</p></details>
+        <details><summary data-w="q2">Will it delete anything?</summary><p data-w="a2">Not on its own. Sorting moves mails between folders, and a backup leaves your server as it is. If you want to free space there, you can keep only the last 1, 2, 3 or 5 years on the server. Older mails then stay in your backup. We tell you how many that is and ask you before it happens.</p></details>
+        <details><summary data-w="q3">Why does my computer warn me at the first start?</summary><p data-w="a3">Because we haven’t signed the program; a certificate costs money every year. On Windows choose “More info”, then “Run anyway”. On a Mac allow it once under System Settings, Privacy &amp; Security. If you’d rather look first, the source is on GitHub.</p></details>
+        <details><summary data-w="q4">What if my computer is off?</summary><p data-w="a4">Then nothing runs. If you missed a run, it comes shortly after the next start.</p></details>
+      </div>
+    </section>
+  </div>
+
+  <section class="chapter end" id="download" style="--h:240" data-tone="fir">
+    <div class="stage left">
+      <div class="beat" data-in=".04" data-out="2">
+        <h2 data-gl="30" data-w="end">One mail left.
+Go and answer Nina.</h2>
+        <p class="doors"><a class="main" data-download href="https://github.com/Amerlander/mail-tools/releases/latest" data-w="dl">Download</a></p>
+        <p class="files"><a href="https://github.com/Amerlander/mail-tools/releases/latest/download/Mail-Tools.zip">Windows</a> <a href="https://github.com/Amerlander/mail-tools/releases/latest/download/Mail-Tools-arm64.zip">Windows ARM</a> <a href="https://github.com/Amerlander/mail-tools/releases/latest/download/Mail-Tools-Mac.zip" data-w="mac">Mac, from macOS 12</a> <a href="https://github.com/Amerlander/mail-tools" data-w="source">Source on GitHub</a></p>
+      </div>
+    </div>
+    <footer><p data-w="foot">People, senders and mails on this page are invented. The film is drawn live in your browser by code written for it, without a library, a video or a tracker.</p></footer>
+  </section>
+</main>
+</body>
+</html>

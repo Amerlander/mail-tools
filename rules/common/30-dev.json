@@ -1,0 +1,107 @@
+{
+  "$schema": "../rules.schema.json",
+  "about": "Notifications of repositories and tools for developers. Codes and links to sign in there wait in the inbox first (09-anmelden-fristen.json). One's own money and contract with these services stay in the inbox, and so do warnings about one's own account.",
+  "lists": {
+    "beleg": {
+      "note": "An invoice, a receipt, a domain that runs out or is renewed. Plain words like in the list \"bleibt\" of 40-konten-dienste.json would hold back too much here: projects have names like \"payment-api\", and access tokens expire, too",
+      "patterns": [
+        "/^\\W*(\\[[^\\]]*\\]\\W*)?((your|new) )?(\\S+ ){0,3}(receipt|invoice)\\b(\\W*$| (is|for|from|of|no|number)\\b|\\W*\\d)|\\brechnung\\b|\\bk[uü]ndigung/i",
+        "/\\bdomains?\\b.{0,80}\\b(expir(es?|ed|ing|ation)|renew(s|al|ed|ing)?|l[aä]uft (\\S+ ){0,3}ab|abgelaufen|verl[aä]nger(t|ung))\\b/i"
+      ]
+    },
+    "zugang": {
+      "note": "Besides \"warnung\", what these services say about the way into one's own account or about all that runs there: an access token or a key that was added or expires, a second factor that becomes compulsory, an attempt to sign in, an account that is paused, sites that are offline until one pays. Whoever has such a key can change the code. An application that may use the account is none: that comes with nearly every sign-in through GitHub",
+      "patterns": [
+        "/\\b(your|an?) ([^\\s:?!]+ ){0,3}(access|api|recovery|auth(entication)?) (token|key)s?( \\([\\w -]+\\))? ((has|have|was|were|is|are|will)( (been|now|soon|about to|going to))* )?(expir(es?|ed|ing)|added|created|regenerated|revoked|deleted|leaked|exposed|compromised)\\b/i",
+        "/\\b(your|an?) ([^\\s:?!]+ ){0,3}(public|ssh|gpg|signing) key (has been |was )?(added|removed|changed|deleted)\\b(?! to (?!your\\b))/i",
+        "/\\baccount\\b.{0,60}\\brequires? (2fa|mfa|two-?factor)\\b/i",
+        "/\\battempt to (sign|log) ?in\\b/i",
+        "/\\buser account (deleted|deletion|suspended|suspension|disabled)\\b|\\byour ([^\\s:?!]+ ){0,3}account ((has|have) been|was|is|will be) (now )?(un)?paused\\b/i",
+        "/\\byour ([^\\s:?!]+ ){0,3}(sites?|projects?|apps?|teams?|workspace)( [^\\s:?!]+){0,2} (is|are|was|were|(has|have) been|will be)( (now|temporarily|currently))* (offline|paused|suspended|disabled|blocked|taken down)\\b/i"
+      ]
+    },
+    "projekt": {
+      "note": "Subjects that name a repository, a workflow or a project: the words of the other lists are part of the name then (\"Deployment of payment-api failed\")",
+      "patterns": [
+        "/\\b(repository|workflow|pull request|dependabot)\\b/i",
+        "/\\b(invited you to|subscribed to|key was added to (?!your\\b)|(deployment|build) (of|for|on|to|failed|canceled))\\b/i"
+      ]
+    }
+  },
+  "rules": [
+    {
+      "id": "dev-github-notifications",
+      "folder": "dev",
+      "note": "What people write and name in their repositories, also about payments, subscriptions and passwords. The bills and the warnings about one's own account come from noreply@github.com",
+      "when": { "from": "notifications@github.com" }
+    },
+    {
+      "id": "dev-bots",
+      "folder": "dev",
+      "when": {
+        "all": [
+          { "from": ["coderabbitai", "codesandbox"] },
+          { "not": { "all": [{ "subject": ["@geld", "@beleg"] }, { "not": { "subject": "@projekt" } }] } },
+          { "not": { "all": [{ "subject": "@abo" }, { "not": { "subject": ["@angebot", "@projekt"] } }] } },
+          {
+            "not": {
+              "all": [
+                { "subject": ["@warnung", "@zugang", "@eigenes"] },
+                { "not": { "subject": ["@ratgeber", "@projekt"] } },
+                { "not": { "all": [{ "subject": "@wartung" }, { "not": { "subject": "@warnung" } }] } }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "dev-github-noreply",
+      "folder": "dev",
+      "when": {
+        "all": [
+          { "from": "noreply@github.com" },
+          { "not": { "all": [{ "subject": ["@geld", "@beleg"] }, { "not": { "subject": "@projekt" } }] } },
+          { "not": { "all": [{ "subject": "@abo" }, { "not": { "subject": ["@angebot", "@projekt"] } }] } },
+          {
+            "not": {
+              "all": [
+                { "subject": ["@warnung", "@zugang", "@eigenes"] },
+                { "not": { "subject": ["@ratgeber", "@projekt"] } },
+                { "not": { "all": [{ "subject": "@wartung" }, { "not": { "subject": "@warnung" } }] } }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "dev-tools",
+      "folder": "dev",
+      "when": {
+        "all": [
+          { "from": ["wakatime", "/[@.]vercel\\.com(munity)?>/i", "gitkraken"] },
+          { "not": { "all": [{ "subject": ["@geld", "@beleg"] }, { "not": { "subject": "@projekt" } }] } },
+          { "not": { "all": [{ "subject": "@abo" }, { "not": { "subject": ["@angebot", "@projekt"] } }] } },
+          {
+            "not": {
+              "all": [
+                { "subject": ["@warnung", "@zugang", "@eigenes"] },
+                { "not": { "subject": ["@ratgeber", "@projekt"] } },
+                { "not": { "all": [{ "subject": "@wartung" }, { "not": { "subject": "@warnung" } }] } },
+                { "not": { "from": "/[@.]vercel\\.community>/i" } }
+              ]
+            }
+          }
+        ]
+      },
+      "note": "In Vercel's forum people write the subjects: no warning"
+    },
+    {
+      "id": "dev-repo-thread",
+      "folder": "dev",
+      "note": "\"Re: [owner/repo] titel (#123)\"",
+      "when": { "subject": "/^(re: )?\\[[\\w.-]+\\/[\\w.-]+\\]/i" }
+    }
+  ]
+}

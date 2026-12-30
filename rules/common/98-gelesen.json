@@ -1,0 +1,169 @@
+{
+  "$schema": "../rules.schema.json",
+  "about": "Notices that stay in the inbox so that nobody overlooks them, and that are done with once they were read: a changed password, a confirmed cancellation, a sign-in, a used code. Before that no rule matches and they stay, by the exceptions in the rules for their senders and in 95-newsletter-header.json. Last of all, so every other rule goes first. What still wants something from the owner stays after reading, too: a locked account, a payment that failed, a deadline, a cancelled trip. In the backup nobody knows what was read, so there they count as read. Cancellations and links are filed only once their text was looked at (\"text-kuendigung\", \"text-link\"), so those two rules run with the content rules, after all others.",
+  "lists": {
+    "geaendert": {
+      "note": "What was changed in one's own account: address, phone number, passkey, second factor. Only what has happened, never what will happen or somebody asks for",
+      "patterns": [
+        "/\\b(your|the|an?|new|account|recovery) ([^\\s:?!]+ ){0,2}(e-?mail( address)?|((tele)?phone|mobile|cell|contact) number|(postal |billing |shipping |home )?address|passkey|security key|((two|2|multi)[- ]?(factor|step)|2fa|mfa)( (authentication|verification))?|authenticator( app)?|(account|contact|personal) (details|information))\\b.{0,50}\\b(was|were|has been|have been|is now|are now)( (successfully|just|recently))? (changed|updated|added|removed|replaced|enabled|disabled|activated|deactivated|turned (on|off)|registered)\\b/i",
+        "/^\\W*(\\[[^\\]]*\\]\\W*)?(new |account |your )*(e-?mail address|((tele)?phone|mobile) number|passkey|security key|((two|2|multi)[- ]?(factor|step)|2fa|mfa)( (authentication|verification))?) (successfully )?(changed|updated|added|removed|replaced|enabled|disabled|activated|deactivated|turned (on|off))\\b|\\byou(['’]ve| have)? (just |recently |successfully )?(changed|updated|added|removed|replaced|enabled|disabled|turned (on|off)) (your|an?) (new |account )?(e-?mail address|(phone|mobile) number|address|passkey|security key|((two|2|multi)[- ]?(factor|step)|2fa|mfa))\\b/i",
+        "/\\b(dein|ihr|das|ein|die|neue)(e[nrms]?|r)? ([^\\s:?!]+ ){0,2}(e-?mail-?adresse|(telefon|handy|mobil|mobilfunk|ruf)-?nummer|passkey|sicherheitsschl[uü]ssel|anschrift|adresse|(kontakt|konto|kunden|profil)-?daten|(zwei|2)-?(faktor|stufen|schritt)\\S*|2fa)\\b.{0,50}\\b(ge[aä]ndert|aktualisiert|hinzugef[uü]gt|entfernt|ersetzt|aktiviert|deaktiviert|eingeschaltet|ausgeschaltet|registriert|hinterlegt|eingerichtet)\\b/i",
+        "/^\\W*(\\[[^\\]]*\\]\\W*)?(e-?mail-?adresse|(telefon|handy|mobil|mobilfunk|ruf)-?nummer|passkey|sicherheitsschl[uü]ssel|anschrift|adresse|(kontakt|kunden)-?daten|(zwei|2)-?(faktor|stufen|schritt)\\S*|2fa) (wurden? |ist )?(erfolgreich )?(ge[aä]ndert|aktualisiert|hinzugef[uü]gt|entfernt|ersetzt|aktiviert|deaktiviert|eingeschaltet|ausgeschaltet|registriert|hinterlegt|eingerichtet)\\b|\\b[aä]nderung (deiner|ihrer) (e-?mail-?adresse|(telefon|handy|mobil|mobilfunk|ruf)-?nummer|anschrift|adresse|(kontakt|kunden)-?daten)\\b/i"
+      ]
+    },
+    "geloescht": {
+      "note": "An account that is deleted or closed. One with a bank is left out, and so is one that will be deleted",
+      "patterns": [
+        "/\\byour ([^\\s:?!]+ ){0,3}account( [^\\s:?!]+){0,3} (was|has been|is now)( [a-z]+ly)? (deleted|closed)\\b|^\\W*(\\[[^\\]]*\\]\\W*)?([\\w&+.-]+ )?(?<!\\b(bank|savings|checking|credit) )account (deleted|closed|(deletion|closure) (confirm\\w*|complete\\w*))\\b|\\bconfirm(ed|ation|ing)? (of )?(the |your )?account (deletion|closure)\\b/i",
+        "/(?<!\\S)(?!\\S*(giro|bank|spar|kredit|depot|geld))\\S*(konto|account)\\b.{0,40}\\b(wurde|ist)\\b.{0,30}\\b(gel[oö]scht|geschlossen)\\b|\\bbest[aä]tigung (der|deiner|ihrer) (konto|account)-?(l[oö]schung|schlie[sß]ung)\\b|\\b(l[oö]schung|schlie[sß]ung) (deines|ihres) (?!\\S*(giro|bank|spar|kredit|depot|geld))\\S*(kontos|accounts?)\\b.{0,30}\\b(best[aä]tigt|best[aä]tigung|abgeschlossen|erfolgreich)\\b/i"
+      ]
+    },
+    "anmeldung": {
+      "note": "Somebody signed in to one's own account. The words alone are not enough: \"Neue Anmeldung\" is also what a web form for a course says",
+      "patterns": [
+        "/\\b(new|successful|recent) ((sign|log)[- ]?in|device|browser)\\b.{0,40}\\b(account|device|browser|(signed|logged) in|(sign|log)[- ]?in|from|detected)\\b|\\b(signed|logged) in\\b.{0,20}\\b(from|on|with|to) (your|a new|an?) (\\S+ )?(account|device|browser|computer|location)\\b/i",
+        "/\\bneue[rs]? (anmeldung|log-?in|ger[aä]t)\\b.{0,40}\\b(\\S*konto|\\S*account|ger[aä]t|browser|angemeldet)\\b|\\b(anmeldung|log-?in)\\b.{0,20}\\b(von|[uü]ber|auf|mit) (einem )?neuen (ger[aä]t|browser|computer|standort)\\b/i"
+      ]
+    },
+    "kuendigung": {
+      "note": "One cancelled something and the other side says so. The word \"Kündigung\" alone never counts: people write it who want to cancel something with the reader. What the other side cancels is left out, except a subscription",
+      "patterns": [
+        "/\\bk[uü]ndigungs-?best[aä]tigung\\b|\\bbest[aä]tigung (deiner|ihrer) ([^\\s:?!]+ ){0,3}\\S*k[uü]ndigung\\b|\\b(deine|ihre) ([^\\s:?!]+ ){0,2}\\S*k[uü]ndigung\\b.{0,60}\\b(best[aä]tigt|best[aä]tigung|erhalten|eingegangen|bearbeitet|erfolgreich|wirksam|vorgemerkt|abgeschlossen)\\b|\\bwir best[aä]tigen (deine|ihre) ([^\\s:?!]+ ){0,2}\\S*k[uü]ndigung\\b|\\bk[uü]ndigung (wurde |ist )?best[aä]tigt\\b/i",
+        "/\\b(dein|ihr)(e[nrms]?)? ([^\\s:?!]+ ){0,4}\\S*(abo|abonnement|mitgliedschaft|probezeitraum|probemonat)\\b.{0,50}\\b(gek[uü]ndigt|beendet|storniert)\\b/i",
+        "/\\bcancell?ation (is |was |has been )?(confirm\\w*|received|complete\\w*)|\\bconfirm(ed|ation|ing)? (of )?(your |the )([^\\s:?!]+ ){0,3}cancell?ation\\b|\\bwe(['’]ve| have)? received your ([^\\s:?!]+ ){0,2}cancell?ation\\b/i",
+        "/\\byour ([^\\s:?!]+ ){0,4}(subscription|membership|trial|contract)\\b.{0,30}\\b(was|has been|is now|is)( (now|successfully))? (cancell?ed|ended)\\b|\\byou(['’]ve| have)? (successfully )?cancell?ed your\\b.{0,40}\\b(subscription|membership|trial|plan|contract)\\b|^\\W*(\\[[^\\]]*\\]\\W*)?([\\w&+.-]+ ){0,3}(subscription|membership) cancell?(ed|ation)\\b/i"
+      ]
+    },
+    "offen": {
+      "note": "Reading it is not enough: something is wrong with the account, somebody else was in it, or money is open. It stays, whatever else the subject says. The last pattern is about a password the other side has reset, so that one needs a new one",
+      "patterns": [
+        "/\\b(suspicious|unusual|unauthori[sz]ed|unrecogni[sz]ed|unfamiliar|unknown|compromised|exposed|leaked|stolen|hacked|breach|fraud\\w*|locked|blocked|suspended|restricted|frozen|someone|somebody|required|critical|urgent)\\b|\\bwill be (deleted|removed|closed)\\b/i",
+        "/verd[aä]chtig|ungew[oö]hnlich|unbefugt|unberechtigt|nicht autorisiert|unbekannt|erforderlich|kompromittiert|offengelegt|gestohlen|gehackt|datenleck|betrug|gesperrt|sperrung|eingeschr[aä]nkt|eingefroren|\\bjemand\\b|\\bkritisch|\\bdringend|\\bwird\\b.{0,40}\\b(gel[oö]scht|entfernt|geschlossen)\\b/i",
+        "/\\b(payments?|invoice|refund|charge(d|back)?|overdue|debt|declined|failed|failure|unsuccessful|could ?n[o'’]t|unable)\\b|zahlung|rechnung|mahnung|forderung|guthaben|erstattung|lastschrift|fehlgeschlagen|\\bkonnten?\\b|abgelehnt|widersp|widerruf/i",
+        "/\\b(wir (haben|mussten)|(haben|mussten) wir) (dein|ihr)\\S* ([^\\s:?!]+ ){0,3}\\S*(passwor[td]|kennwort)\\b.{0,60}\\bzur[uü]ck(ge|zu)?setz|\\bwe(['’]ve| have)? ((had to|just|recently) )?reset your\\b|\\b(zum|zu (deinem|ihrem)) schutz\\b|\\baus sicherheitsgr[uü]nden\\b|\\bfor (your (security|protection)|security reasons)\\b|\\bdid(n['’]t| not) work\\b/i"
+      ]
+    },
+    "handeln": {
+      "note": "Something is still to be done or will only happen, or people talk about their own: \"Our phone number has changed\", a question. Bookings, orders and appointments have words of their own",
+      "patterns": [
+        "/\\?/i",
+        "/\\b(action|attention|response|required|must|needs?( to)?|have to|please|will|may|might|could|would|soon|deadline|until|before|within|scheduled|request(ed)?|reminder)\\b/i",
+        "/\\b(erforderlich|notwendig|n[oö]tig|muss|m[uü]ssen|bitte|wird|werden|kann|k[oö]nnte|soll(te)?|bald|frist|bis (zum|sp[aä]testens)|innerhalb|vor dem|handeln|erinnerung|antrag|anfrage|beantragt|angefordert)\\b/i",
+        "/\\b(our|my|we (have|['’]ve) moved|unser|unsere[rsmn]?|mein|meine[rsmn]?)\\b/i",
+        "/\\b(booking|reservation|order|flight|hotel|trip|ticket|event|meeting|appointment|class|course)s?\\b|buchung|bestellung|reservierung|\\bflug|\\bhotel|\\breise|\\btermin|\\bticket|\\bkurs|veranstaltung|\\blieferung|\\bliefer|paket|rufnummernmitnahme|portierung/i"
+      ]
+    },
+    "kein-dienst": {
+      "note": "What mentions a code or a link without being one: an answer or a mail passed on, an offer",
+      "patterns": [
+        "/^\\W*(re|aw|wg|fwd?|antwort|weitergeleitet)\\s*:/i",
+        "/%|€|\\brabatt|\\bdiscount|\\bgutschein|\\bvoucher|\\bcoupon|\\beinladung|\\binvit/i"
+      ]
+    },
+    "keine-anmeldung": {
+      "note": "What has the word code or link in it, or asks for a confirmation, and is no sign-in that is over: an order, a booking or a contract, the name of a product (\"Steuerprogramm | Aktivierungscode per E-Mail\"), a certificate for code signing, a pull request or an issue about resetting passwords, a code for an interface that stays valid, a tender, taking part in something, a reminder that it was not done yet",
+      "patterns": [
+        "/bestell|\\border\\b|\\bpurchase|\\bkauf\\b|buchung|\\bbooking(?!\\.com)|reservierung|\\breservation|vertr[aä]g|\\bcontract|rechnung|\\binvoice|zahlung|\\bpayment|lizen[zs]|\\blicen[cs]e|(aktivierungs|activation)[- ]?code (per|by|via) e-?mail\\b/i",
+        "/\\bcode[- ]?signing\\b|zertifikat|\\bcertificate|\\bschnittstelle|\\bapi\\b|\\b(access|api)[- ]?token\\b/i",
+        "/\\((PR|MR|pull request|merge request|issue|discussion)? ?[#!]\\d+\\)|\\bpull request\\b|\\bmerge request\\b/i",
+        "/vergabe-?(plattform|portal|stelle|verfahren|marktplatz|unterlagen)|\\be-?vergabe\\b|ausschreibung|\\btenders?\\b/i",
+        "/festival|veranstaltung|\\bevent\\b|\\bkurs|seminar|workshop|webinar|konferenz|\\bconference|teilnahme/i",
+        "/erinnerung|\\breminder|letzte (chance|aufforderung)|\\blast (chance|call)|\\bfinal\\b/i"
+      ]
+    },
+    "text-kuendigung": {
+      "note": "A confirmed cancellation that still wants something: open money, a device to send back, data to save or a domain to take along before the end, the cancellation itself to be confirmed",
+      "patterns": [
+        "/\\b[uü]berweis(en|ung)\\b|\\b(offene|ausstehende)[nrs]? (\\S+ )?(betrag|forderung|rechnung|posten)|\\bzahlen sie\\b|\\bzahlbar\\b|\\boutstanding (amount|balance|invoice)\\b|\\b(amount|balance) due\\b/i",
+        "/(zur[uü]ck|ein)(zu)?send(en|ung)|r[uü]cksend|\\b(schicken|senden|schicke?|sende?) .{0,80}\\bzur[uü]ck\\b|\\b(return|send back) (the|your) (\\S+ ){0,2}(device|router|modem|equipment|hardware)\\b/i",
+        "/\\bback-?up\\b|sichern sie|daten (\\S+ ){0,3}sichern|auth\\W{0,3}(info)?-?code|\\b(export|back up|download) your (\\S+ ){0,2}(data|files|content)\\b/i",
+        "/(?<!\\bwir (\\S+ ){0,3})k[uü]ndigung (\\S+ ){0,4}(zu )?best[aä]tigen\\b(?! wir)|(rufen|melden) sie (uns|sich) .{0,60}(k[uü]ndigung|wirksam)|(?<!\\b(we|to) )\\bconfirm (your|the) cancell?ation\\b/i"
+      ]
+    },
+    "text-link": {
+      "note": "A link that is still good or must not be missed: valid for more than a day, a deadline of days (the owner of a domain has 14 to confirm the address), an order that waits for it. Shorter ones are over once the rule applies. The last pattern is a text that begins with a picture as letters: the program reads only the beginning, so the words are missing",
+      "patterns": [
+        "/\\b(\\d{2,}|[2-9]|zwei|drei|vier|f[uü]nf|sechs|sieben|zehn|vierzehn|two|three|four|five|six|seven|ten|fourteen)[- ](werk|kalender|business |calendar )?(tag|day|woche|week|monat|month)(e|en|es|s|n)?\\b.{0,60}\\b(g[uü]ltig|valid|abl[aä]uft|expires?)\\b/i",
+        "/\\b(innerhalb|binnen|within|n[aä]chsten|next|g[uü]ltig|valid|expires?|abl[aä]uft|l[aä]uft|frist|sp[aä]testens|noch)\\b.{0,40}\\b(\\d{2,}|[2-9]|zwei|drei|vier|f[uü]nf|sechs|sieben|zehn|vierzehn|two|three|four|five|six|seven|ten|fourteen)[- ](werk|kalender|business |calendar )?(tag|day|woche|week|monat|month)(e|en|es|s|n)?\\b/i",
+        "/\\b(2[5-9]|[3-9]\\d|\\d{3})[- ](stunden|hours?)\\b/i",
+        "/\\bbis (zum|sp[aä]testens) .{0,40}\\b(g[uü]ltig|best[aä]tig)|\\bsp[aä]testens (bis|am)\\b|\\b(valid|confirm|verify) ([^\\s.!?]+ ){0,8}(until|by|before) ([a-z]+ )?\\d/i",
+        "/\\b(ihre[rn]?|deine[rn]?|diese[rn]?|your|this|the) (\\S+ ){0,2}domain(s|names?)?\\b.{0,120}\\b(gesperrt|sperr|deaktivier|gel[oö]scht|suspend|deactivat|delet)|betroffene domain|\\baffected domain/i",
+        "/bestellabschluss|bestellung (\\S+ ){0,6}abschlie(ß|ss)en|\\bcomplete your (purchase|order)\\b/i",
+        "/^\\W*(<img [^>]*)?data:image|\\bsrc=.?data:image\\/\\w+;base64/i"
+      ]
+    }
+  },
+  "rules": [
+    {
+      "id": "gelesen-kuendigung",
+      "folder": "geld",
+      "note": "A contract that ended belongs among the contracts. Without a text that says so it stays",
+      "when": {
+        "all": [
+          { "read": true },
+          { "subject": "@kuendigung" },
+          { "not": { "subject": "@offen" } },
+          { "not": { "subject": "@handeln" } },
+          { "not": { "subject": "@kein-dienst" } },
+          { "not": { "from": "@freemail" } },
+          { "not": { "origin": "failed" } },
+          { "body": "/k[uü]ndig|cancel|storn|beendet|\\bendet\\b|\\bend(s|ed)\\b/i" },
+          { "not": { "body": "@text-kuendigung" } }
+        ]
+      }
+    },
+    {
+      "id": "gelesen-konto",
+      "folder": "konten",
+      "when": {
+        "all": [
+          { "read": true },
+          { "subject": ["@passwort", "@geaendert", "@geloescht", "@anmeldung"] },
+          { "not": { "subject": "@offen" } },
+          { "not": { "subject": "@handeln" } },
+          { "not": { "subject": "@kein-dienst" } },
+          { "not": { "from": "@freemail" } },
+          { "not": { "origin": "failed" } }
+        ]
+      }
+    },
+    {
+      "id": "gelesen-code",
+      "folder": "konten",
+      "note": "From senders without a rule of their own codes stay for good otherwise. Not before 15 minutes, as in 09: whoever opens the mail on the phone may still need the code at the computer",
+      "when": {
+        "all": [
+          { "read": true },
+          { "subject": ["@code", "@dein-code"] },
+          { "not": { "subject": "@offen" } },
+          { "not": { "subject": "@keine-anmeldung" } },
+          { "not": { "subject": "@kein-dienst" } },
+          { "not": { "from": "@freemail" } },
+          { "not": { "youngerThan": "15m" } },
+          { "not": { "origin": "failed" } }
+        ]
+      }
+    },
+    {
+      "id": "gelesen-link",
+      "folder": "konten",
+      "note": "The same with links, for 24 hours as in 09: to have opened the mail is not to have used the link. Without a text that says so it stays",
+      "when": {
+        "all": [
+          { "read": true },
+          { "subject": "@link" },
+          { "not": { "subject": "@offen" } },
+          { "not": { "subject": "@keine-anmeldung" } },
+          { "not": { "subject": "@kein-dienst" } },
+          { "not": { "from": "@freemail" } },
+          { "not": { "youngerThan": "24h" } },
+          { "not": { "origin": "failed" } },
+          {
+            "body": "/best[aä]tig|verif[iy]|confirm|aktivier|activat|passwor[td]|kennwort|zur[uü]cksetz|\\breset|anmeld|\\blog-?in\\b|\\bsign[- ]?in\\b/i"
+          },
+          { "not": { "body": "@text-link" } }
+        ]
+      }
+    }
+  ]
+}

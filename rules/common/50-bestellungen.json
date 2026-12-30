@@ -1,0 +1,303 @@
+{
+  "$schema": "../rules.schema.json",
+  "about": "Belege und Versand. REWE-Kassenzettel (eBon) gehoeren hierher, REWE-Werbung nach 60-werbung. Shops: order confirmations and shipping notices here, invoices to the subfolder \"Rechnungen\"; what may need an answer or a payment stays in the inbox. Warnings about one's own account stay, too.",
+  "lists": {
+    "status": {
+      "note": "Subjects of order confirmations and shipping notices, German and English. \"Ihr Auftrag '...' (EA-...)\" is etikett.de's notice of delivery",
+      "patterns": [
+        "/(bestellung|auftrag|order)\\b.*(best[aä]tigt|confirmed)/i",
+        "/(eingangs|bestell|auftrags|versand)best(ä|ae?)tigung/i",
+        "/^bestätigung (ihrer|deiner) bestellung\\b/i",
+        "/^(ihre|deine) bestellung( [\\d.]+)? bei \\S+$/i",
+        "/^vielen dank für (ihre|deine) bestellung\\b/i",
+        "/wir haben (ihre bestellung erhalten|mit der bearbeitung ihrer bestellung\\b)/i",
+        "/(bestellung|sendung|lieferung|auftrag|paket)\\b.*(unterwegs|auf dem weg|ausgeliefert|zugestellt|schon bald|übergeben)/i",
+        "/(bestellung|auftrag)\\b.*(wurde (versandt|versendet|geliefert)|versandbereit|in (der )?produktion\\b)/i",
+        "/^(neuer sendungsstatus|versandinformationen) zu (ihrer|deiner) bestellung\\b/i",
+        "/^deine bestellung bei .+ abgeschlossen$/i",
+        "/^zahlung erhalten für bestellung\\b/i",
+        "/^ihr auftrag '.+' \\(EA-[\\d-]+\\)'?$/i",
+        "/(order|shipment)\\b.*(on (the|its) way|out for delivery|delivered)/i",
+        "/(versandaktualisierung für|shipping update for)/i",
+        "/eine bestellung bei .+ aufgegeben/i",
+        "/^vielen dank für ihre zahlung$/i"
+      ]
+    },
+    "shops": {
+      "note": "t.shopifyemail.com is every Shopify shop's address for orders, no-reply@shopifyemail.com that of large shops (advertising comes from g.shopifyemail.com). wir-machen-druck.de only as info@: reklamation@, druckdaten@ and backoffice@ are staff with questions and complaints. Furniere-Online sends its invoices through Billbee",
+      "patterns": [
+        "/@t\\.shopifyemail\\.com>/i",
+        "/<no-reply@shopifyemail\\.com>/i",
+        "/@shop\\.obi\\.de>/i",
+        "/@naehwelt-flach\\.de>/i",
+        "/@hhv\\.de>/i",
+        "/@klarna\\.de>/i",
+        "/@prusa3d\\.com>/i",
+        "/@rsu\\.de>/i",
+        "/@motointegrator\\.de>/i",
+        "/<info@wir-machen-druck\\.de>/i",
+        "/@batterie24\\.de>/i",
+        "/@furniere-online\\.de>/i",
+        "/^\"?info@furniere-online\\.de\"? <[^>]*@billbee\\.io>/i",
+        "/@riwi-buildit\\.com>/i",
+        "/@etikett\\.de>/i",
+        "/@smartcircuits\\.de>/i"
+      ]
+    },
+    "antwort-mahnung": {
+      "note": "Replies (also behind a ticket number), unpaid invoices, cancellations",
+      "patterns": [
+        "/(^|\\s)(re|aw|wg|fwd?):/i",
+        "/mahnung|erinnerung|überfällig|overdue|(?<!keine )zahlungsaufforderung/i",
+        "/storno|storniert|cancell?ed/i"
+      ]
+    },
+    "bleibt": {
+      "note": "From the same shops, but to be seen: also requests for payment and failed deliveries",
+      "patterns": ["@antwort-mahnung", "/payment/i", "/\\b(nicht|not)\\b|n['’]t\\b|\\bfail/i"]
+    },
+    "paket-bleibt": {
+      "note": "From parcel services, but to be seen: also customs, charges and failed deliveries",
+      "patterns": [
+        "@bleibt",
+        "/z[oö]ll|customs|\\bdut(y|ies)\\b|gebühr|nachnahme/i",
+        "/zustellversuch|attempt|exception|erforderlich|required/i"
+      ]
+    },
+    "ware": {
+      "note": "Subjects that name what was ordered: a security key or a book about passwords is no warning",
+      "patterns": [
+        "/^\\W*(bestellt|versandt|verschickt|geliefert|zugestellt|unterwegs|in zustellung|heute zugestellt|storniert|ordered|shipped|dispatched|delivered|out for delivery|arriving \\S+)\\W*:/i",
+        "/\\b(bestellung|sendung|paket|order|package|parcel)\\b.{0,12}\\b(von|mit|of|with)\\b/i"
+      ]
+    }
+  },
+  "rules": [
+    {
+      "id": "rechnungen-shops",
+      "folder": "rechnungen",
+      "note": "First, so an invoice never counts as a shipping notice. Not the address or the request for an invoice (\"Rechnungsadresse\", \"Rechnungsanforderung\"), not a statement (\"Kartenabrechnung\")",
+      "when": {
+        "all": [
+          { "from": ["@shops", "/[@.]amazon\\.de>/i", "/@pinguindruck\\.de>/i", "nespresso"] },
+          { "subject": ["/(?<!ab)rechnung(?!s(adresse|anforder|benachrichtigung))/i", "/\\binvoice\\b/i"] },
+          { "not": { "subject": "@antwort-mahnung" } }
+        ]
+      }
+    },
+    {
+      "id": "rechnungen-prusa",
+      "folder": "rechnungen",
+      "note": "\"Ihre Unterlagen zur Bestellung\" has the (proforma) invoice attached",
+      "when": { "all": [{ "from": "/@prusa3d\\.com>/i" }, { "subject": "/^ihre unterlagen zur bestellung/i" }] }
+    },
+    {
+      "id": "bestellungen-rewe-kassenzettel",
+      "folder": "bestellungen",
+      "when": { "all": [{ "from": "rewe" }, { "subject": ["kassenzettel", "ebon", "e-bon"] }] }
+    },
+    {
+      "id": "bestellungen-epic",
+      "folder": "bestellungen",
+      "when": {
+        "all": [
+          { "from": "Epic Games" },
+          {
+            "not": {
+              "all": [{ "subject": ["@warnung", "@kundenkonto"] }, { "not": { "subject": ["@ratgeber", "@ware"] } }]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "bestellungen-versand",
+      "folder": "bestellungen",
+      "note": "By address, never by name: Hermes is also a surname, and a bank's credit card called itself \"Amazon.de\". Pinguin Druck asks for reviews through Trusted Shops. What sellers write through Amazon Marketplace is no warning, and could be a fake one",
+      "when": {
+        "all": [
+          {
+            "from": [
+              "/[@.](myhermes\\.de|hermesworld\\.com)>/i", "/[@.]amazon\\.de>/i", "/<amazonsmile(-de)?@amazon\\.com>/i",
+              "/@pinguindruck\\.de>/i", "/<pinguindruck@trustedshops\\.com>/i"
+            ]
+          },
+          {
+            "not": {
+              "all": [
+                { "subject": ["@warnung", "@kundenkonto"] },
+                { "not": { "subject": ["@ratgeber", "@ware"] } },
+                { "not": { "from": "/@marketplace\\.amazon\\.de>/i" } }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "bestellungen-paketdienste",
+      "folder": "bestellungen",
+      "when": {
+        "all": [
+          { "from": ["dhl.de", "service.dpd.de"] },
+          {
+            "not": {
+              "all": [{ "subject": ["@warnung", "@kundenkonto"] }, { "not": { "subject": ["@ratgeber", "@ware"] } }]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "bestellungen-shops",
+      "folder": "bestellungen",
+      "when": { "all": [{ "from": "@shops" }, { "subject": "@status" }, { "not": { "subject": "@bleibt" } }] }
+    },
+    {
+      "id": "bestellungen-gls",
+      "folder": "bestellungen",
+      "when": { "all": [{ "from": "/@gls-pakete\\.de>/i" }, { "subject": "/\\bpaket\\b/i" }] }
+    },
+    {
+      "id": "bestellungen-gls-ups",
+      "folder": "bestellungen",
+      "note": "Only these addresses: UPS sends codes, account mails and exceptions from others. mcinfo@ is UPS My Choice, so only its notice that the driver is near",
+      "when": {
+        "all": [
+          {
+            "any": [
+              { "from": ["/<noreply@gls-group\\.eu>/i", "/<pkginfo@ups\\.com>/i"] },
+              { "all": [{ "from": "/<mcinfo@ups\\.com>/i" }, { "subject": "/^ups pre-arrival\\b/i" }] }
+            ]
+          },
+          { "not": { "subject": "@paket-bleibt" } },
+          {
+            "not": {
+              "all": [{ "subject": ["@warnung", "@kundenkonto"] }, { "not": { "subject": ["@ratgeber", "@ware"] } }]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "bestellungen-deutsche-post",
+      "folder": "bestellungen",
+      "note": "Sign-in checks, POSTID and return labels come from the same addresses",
+      "when": {
+        "any": [
+          {
+            "all": [
+              { "from": "/<service-shop@deutschepost\\.de>/i" },
+              { "subject": "/^ihre bestellung mit der bestellnummer\\b/i" }
+            ]
+          },
+          {
+            "all": [
+              { "from": "/<no-reply@deutschepost\\.de>/i" },
+              { "subject": ["/^dhl sendungsbenachrichtigung$/i", "/^ankündigung dhl paket einzelabholung$/i"] }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "bestellungen-dhl-express",
+      "folder": "bestellungen",
+      "note": "Every mail has the subject \"DHL On Demand Delivery\", also the sign-in code, the new account and the failed delivery, so the text decides",
+      "when": {
+        "all": [
+          { "from": ["/<noreply\\.odd@dhl\\.com>/i", "/<donotreply_odd@dhl\\.com>/i"] },
+          {
+            "body": [
+              "ihre sendung ist unterwegs", "ihre sendung wird heute zugestellt", "/^.{0,200}\\bZUGESTELLT Hallo\\b/",
+              "ihre aktualisierten zustellangaben"
+            ]
+          },
+          {
+            "not": {
+              "body": [
+                "/\\bz[oö]ll|customs|\\bdut(y|ies)\\b|gebühr|nachnahme|\\bzahl(en|ung)|payment/i",
+                "/\\bnicht (zustellen|angetroffen)/i"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "bestellungen-dhl-status",
+      "folder": "bestellungen",
+      "note": "The subject is the same whatever happened to the parcel, so the text decides: a failed delivery, customs or a parcel to collect stays",
+      "when": {
+        "any": [
+          {
+            "all": [
+              { "from": "/<support@dhl\\.com>/i" },
+              { "subject": "/^dhl shipment notification\\b/i" },
+              { "body": "/shipment event group \\W?(out for delivery|delivered)\\b/i" }
+            ]
+          },
+          {
+            "all": [
+              { "from": "/<trackandtrace@dhl\\.com>/i" },
+              { "subject": "/^aktueller status der sendung\\b/i" },
+              { "body": "/in folgendem status:/i" },
+              {
+                "not": {
+                  "body": "/in folgendem status:.{0,300}(\\bnicht\\b|z[oö]ll|gebühr|nachnahme|abhol|filiale|packstation|zurück)/i"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "bestellungen-dhl-frankierung",
+      "folder": "bestellungen",
+      "when": { "all": [{ "from": "/<noreply@dhl\\.com>/i" }, { "subject": "/auftragsbest[aä]tigung ihrer online/i" }] }
+    },
+    {
+      "id": "bestellungen-bahn",
+      "folder": "bestellungen",
+      "note": "Bookings that stand only: sign-in codes and account mails come from the same domains",
+      "when": {
+        "all": [
+          { "from": "/@(deutschebahn\\.com|bahn\\.de)>/i" },
+          { "subject": "/\\bbuchungsbest[aä]tigung\\b/i" },
+          { "not": { "subject": ["@reise", "@buchung-anders"] } }
+        ]
+      }
+    },
+    {
+      "id": "bestellungen-sonstige",
+      "folder": "bestellungen",
+      "when": {
+        "all": [
+          { "from": ["nespresso", "transaction@notice.aliexpress.com"] },
+          {
+            "not": {
+              "all": [{ "subject": ["@warnung", "@kundenkonto"] }, { "not": { "subject": ["@ratgeber", "@ware"] } }]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "bestellungen-omio",
+      "folder": "bestellungen",
+      "note": "Tickets and bookings, and codes after their time (09-anmelden-fristen). A trip or a booking that changed, is late or cancelled stays in the inbox",
+      "when": {
+        "all": [
+          { "from": "service@omio.com" },
+          { "not": { "subject": ["@reise", "@buchung-anders"] } },
+          {
+            "not": {
+              "all": [{ "subject": ["@warnung", "@kundenkonto"] }, { "not": { "subject": ["@ratgeber", "@ware"] } }]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,107 @@
+{
+  "$schema": "../rules.schema.json",
+  "about": "Produkt-/Tool-Newsletter, die nuetzlich sein koennen: \"Lesen\" statt Posteingang.",
+  "lists": {
+    "tools": {
+      "note": "One can sign in with them, so they are in the list \"absender\" of 09-anmelden-fristen.json too",
+      "patterns": [
+        "scribehow.com",
+        "lottiefiles",
+        "mein-grundeinkommen",
+        "/[@.]mapbox\\.com/i",
+        "/[@.]buhl\\.de/i",
+        "opensap",
+        "e-recht24"
+      ]
+    }
+  },
+  "rules": [
+    {
+      "id": "konten-tool-anmeldung",
+      "folder": "konten",
+      "note": "Codes and links are not for reading. While they are good for something they wait in the inbox (09-anmelden-fristen.json)",
+      "when": {
+        "all": [
+          { "from": "@tools" },
+          { "subject": "@anmelden" },
+          {
+            "not": {
+              "all": [
+                { "subject": ["@warnung", "@kundenkonto"] },
+                { "not": { "subject": ["@ratgeber", "@warnung-werbung"] } }
+              ]
+            }
+          },
+          {
+            "not": {
+              "all": [
+                { "subject": "@eigenes" },
+                { "not": { "subject": ["@ratgeber", "@wartung", "@warnung-werbung", "@eigenes-werbung"] } }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "lesen-tool-newsletter",
+      "folder": "lesen",
+      "when": {
+        "all": [
+          { "from": "@tools" },
+          {
+            "not": {
+              "all": [
+                { "subject": ["@warnung", "@kundenkonto"] },
+                { "not": { "subject": ["@ratgeber", "@warnung-werbung"] } }
+              ]
+            }
+          },
+          {
+            "not": {
+              "all": [
+                { "subject": "@eigenes" },
+                { "not": { "subject": ["@ratgeber", "@wartung", "@warnung-werbung", "@eigenes-werbung"] } }
+              ]
+            }
+          },
+          {
+            "not": {
+              "all": [{ "subject": ["@termin", "@termin-weitere"] }, { "not": { "subject": "@termin-bericht" } }]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "lesen-blackmagic",
+      "folder": "lesen",
+      "when": {
+        "all": [
+          { "from": "/<(mailout|\\w*(roadshow|tour)\\d*)@blackmagic-?design\\.com>/i" },
+          {
+            "not": {
+              "all": [{ "subject": ["@termin", "@termin-weitere"] }, { "not": { "subject": "@termin-bericht" } }]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "lesen-codingame",
+      "folder": "lesen",
+      "note": "Contests and followers; security notices and test reports stay in the inbox",
+      "when": {
+        "all": [
+          { "from": "codingame.com" },
+          { "subject": ["/challenge/i", "/is now following you/i", "/so is codingame/i"] },
+          {
+            "not": {
+              "all": [{ "subject": ["@termin", "@termin-weitere"] }, { "not": { "subject": "@termin-bericht" } }]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

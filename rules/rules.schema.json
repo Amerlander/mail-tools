@@ -1,0 +1,213 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Regeldatei des Mail-Sorters (Format R4)",
+  "description": "Eine Datei je Gruppe unter common/ oder accounts/<konto>/. Was das Schema nicht ausdruecken kann, prueft Mail-Tools beim Uebernehmen: Ordner-Schluessel aus folders.json, eindeutige IDs ueber alle Dateien, gueltige Regex, bekannte Listen.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["rules"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "about": { "type": "string", "description": "Begruendung, die fuer die ganze Datei gilt" },
+    "lists": {
+      "type": "object",
+      "description": "Pattern lists of this file, used with \"@name\". Lists that several files need stand in lists.json; one with the same name here wins",
+      "propertyNames": { "pattern": "^[a-z0-9][a-z0-9-]*$" },
+      "additionalProperties": { "$ref": "#/$defs/list" }
+    },
+    "rules": { "type": "array", "items": { "$ref": "#/$defs/rule" } }
+  },
+  "$defs": {
+    "list": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["patterns"],
+      "properties": {
+        "note": { "type": "string" },
+        "patterns": { "$ref": "#/$defs/patternArray" }
+      }
+    },
+    "rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "folder", "when"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Unique over all files. IDs starting with \"eigene:\" belong to eigene-regeln.json; Mail-Tools refuses them in the other files and requires them there"
+        },
+        "account": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Only in eigene-regeln.json: the rule applies to this account alone (key from accounts.json), without it to all. The other files express the account by their folder; the key is an error there"
+        },
+        "off": { "type": "boolean", "description": "true: the rule is switched off and counts as not there, so a later one may take its mails" },
+        "folder": { "type": "string", "minLength": 1, "description": "Ordner-Schluessel aus folders.json. Also \"posteingang\": the mail stays in the inbox. In eigene-regeln.json for good, in the other files only for a time: the condition has to need \"youngerThan\" or \"read\": false. Not with a folder other than the inbox in \"sources\"" },
+        "suggest": { "type": "boolean", "description": "true: the rule moves nothing by itself on the mail server. Its mails stay in the inbox and stand on the overview, until the owner sorts them away there; the backup follows. Not with \"posteingang\", nor with a folder other than the inbox in \"sources\"" },
+        "says": {
+          "description": "What stands out about a mail the rule matches, in one short sentence for the person who reads the mail. It stands beside the open mail instead of the words made from the condition. A text, or one in each language",
+          "oneOf": [
+            { "type": "string", "minLength": 1 },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["de", "en"],
+              "properties": { "de": { "type": "string", "minLength": 1 }, "en": { "type": "string", "minLength": 1 } }
+            }
+          ]
+        },
+        "note": { "type": "string", "description": "Begruendung der Regel" },
+        "when": {
+          "description": "The condition. {} takes all mails and is allowed only together with \"sources\"",
+          "type": "object"
+        },
+        "sources": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 },
+          "description": "The folders the rule applies in, and only there: [\"Kunden/Muster\"], levels with /, \"INBOX\" for the inbox. Without it the rule applies in the default folder of the account, the inbox unless another one was chosen. For a folder it takes the mails that come in after the rule was added or changed. Not spam, trash, sent mail, drafts or \"Unbestätigt\""
+        }
+      },
+      "if": { "required": ["sources"] },
+      "then": { "properties": { "when": { "anyOf": [{ "maxProperties": 0 }, { "$ref": "#/$defs/when" }] } } },
+      "else": { "properties": { "when": { "$ref": "#/$defs/when" } } }
+    },
+    "when": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "description": "Alle Schluessel auf einer Ebene sind UND-verknuepft",
+      "properties": {
+        "from": { "$ref": "#/$defs/pattern" },
+        "to": { "$ref": "#/$defs/pattern" },
+        "subject": { "$ref": "#/$defs/pattern" },
+        "listId": { "$ref": "#/$defs/pattern" },
+        "header": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": { "$ref": "#/$defs/pattern" }
+        },
+        "since": { "$ref": "#/$defs/date" },
+        "before": { "$ref": "#/$defs/date" },
+        "youngerThan": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]{0,3}[mhd]$",
+          "description": "The mail server has had the mail for less than this: \"15m\", \"24h\", \"7d\". By the arrival there, not by the date in the mail; where that is not known (backup) it does not hold. In \"not\" it means older than; with whole days (\"30d\") the rule dialog can edit it"
+        },
+        "datedAhead": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]{0,3}[mhd]$",
+          "description": "The sender dated the mail more than this after its delivery: \"24h\". The delivery is what the owner's mail server wrote into the mail, so it holds in the backup, too"
+        },
+        "datedBack": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]{0,3}[mhd]$",
+          "description": "The sender dated the mail more than this before it set out: \"7d\". Not a mail that was held up on its way or fetched from an old mailbox"
+        },
+        "read": {
+          "type": "boolean",
+          "description": "true: the owner has read the mail, false: not yet. Since when is not known. Where nobody can tell (backup) every mail counts as read"
+        },
+        "body": { "$ref": "#/$defs/pattern" },
+        "bodyScore": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["patterns", "min"],
+          "properties": {
+            "patterns": {
+              "oneOf": [{ "$ref": "#/$defs/patternArray" }, { "$ref": "#/$defs/listRef" }]
+            },
+            "min": { "type": "integer", "minimum": 1 }
+          }
+        },
+        "origin": {
+          "description": "What the owner's mail provider says about the sender: the domain in From is confirmed; unsigned; signed only by a foreign domain; the check failed; unchecked. \"unconfirmed\" is unsigned or foreign",
+          "$ref": "#/$defs/origins"
+        },
+        "replyTo": {
+          "description": "Where answers go: there is no Reply-To; to the sender's domain (same); to another one; to another one at a freemail provider (also \"other\")",
+          "$ref": "#/$defs/replies"
+        },
+        "senderInText": { "type": "boolean", "description": "Whether the text names the domain of the sender. A content rule, like body" },
+        "links": {
+          "description": "Where the web links lead: there are none; at least one to the sender's domain (same); all to other domains. A content rule, like body",
+          "$ref": "#/$defs/linkTargets"
+        },
+        "disguisedLink": {
+          "description": "A link shows one web address and leads to another: shows the sender's and leads elsewhere (fromSender), as with newsletter services; shows a foreign one and leads to the sender (toSender); shows a foreign one and leads to a third (other). none: no such link. A content rule, like body",
+          "$ref": "#/$defs/disguises"
+        },
+        "linkSpelling": {
+          "description": "Spelling of a domain that a link shows or leads to: letters that are not what they look like (mixed), a capital I for a small L or the other way round (case), another script than Latin (foreign). A content rule, like body",
+          "$ref": "#/$defs/spellings"
+        },
+        "senderSpelling": { "description": "The same for the domain of the sender. Needs no text", "$ref": "#/$defs/spellings" },
+        "nameSpelling": {
+          "description": "Look-alike letters in the displayed name of the sender: a word that mixes scripts (mixed), a capital I for a small L or the other way round (case). Needs no text",
+          "$ref": "#/$defs/wordSpellings"
+        },
+        "subjectSpelling": { "description": "The same for the subject. Needs no text", "$ref": "#/$defs/wordSpellings" },
+        "kind": {
+          "description": "Kind of mail, a key from kinds.json",
+          "oneOf": [{ "$ref": "#/$defs/kindKey" }, { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/kindKey" } }]
+        },
+        "atLeast": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["min", "of"],
+          "description": "So many of these conditions hold",
+          "properties": {
+            "min": { "type": "integer", "minimum": 1 },
+            "of": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/when" } }
+          }
+        },
+        "all": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/when" } },
+        "any": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/when" } },
+        "not": { "$ref": "#/$defs/when" }
+      }
+    },
+    "origin": { "enum": ["confirmed", "unconfirmed", "unsigned", "foreign", "failed", "unchecked"] },
+    "origins": {
+      "oneOf": [{ "$ref": "#/$defs/origin" }, { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/origin" } }]
+    },
+    "reply": { "enum": ["none", "same", "other", "freemail"] },
+    "replies": {
+      "oneOf": [{ "$ref": "#/$defs/reply" }, { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/reply" } }]
+    },
+    "linkTarget": { "enum": ["none", "same", "other"] },
+    "linkTargets": {
+      "oneOf": [{ "$ref": "#/$defs/linkTarget" }, { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/linkTarget" } }]
+    },
+    "disguise": { "enum": ["none", "fromSender", "toSender", "other"] },
+    "disguises": {
+      "oneOf": [{ "$ref": "#/$defs/disguise" }, { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/disguise" } }]
+    },
+    "spelling": { "enum": ["mixed", "case", "foreign"] },
+    "spellings": {
+      "oneOf": [{ "$ref": "#/$defs/spelling" }, { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/spelling" } }]
+    },
+    "wordSpelling": { "enum": ["mixed", "case"] },
+    "wordSpellings": {
+      "oneOf": [{ "$ref": "#/$defs/wordSpelling" }, { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/wordSpelling" } }]
+    },
+    "kindKey": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+    "pattern": {
+      "description": "Text (Teilstring ohne Gross/Klein), \"/regex/flags\", \"@liste\", { \"text\": ... } oder eine Liste davon (ODER)",
+      "oneOf": [
+        { "type": "string", "minLength": 1 },
+        { "$ref": "#/$defs/text" },
+        { "$ref": "#/$defs/patternArray" }
+      ]
+    },
+    "patternArray": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/pattern" } },
+    "text": {
+      "type": "object",
+      "description": "Text, der sonst als Regex oder Liste gelesen wuerde (beginnt mit / oder @)",
+      "additionalProperties": false,
+      "required": ["text"],
+      "properties": { "text": { "type": "string", "minLength": 1 } }
+    },
+    "listRef": { "type": "string", "pattern": "^@[a-z0-9][a-z0-9-]*$" },
+    "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" }
+  }
+}

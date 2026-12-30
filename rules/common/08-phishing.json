@@ -1,0 +1,367 @@
+{
+  "$schema": "../rules.schema.json",
+  "about": "Eindeutige Fälschungen und Abzocke. Steht ganz vorne, damit gefälschte \"PayPal\"/\"N26\"-Absender nicht von den Konten- oder Geld-Regeln erwischt werden. Gematcht wird vor allem auf Absenderdomain und -name; ein Betreff zählt nur, wenn ihn sonst niemand so schreibt.",
+  "lists": {
+    "openai-dienste": {
+      "note": "Besides \"dienste\", services through which mail with the name OpenAI rightly comes: receipts (Stripe), applications (Ashby), and those that have the name of a group or a newsletter as sender (Meetup, Substack). Not among the services for all brands: anybody can choose a brand as their name at Stripe",
+      "patterns": [
+        "/[@.](stripe|ashbyhq|meetup|substack)\\.com>$/i",
+        "/<[^@>]*_(stripe|ashbyhq|meetup|substack)_com_[^@>]*@privaterelay\\.appleid\\.com>$/i"
+      ]
+    },
+    "dienste": {
+      "note": "Services that send mail on behalf of others: there the name rightly does not match the domain. So do portals for applications and meetings",
+      "patterns": [
+        "/[@.]github\\.com>/i",
+        "discoursemail.com",
+        "googlegroups.com",
+        "/[@.]google\\.com>/i",
+        "marketplace.amazon.de",
+        "trustedshops.",
+        "ascio.com",
+        "xoom.com",
+        "registrant-verification.com",
+        "qemailserver.com",
+        "medallia.",
+        "/[@.]deutschepost\\.(de|com)>/i",
+        "/[@.](myworkday|myworkdayjobs|successfactors|softgarden|personio|smartrecruiters)\\.\\w+>/i",
+        "/[@.]zoom\\.us>/i"
+      ]
+    },
+    "durchreicher": {
+      "note": "The services, and domains where the address proves nothing: Apple's private relay passes on every sender, and anybody can have an address at T-Online",
+      "patterns": ["@dienste", "privaterelay.appleid.com", "/[@.]t-online\\.de>/i"]
+    }
+  },
+  "rules": [
+    {
+      "id": "phishing-fake-absender",
+      "folder": "spamPhishing",
+      "says": {
+        "de": "Name oder Adresse des Absenders sind aus Betrugsmails bekannt",
+        "en": "The sender’s name or address is known from scam mails"
+      },
+      "note": "Domains registered for one campaign, and names nobody else uses. Hijacked domains of real organisations are left out",
+      "when": {
+        "from": [
+          "deutscherverkauf.auction", "declass.business", "goomovies.shop", "expirationwarning.net",
+          "whoisreminder.info", "amateurerotik.com", "lovelinksletter.com", "ihrlitauenteam.com", "netzerotik.com",
+          "Wallet Protector", "Perfect for Bus Tours", "N26 Kunden-Sicherheit", "Lieferinfo Online", "РауРаl",
+          "Support-Team PayP", "Order Information | Customer Care"
+        ]
+      }
+    },
+    {
+      "id": "phishing-betreff-muster",
+      "folder": "spamPhishing",
+      "says": { "de": "Der Betreff ist typisch für Betrugsmails", "en": "The subject is typical of scam mails" },
+      "note": "\"%User_name% ...\": a mail program should have filled in the part before the @",
+      "when": {
+        "subject": [
+          "/ihr konto wurde kompromittiert/i", "/\\bihr gewinn\\b/i", "/zustellbenachrichtigung f[uü]r sendung/i",
+          "/^\\(\\s*\\d+\\s*\\) \\[/", "/^\\[ \\d+ \\] \\[/", "/konto wurde gehackt/i", "/\\[\\d{5}\\][_ ]hermes/i",
+          "/\\((HRMS|IDS|DPD|Paket)_\\w+\\)/", "/nicht beanspruchten? preisgeld/i",
+          "/(?!rezept[- ]?frei)r[\\W_]?e[\\W_]?z[\\W_]?e[\\W_]?p[\\W_]?t[\\W_]?f[\\W_]?r[\\W_]?e[\\W_]?i/i",
+          "/^(\\*+ ?spam ?\\*+ ([\\d.]+ \\*+ )?)?%user_name% /i"
+        ]
+      }
+    },
+    {
+      "id": "phishing-empfaenger-recipients",
+      "folder": "spamPhishing",
+      "says": {
+        "de": "Als Empfänger steht „Recipients“ da statt deines Namens",
+        "en": "It is addressed to “Recipients” instead of to you"
+      },
+      "note": "The recipient is called \"Recipients\" and is mostly the sender itself: donations, loans and lotteries from hijacked mailboxes",
+      "when": { "to": "/^\"?Recipients\"? </i" }
+    },
+    {
+      "id": "phishing-spenden-absender",
+      "folder": "spamPhishing",
+      "says": {
+        "de": "Der Name des Absenders ist aus Betrug mit Spenden und Erbschaften bekannt",
+        "en": "The sender’s name is known from donation and inheritance scams"
+      },
+      "note": "Names used for donation and inheritance scams",
+      "when": { "from": ["Warren Buffett Foundation", "Sir Christopher Hohn", "/^\\W*(Mr\\.? )?Tayeb Souami/i"] }
+    },
+    {
+      "id": "phishing-fake-dienste",
+      "folder": "spamPhishing",
+      "says": {
+        "de": "Der Name des Absenders ist typisch für Mails, die Dienste oder Behörden nachahmen",
+        "en": "The sender’s name is typical of mails that imitate services or authorities"
+      },
+      "when": { "from": ["Plesk - ", "Roundcube - ", "D-lHK", "Foundation GmBH", "DlHK"] }
+    },
+    {
+      "id": "phishing-sumup-fake",
+      "folder": "spamPhishing",
+      "says": {
+        "de": "Im Namen steht SumUp, die Adresse gehört aber nicht dazu",
+        "en": "The name says SumUp, but the address isn’t one of theirs"
+      },
+      "note": "Absendername gibt sich als Zahlungsdienst aus, Domain passt nicht",
+      "when": { "all": [{ "from": "/^[^<]*sumup/i" }, { "not": { "from": "/@[^>]*sumup/i" } }] }
+    },
+    {
+      "id": "phishing-easybank",
+      "folder": "spamPhishing",
+      "says": {
+        "de": "„easybank Sicherheitsteam“ ist als Absender von Betrugsmails bekannt",
+        "en": "“easybank Sicherheitsteam” is known as a sender of scam mails"
+      },
+      "when": { "from": "easybank Sicherheitsteam" }
+    },
+    {
+      "id": "phishing-weitere-absender",
+      "folder": "spamPhishing",
+      "says": {
+        "de": "Name oder Adresse des Absenders sind typisch für Betrugsmails",
+        "en": "The sender’s name or address is typical of scam mails"
+      },
+      "when": {
+        "from": [
+          "Cloud Renewal", "/^\"?mail support - /i", "kundensicherheitscenter@", "/<sparkasse@(?!\\S*sparkasse)/i"
+        ]
+      }
+    },
+    {
+      "id": "phishing-gemischte-schrift",
+      "folder": "spamPhishing",
+      "says": {
+        "de": "Im Namen oder im Betreff sind Buchstaben durch andere ersetzt, die genauso aussehen",
+        "en": "Letters in the name or the subject have been swapped for others that look the same"
+      },
+      "note": "Look-alike letters: the sender name or the subject mixes scripts within a word (\"VоІksbаnk\" with Cyrillic letters), the name has a capital I for a small l or the other way round (\"PayPaI\"), or PayPal is written entirely in Cyrillic. Names in another script are not touched. I and l count in the name only: a subject also holds names of other people. No replies, they quote the subject of the forgery",
+      "when": {
+        "any": [
+          { "nameSpelling": ["mixed", "case"] },
+          { "from": "/^[^<]*РауРа/i" },
+          { "all": [{ "subjectSpelling": "mixed" }, { "not": { "kind": "reply" } }] }
+        ]
+      }
+    },
+    {
+      "id": "phishing-marke-fremde-domain",
+      "folder": "spamPhishing",
+      "says": {
+        "de": "Im Namen steht eine bekannte Marke, die Adresse gehört aber nicht zu ihr",
+        "en": "The name mentions a well-known brand, but the address doesn’t belong to it"
+      },
+      "note": "The name mentions a known brand but the domain does not contain it (\"PayPal Kundenservice <x@fremd.site>\"). \\1 is the brand found. Only brands that are no ordinary word and that write from their own domain. A brand that is also a surname (McAfee, Temu) counts only where a person's name does not have it: at the start, but not before a comma (\"McAfee, Sarah\"), or beside a word of the trade (\"Ihr McAfee Team\")",
+      "when": {
+        "all": [
+          {
+            "from": [
+              "/^[^<]*\\b(kaufland|walmart|mediamarkt|ikea|nespresso|paypal|easypark|easybank|n26|klarna|netflix|spotify|commerzbank|postbank|apobank|targobank|comdirect|bitpanda|dhl|dpd|consorsbank)(de|\\d+)?\\b(?!.*@[^>]*\\1)/i",
+              "/^(?:[^<a-z0-9\\u00c0-\\u1fff\\u3040-\\ud7ff]*|[^<]*\\b(?:(?:security|sicherheit\\w*|accounts?|konto|support\\w*|services?|kunden\\w*|customer|team|anti-?virus|virus|virenschutz|protection|abo(?:nnement)?|subscription|renewal|billing|rechnung|alerts?|warnung|umfrage|gutscheine?|gewinne?|bonus|pr[äa]mien?|belohnung(?:en)?|rewards?|gl[üu]ckwunsch)(?: (?:von|from|by))?|ihre?|deine?|your)\\b[^<a-z0-9\\u00c0-\\u1fff\\u3040-\\ud7ff,(]*)\\b(mcafee|temu)(de|\\d+)?\\b(?!(-\\w+)?\\s*,(?! ?(inc|llc|ltd)\\b))(?!.*@[^>]*\\1)/i",
+              "/^[^<]*\\b(mcafee|temu)(de|\\d+)?[®™©]*[ -](security|sicherheit\\w*|accounts?|konto|support\\w*|services?|kunden\\w*|customer|team|anti-?virus|virus|virenschutz|protection|abo(?:nnement)?|subscription|renewal|billing|rechnung|alerts?|warnung|umfrage|gutscheine?|gewinne?|bonus|pr[äa]mien?|belohnung(?:en)?|rewards?)\\b(?!.*@[^>]*\\1)/i"
+            ]
+          },
+          { "not": { "from": "@durchreicher" } }
+        ]
+      }
+    },
+    {
+      "id": "phishing-openai-name",
+      "folder": "spamPhishing",
+      "says": {
+        "de": "Im Namen steht OpenAI oder ChatGPT, die Adresse gehört aber nicht dazu",
+        "en": "The name says OpenAI or ChatGPT, but the address isn’t one of theirs"
+      },
+      "note": "The name says OpenAI, but the address is neither a genuine one nor at a service that writes with this name. Not in the brand list above: forgeries write the name with a space or have the brand in their domain (openai-123.example), and ChatGPT writes from openai.com. \"OpenAI\" counts anywhere in the name, also inside a longer word. \"Open AI\" and \"ChatGPT\" count only if the name is nothing else, or only words of the trade besides (Plus, Support, Billing): others offer a course on ChatGPT or an alliance for open AI. \"Open Air\", OpenAIRE and \"Open Aid\" are something else",
+      "when": {
+        "all": [
+          {
+            "from": [
+              "/^[^<]*openai(?!r|ds?\\b)/i", "/^[^<]*\\bchatgpt\\.com\\b[^<]*</i",
+              "/^[^<a-z0-9]*((your|ihr|dein|the|das|team|support)[\\s_.-]+)?(open[\\s_.-]+ai|chat[\\s_.-]?gpt)([^<a-z0-9]*(open[\\s_.-]+ai|chat[\\s_.-]?gpt|plus|pro|go|team|business|enterprise|premium|support|services?|service-?center|help|hilfe|customer|kunden(service|dienst|support|center)?|billing|payments?|zahlung(en)?|rechnung(en)?|invoices?|subscriptions?|abo|abonnements?|memberships?|accounts?|konto|security|sicherheit|alerts?|notifications?|notice|benachrichtigung(en)?|verification|no-?reply|official|inc|llc|ltd|\\d))*[^<a-z0-9]*</i"
+            ]
+          },
+          { "not": { "from": ["@openai-echt", "@dienste", "@openai-dienste"] } }
+        ]
+      }
+    },
+    {
+      "id": "phishing-firebase",
+      "folder": "spamPhishing",
+      "says": {
+        "de": "Die Mail kommt über firebaseapp.com, wie oft bei erfundenen Gewinnen und Geschenken",
+        "en": "The mail comes from firebaseapp.com, as made-up prizes and gifts often do"
+      },
+      "note": "Prizes and gifts in the name of a brand or health insurer (Mystery Box, emergency kit), sent from Google Firebase projects made for the purpose. Genuine apps built with Firebase write only from noreply@ (sign-in, password)",
+      "when": { "from": "/<(?!noreply@)[^@>\\s]+@[a-z0-9-]+\\.firebaseapp\\.com>/i" }
+    },
+    {
+      "id": "phishing-netcup-name",
+      "folder": "spamPhishing",
+      "says": {
+        "de": "Im Namen steht netcup, die Adresse gehört aber nicht dazu",
+        "en": "The name says netcup, but the address isn’t one of theirs"
+      },
+      "note": "The name says netcup, also inside a longer word (\"NetcupAccountNotices\"), but the address is at none of their domains; also look-alikes such as netcup-rechnung.example. Not in the brand list above, because their customer panel writes from customercontrolpanel.de. If only the text says netcup: inhalt-betrug-netcup",
+      "when": {
+        "all": [
+          { "from": "/^[^<]*netcup[^<]*</i" },
+          {
+            "not": {
+              "from": [
+                "/@([^>\\s]*\\.)?netcup\\.(de|com|net|eu|news)(?![\\w.-])/i",
+                "/@([^>\\s]*\\.)?customercontrolpanel\\.de(?![\\w.-])/i", "@durchreicher"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "phishing-marke-in-langer-domain",
+      "folder": "spamPhishing",
+      "says": {
+        "de": "In der Adresse sind an den Namen einer bekannten Marke weitere Wörter angehängt",
+        "en": "In the address, more words are tacked on to the name of a well-known brand"
+      },
+      "note": "Long domains invented from a brand and a word of its trade (dpdpaketlieferung...ink, commerzbankbonuspunkte...). Short ones can be genuine (gls-pakete.de)",
+      "when": {
+        "from": "/@([^>]*\\.)?(dhl|dpd|hermes|gls|ups|commerzbank|sparkasse|volksbank|postbank|paypal|klarna)-?(paket|liefer|zustell|sendung|support|bonus|kunden|sicher)[a-z0-9-]{6,}\\.\\w+>/i"
+      }
+    },
+    {
+      "id": "phishing-paket-kennung",
+      "folder": "spamPhishing",
+      "says": {
+        "de": "Im Namen des Absenders steht eine Sendungsnummer, echte Paketdienste schreiben sie in den Betreff",
+        "en": "The sender’s name has a tracking number in it, genuine parcel services put it in the subject"
+      },
+      "note": "Parcel notices, mostly Dutch, whose sender name is a made-up number of the shipment (\"Express.ID-12345\", \"DHLGlobalExpress-Id.123456789\"). Genuine parcel services put it into the subject",
+      "when": {
+        "from": "/^[^<]*(express|dhl\\w*|ups|dpd|gls|sendung|pakket\\w*|pakketnummerdhl)[-.]id[-.]\\d{4,}[^<]*</i"
+      }
+    },
+    {
+      "id": "phishing-marke-am-namensanfang",
+      "folder": "spamPhishing",
+      "says": {
+        "de": "Die Mail gibt sich als bekannte Marke oder Behörde aus, die Adresse gehört aber nicht dazu",
+        "en": "The mail presents itself as a well-known brand or authority, but the address isn’t one of theirs"
+      },
+      "note": "As above for brands that are also surnames or ordinary words, or whose shops, branches and clubs rightly write from other domains (Ray-Ban, Sparkasse, Volksbank, ADAC, IHK, Telekom, Vodafone, FedEx): only if the name begins with the brand and a word of its trade, or is nothing but the brand",
+      "when": {
+        "any": [
+          {
+            "all": [
+              { "from": ["/^\"?(ihr |mein )?elster (portal|online|team|finanz\\w*)\\b[^<]*</i", "/^\"?ELSTER\"? </"] },
+              { "not": { "from": "/@[^>]*elster/i" } }
+            ]
+          },
+          {
+            "all": [
+              { "from": "/^\"?hermes (paket|versand|kunden|zustell|logisti)\\w*\\s*\\.?\"? </i" },
+              { "not": { "from": "/@[^>]*hermes/i" } }
+            ]
+          },
+          {
+            "all": [
+              {
+                "from": "/^\\W*(aldi|edeka|lidl|rewe|rossmann|otto)[- ](gewinn|gutschein|kunden(?!dienst))(?!.*@[^>]*\\1)/i"
+              },
+              { "not": { "from": "@durchreicher" } }
+            ]
+          },
+          {
+            "all": [
+              { "from": "/^\"?interactive brokers/i" },
+              { "not": { "from": "/@[^>]*(interactivebrokers|ibkr)\\./i" } }
+            ]
+          },
+          { "all": [{ "from": "/huk-coburg/i" }, { "not": { "from": "/@[^>]*huk/i" } }] },
+          {
+            "all": [
+              { "from": "/^\"?deutsche (post|bank)( ag)?\"? </i" },
+              { "not": { "from": "/@[^>]*(deutsche-?post|dhl|deutsche-?bank|db)\\./i" } }
+            ]
+          },
+          {
+            "all": [
+              { "subject": "/easypark vorgang/i" },
+              { "not": { "from": "/@[^>]*easypark/i" } },
+              { "not": { "from": "@durchreicher" } }
+            ]
+          },
+          {
+            "all": [
+              {
+                "from": "/^\\W*(ihre? |die |das )?(sparkasse|volksbank)([- ]?(kunden|sicherheit|finanz|service|support|online|umfrage|bonus|gewinn|pr[äa]mie|abteilung)\\w*| abteilung f\\S+ sicherheit)+\\W*</i"
+              },
+              {
+                "not": {
+                  "from": "/@[^>]*(sparkasse|spk|volksbank|vb|vr|raiffeisen|voba|ksk|ssk|haspa|naspa|nospa|s-|sk-)/i"
+                }
+              },
+              { "not": { "from": "@durchreicher" } }
+            ]
+          },
+          {
+            "all": [
+              {
+                "from": "/^\\W*(ihre? |die |das |der )?adac[- ®]*(vorteil\\w*|services?|support|exklusiv\\w*|umfrage\\w*|pr[äa]mie\\w*|bonus\\w*)\\b[^<]*</i"
+              },
+              { "not": { "from": "/@[^>]*adac/i" } },
+              { "not": { "from": "@durchreicher" } }
+            ]
+          },
+          {
+            "all": [
+              {
+                "from": "/^\\W*(deutsche )?telekom[- ](kunden(service|meinung|dienst|umfrage)|vip\\S*|bonus\\S*|gewinn\\S*|support)\\b[^<]*</i"
+              },
+              { "not": { "from": "/@[^>]*(telekom|t-online|t-mobile|magenta|t-systems)/i" } },
+              { "not": { "from": "@durchreicher" } }
+            ]
+          },
+          {
+            "all": [
+              {
+                "from": "/^\\W*(de )?vodafone( (kunden\\w*|service|team|gmbh|deutschland|support|rechnung\\w*))*\\W*</i"
+              },
+              { "not": { "from": "/@[^>]*(vodafone|kabel-?deutschland|kabelmail)/i" } },
+              { "not": { "from": "@durchreicher" } }
+            ]
+          },
+          {
+            "all": [
+              {
+                "from": "/^\\W*(ihre? )?ihk([- ](service|team|deutschland|zentral\\w*|portal|online|support|kunden\\w*|mitglieder\\w*|register|daten\\w*))*\\W*</i"
+              },
+              { "not": { "from": "/@[^>]*(ihk|hk24)/i" } },
+              { "not": { "from": "@durchreicher" } }
+            ]
+          },
+          {
+            "all": [
+              { "from": "/^\\W*aldi[- ]?(s[uü]d|nord)\\b[^<]*</i" },
+              { "not": { "from": "/@[^>]*aldi/i" } },
+              { "not": { "from": "@durchreicher" } }
+            ]
+          },
+          {
+            "all": [
+              { "from": "/^\\W*fedex ?(nl|de|tracking|express|delivery|sendung\\w*|paket\\w*)?\\W*</i" },
+              { "not": { "from": "/@[^>]*(fedex|tnt)\\./i" } },
+              { "not": { "from": "@durchreicher" } }
+            ]
+          },
+          {
+            "all": [
+              { "from": "/^\\W*ray-?ban\\b[^<]*</i" },
+              { "not": { "from": "/@([^>]*\\.)?meta\\.com|@[^>]*(ray-?ban|luxottica)/i" } },
+              { "not": { "from": "@durchreicher" } }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

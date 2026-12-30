@@ -1,0 +1,75 @@
+<section data-ansicht="assistent" class="assistent" aria-labelledby="t-assistent" hidden>
+  <div class="seitenkopf">
+    <div>
+      <h2 id="t-assistent">Assistent</h2>
+      <p class="hinweis lesebreite">Eine KI schlägt dir Regeln vor. Sie verschiebt keine Mail und ändert nichts, was jetzt gilt: Sie schreibt einen Entwurf, und du entscheidest.</p>
+    </div>
+    <div id="as-mehr"></div>
+  </div>
+
+  <!-- What is in the way of a start, instead of the form below -->
+  <div id="as-hindernis" hidden></div>
+
+  <form id="as-start" class="blatt" novalidate hidden>
+    <div id="as-programme"></div>
+    <p id="as-programm" class="hinweis"></p>
+    <fieldset class="schalter-gruppe">
+      <legend>Diese Postfächer darf er sehen</legend>
+      <div id="as-konten" class="schalter-gruppe"></div>
+    </fieldset>
+    <p id="as-anbieter" class="lesebreite"></p>
+    <label class="haken"><input type="checkbox" id="as-texte" aria-describedby="as-texte-hinweis"> Darf auch Mailtexte lesen</label>
+    <p id="as-texte-hinweis" class="hinweis lesebreite"></p>
+    <p id="as-entwurf-da" class="hinweis lesebreite" hidden>Es gibt schon einen Regel-Entwurf. Der Assistent arbeitet darin weiter.</p>
+    <div class="aktion-block">
+      <button type="submit" id="as-btn-posteingang" class="primaer">Posteingang ansehen</button>
+      <p class="hinweis">Sucht Regeln für das, was liegen bleibt.</p>
+    </div>
+    <div class="aktion-block">
+      <button type="button" id="as-btn-regeln">Regeln optimieren</button>
+      <p class="hinweis">Findet Regeln, die doppelt sind, nichts treffen oder deren Mails du oft verschiebst.</p>
+    </div>
+    <div class="aktion-block">
+      <button type="button" id="as-btn-ordner">Ordner vorschlagen</button>
+      <p class="hinweis">Sucht Themen, für die es noch keinen Ordner gibt.</p>
+    </div>
+    <div class="as-frei">
+      <label for="as-wunsch">Oder schreib, was du möchtest</label>
+      <textarea id="as-wunsch" rows="2" maxlength="4000" placeholder="Zum Beispiel: Alles vom Sportverein soll in einen eigenen Ordner."></textarea>
+      <button type="button" id="as-btn-wunsch">Absenden</button>
+    </div>
+    <div class="as-frei as-neu" role="group" aria-labelledby="as-neu-titel">
+      <h3 id="as-neu-titel">Neu einrichten</h3>
+      <p class="lesebreite">Alle angehakten Postfächer noch einmal von vorn: Der Assistent geht ihre Posteingänge ganz durch und schlägt Ordner und Regeln vor. <span id="as-neu-ohne">Er beginnt mit den Regeln, die jetzt gelten.</span></p>
+      <fieldset id="as-neu-wahl" class="schalter-gruppe">
+        <legend>Womit er beginnt</legend>
+        <label class="haken"><input type="radio" name="as-neu" id="as-neu-jetzige" value="now" checked> <span>Mit den Regeln, die jetzt gelten</span></label>
+        <label class="haken"><input type="radio" name="as-neu" id="as-neu-mitgeliefert" value="supplied" aria-describedby="as-neu-gesperrt"> <span>Mit den mitgelieferten Regeln
+          <span class="unterzeile">Was du oder der Assistent dazugetan habt, bleibt: Regeln, Ordner und Testfälle. Mitgelieferte Regeln, die geändert oder gelöscht wurden, sind im Entwurf wieder so, wie Mail-Tools sie heute mitbringt.</span></span></label>
+        <p id="as-neu-gesperrt" class="hinweis lesebreite" hidden>Das geht, sobald du den <a href="#sortieren/entwurf">Regel-Entwurf</a> übernommen oder verworfen hast.</p>
+      </fieldset>
+      <button type="button" id="as-btn-neu">Neu einrichten</button>
+    </div>
+  </form>
+
+  <div id="as-gespraech" hidden>
+    <div class="blatt">
+      <div id="as-verlauf"></div>
+      <div id="as-lauf" class="fortschritt" tabindex="-1" hidden>
+        <div class="fortschritt-kopf">
+          <p id="as-schritt" aria-live="polite"></p>
+          <button type="button" id="as-btn-abbrechen">Abbrechen</button>
+        </div>
+        <progress aria-labelledby="as-schritt"></progress>
+        <p id="as-laufzeit" class="laufzeit"></p>
+      </div>
+      <div id="as-ende"></div>
+      <form id="as-schreiben" class="as-frei" novalidate hidden>
+        <label for="as-text" id="as-text-wort">Was soll anders sein?</label>
+        <textarea id="as-text" rows="2" maxlength="4000"></textarea>
+        <button type="submit" id="as-btn-senden">Absenden</button>
+      </form>
+    </div>
+  </div>
+  <p id="as-ansage" class="sr-only" role="status"></p>
+</section>

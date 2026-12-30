@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Pattern lists for all rule files (lists.json in a rule folder)",
+  "description": "Lists as in the rule files (rules.schema.json). Every rule file can use them with \"@name\"; a list of its own with the same name wins there. They may name each other, but no list of a rule file",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["lists"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "about": { "type": "string" },
+    "lists": { "$ref": "rules.schema.json#/properties/lists" }
+  }
+}

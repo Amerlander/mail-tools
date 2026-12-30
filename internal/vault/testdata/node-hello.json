@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "mode": "hello",
+  "keyName": "mail-core",
+  "challenge": "l2+SHGJr1iaipCSjs2zuXVpe4insGPJayrBGrREjsSQ=",
+  "check": {
+    "iv": "Fx0W8nVC5Tuwe7L8",
+    "tag": "gQwFYXi+G5HQV+xEMbMgbQ==",
+    "data": "/rY="
+  },
+  "entries": {
+    "info_a.de": {
+      "iv": "urzcGRfAlvYdL5xE",
+      "tag": "S6ekFTESVazdJ/bBBpKspQ==",
+      "data": "MRx75Rqm6jq6"
+    },
+    "umlaut": {
+      "iv": "jbyaeVv3xL3m0eko",
+      "tag": "73NLE08HaVRQ+wAogRHRHA==",
+      "data": "2lXKUFeAwYAh4wsRVAcazBw5RmGFxB6k"
+    }
+  }
+}

@@ -1,0 +1,121 @@
+# Plan: a public repository with releases, and updates from them
+
+As of 2026-12-30: W1 to W3 are done, W4 is prepared, nothing is published yet. What is still missing is under “Before publishing”. Basis: a look through all files and the whole history of this repository, and
+Transcribe, which already updates itself from its releases.
+
+## Goal
+
+Mail-Tools has a public repository on GitHub. A tag there makes a release, and every installed release brings itself up to date from it.
+Nothing about the owner, the people they write with or their accounts is in the repository, its history or the program file.
+
+## What the look through the repository found
+
+Before the clean-up, in the old history:
+
+- **No secrets:** no passwords, keys or tokens, no real mails, no account data. The vaults under `internal/vault/testdata` are made up.
+- **Personal data in the files:** names and addresses, most of them in `rules/`, the rest in tests, the demo, the defaults of `check`, `sort` and
+  `undo`, `CLAUDE.md` and the plan docs.
+- **The same in the history,** also in files that are long gone (`packages/`).
+- **The program file contains the rules** (`embed.go`), so that a release gives the names away even if the source stays private.
+
+## Decisions
+
+- **One public repository, `Amerlander/mail-tools`,** like Transcribe (owner). Under the owner's own account, since Mail-Tools belongs to
+  none of their other products. Rejected: a private repository with a public one for the releases only; a private one, where every update needs a login.
+- **Only after a clean-up, with a new history, and with the owner's rules kept elsewhere** (owner). Until then nothing is pushed, not even
+  to a private repository: whoever makes that one public later publishes the history with it.
+- **Updates install themselves,** unless switched off under „Einstellungen › Über Mail-Tools“ (since 2026-12-27 „Einstellungen › Programm“). That is how a new version has always
+  arrived after a landing. Without a click the change waits until nothing runs and nobody uses the page.
+- **Builds of one's own never look for updates.** On the owner's computer everything stays as it is: the `post-merge` hook installs every
+  landing into the program folder (`git config mailtools.install`). Such a build has no version, so a release never replaces it by itself; only „Aktualisieren“ in
+  a newer download does.
+- **A program still in the downloads folder waits** with updates until it has moved or the owner chose „Hier lassen“.
+- **Windows and the Mac** get releases and updates; Linux is not tried out ([`docs/program.md`](../program.md) „Mac“ for what is special there).
+- **The program files are not signed.** Windows may warn at the first start, a Mac wants the app to be allowed once in its settings. An
+  Apple developer account (about 99 € a year) would end that; the owner decided against it for now, to be looked at again at the first release. The update checks the size, the checksum that GitHub gives for
+  the file, and that the new program starts and says the expected version. All of that comes from GitHub: whoever can publish releases
+  there can change every installation. The owner's GitHub account therefore needs two-factor sign-in.
+- **A version for Nextcloud is not planned for now** (assessed on 2026-12-26). Mail-Tools as an app inside Nextcloud would be of medium effort. The assessment is
+  not in this repository but beside the bundle with the old history (W4).
+
+- **The licence is MPL 2.0** (owner, 2026-12-29), the Mozilla Public License 2.0. Its unchanged text from mozilla.org is [`LICENSE`](../../LICENSE).
+- **A release has every program twice:** bare for the updates, which look for it by name, and as a ZIP with the guide, which the product page links to. For the Mac these are
+  `mail-tools-macos.zip` and `Mail-Tools-Mac.zip`.
+- **The assistant is offered as it is** (owner, 2026-12-29), with everybody's own, unmodified Claude Code or Codex and their own sign-in there.
+- **The notes of a release are in German and English,** both on the release page, whichever language the program speaks. A tag whose text lacks one does not become a release.
+
+## Before publishing
+
+Everything that has to be true before the repository, the product page and the first release are public. Ticked is done, **open** can be done without a decision,
+**owner** waits for one. The workstreams below say how.
+
+Repository:
+
+- [x] The owner's rules are elsewhere (W2).
+- [x] `LICENSE` with the text of MPL 2.0.
+- [x] `check`, `sort` and `undo` have no account of the owner as their default: without `--account` they take the only one that fits, or name the accounts there are.
+- [x] No personal names in the files (W3).
+- [ ] **Owner:** new history, then the public repository (W4).
+- [x] Two-factor sign-in is on for the GitHub account, since whoever can publish there can change every installation (owner, 2026-12-30).
+
+Program:
+
+- [x] The backup no longer loads remote images of every mail by itself, only if switched on in the settings. The product page says so under “What goes out”.
+- [x] The program names its licence and where its source is, and brings the notices of what comes from others (W4, “Licence”).
+- [x] It is decided whether a public version offers the assistant with the user's own sign-in at Claude Code and Codex: it does, as it is (“Decisions”).
+
+Release:
+
+- [x] The package with the guide is part of the release, and the product page links to it.
+- [x] Notes in both languages.
+- [x] A guide for the Mac, in German and English, in a package with the app. Written from the program and Apple's own pages; nobody has followed it on a Mac yet, which
+  the first release built on GitHub makes possible (only that one is sealed).
+- [ ] **Open:** the workflow has run once on GitHub. Tried on a Windows computer on 2026-12-29: the notes, all programs, both packages
+  and the unsealed Mac app, and the release step against a stand-in for `gh`. The seal of the app and the release itself need GitHub.
+- [ ] **Owner:** still no Apple developer account? To be looked at again at the first release (“Decisions”).
+
+Product page:
+
+- [x] Read once more against the program right before it goes online (2026-12-30): what goes out, the providers, the methods, the number of rules, the check every week and the deletion period are as it says.
+- [ ] **Owner:** GitHub Pages switched on, and the page announced after the first release (W4).
+
+## Order
+
+W2 before W3, W3 before W4. W1 stands alone.
+
+## Workstreams
+
+- [x] **W1:** Updates and the release workflow. `internal/update` looks at the start and once a day, downloads, checks and replaces the
+  file; the restart is the one there was already. Page „Über Mail-Tools“, `cmd/build -version`, `.github/workflows/release.yml`,
+  `go run ./cmd/demo --update`. The workflow has not run yet, because there is no repository; the address is `update.LatestURL`.
+  Since 2026-12-29 it also publishes the packages with the guide and takes the notes in both languages (`cmd/build -notes`).
+- [x] **W2:** The owner's rules leave the repository. That is W1 of the [onboarding plan](onboarding-plan.md), which has what was built.
+  The list of personal words lies beside the owner's rules; `TestNoPersonalWordsInProgram` searches the built program file with it.
+- [x] **W3:** Clean up the rest.
+  - Tests, demo and examples use invented addresses, people, hosts and projects. Two fixed results of the Node version named a person and a domain
+    (`internal/search/testdata/node-functions.json`, `internal/rules/testdata/node-errors.json`): the name was changed in input and result alike, by one letter, so that what
+    the search has to find with typing errors stayed the same.
+  - `check`, `sort` and `undo` have no account of the owner as their default.
+  - Where the owner's program is says `git config mailtools.install`, no longer a file. Docs, `CLAUDE.md` and `.obeya/settings.json` name neither it nor the owner's accounts and other products.
+  - **Two searches guard it,** with a list of words outside the repository: `TestNoPersonalWordsInFiles` (every file in Git, and its name) and `TestNoPersonalWordsInProgram`.
+    The name of the GitHub account may stand in addresses on GitHub only. Names of shops and public services in the general rules stay.
+  - **What no list knows** was looked for once, on 2026-12-30: all addresses, names and subjects of the owner's backup against all files. Found were only automatic senders and standard subjects of
+    companies, nobody the owner writes with.
+- [ ] **W4:** Publish. Every step here is the owner's to approve, since it cannot be taken back.
+  - **At a quiet time:** no other card is being worked on, because every branch and workspace hangs on the old history.
+  - **Keep the old history:** `git bundle create <outside the repository>/mail-tools-history.bundle --all`, check it with
+    `git bundle verify`, keep it with the backups.
+  - **New history:** one first commit with the files of `main`, `main` set to it. Then only `main` is pushed. Old branches and tags go from
+    the local repository, or somebody pushes them one day. Check with a fresh clone: one commit, and the search of W3 finds nothing.
+    The assessment for Nextcloud (“Decisions”), which is only on a branch, is saved as a file beside the bundle.
+  - [x] **Licence:** MPL 2.0, [`LICENSE`](../../LICENSE). „Einstellungen › Programm“ names it and links to the source (MPL 2.0, 3.2) and to the notices for what comes from others: all Go modules,
+    PDFium with its libraries, the fonts, and the npm packages of which parts were ported (`cmd/notices`, whose test fails when a module is missing).
+  - **Repository:** `gh repo create Amerlander/mail-tools --public`, secret scanning with push protection on. The README is for people who want
+    to use Mail-Tools, with the download first; the description for whoever works on it is [`docs/program.md`](../program.md).
+  - **Landing:** work lands on the local `main` as before (`"land": "main"` in `.obeya/settings.json`; with a repository on GitHub it would otherwise become a pull request), and with `"push": true`
+    Obeya then pushes `main`, never forced. The `post-merge` hook goes on installing into the program folder.
+  - **Product page:** in the repository's settings, Pages gets "GitHub Actions" as its source; `.github/workflows/pages.yml` then publishes `site/`
+    (`docs/program.md` "Product page"). Its download links lead to the newest release, for Windows to the package with the guide, so the page is announced only after the first one.
+  - **First release,** then a second one: a downloaded first version has to update itself to the second from the real GitHub.
+
+  Done when: that second step has worked on a computer or in an account that has never seen Mail-Tools.

@@ -1,0 +1,65 @@
+{
+  "$schema": "../rules.schema.json",
+  "about": "Dual-Use-Absender: schicken Werbung UND echte Vorgaenge (Omio-Tickets, o2-Vertrag, Ryanair-Buchung ...). Mails mit Buchungs-/Bestell-/Rechnungs-Betreff dieser Absender gehen nach \"Bestellungen und Belege\" (Rechnungen in dessen Unterordner), bevor die Werbe-Regeln (60-werbung) greifen. Bewusst NICHT fuer beliebige Absender: Mails von Menschen mit \"Rechnung\" im Betreff bleiben im Posteingang. Neuer Dual-Use-Dienst: Absender hier eintragen (und in 60-werbung, falls sein Newsletter dort landet).",
+  "lists": {
+    "dualuse": {
+      "note": "Senders of both advertising and orders, by domain: several of the names are surnames too",
+      "patterns": [
+        "/[@.](omio|ryanair|ryanairemail|lastminute|ebay|asgoodasnew|zooplus|bitiba|takko|sleepling|ikea)\\.\\w+/i",
+        "/[@.](o2online|o2|gog|humblebundle|canva|decathlon|duolingo|audible|disneyplus|carwow)\\.\\w+/i",
+        "/[@.](kaufland|kaufland-marktplatz|lidl|bosch-home|spoke-london|insta-drive)\\.\\w+/i",
+        "/[@.](artsauna|backmarket|designcuts|topazlabs|customers\\.gumroad)\\.\\w+/i"
+      ]
+    }
+  },
+  "rules": [
+    {
+      "id": "rechnungen-dualuse",
+      "folder": "rechnungen",
+      "when": {
+        "all": [
+          { "from": "@dualuse" },
+          { "subject": "/(?<!ab)rechnung(?!s(adresse|anforder|benachrichtigung))/i" },
+          {
+            "not": {
+              "subject": [
+                "/^(re|aw|wg|fwd?):/i", "@zahlung-offen", "/mahnung|erinnerung|überfällig/i",
+                "/\\b(nicht|not)\\b|n['’]t\\b|fehlgeschlagen|failed/i"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "transaktion-dualuse",
+      "folder": "bestellungen",
+      "when": {
+        "all": [
+          { "from": "@dualuse" },
+          {
+            "subject": [
+              "/buchungsbest/i", "/ihre buchung/i", "/deine buchung/i", "/e-?ticket/i", "/bestellbest/i",
+              "/auftragsbest/i", "/bestellung (ist )?(eingegangen|best[aä]tigt)/i", "/versandbest/i", "/zahlungsbest/i",
+              "/lieferung/i", "/deine bestellung bei/i", "/gutschrift/i",
+              "/(bestellung|sendung|paket)\\b.{0,60}\\b(unterwegs|zugestellt|verschickt|versandt|versendet|geliefert|kommt heute|ablageort)\\b/i",
+              "/bestellung (ist fertig|in (arbeit|bearbeitung))/i",
+              "/\\border\\b.{0,60}\\b(is (now )?(complete|ready)|confirmed|shipped|delivered)\\b/i", "/^you bought /i"
+            ]
+          },
+          {
+            "not": {
+              "subject": [
+                "@reise", "@buchung-anders", "@zahlung-offen",
+                "/storn|cancel|ge[aä]ndert|[aä]nderung|versp[aä]t|delay/i", "/\\b(nicht|not)\\b|n['’]t\\b|\\bfail/i",
+                "/\\bmuss\\b|\\bmüssen\\b|abhol|pick ?up|problem|besch[aä]digt|damaged|reklam|\\bfall\\b|\\?$/i"
+              ]
+            }
+          },
+          { "not": { "subject": "/^(re|aw|wg|fwd?):/i" } }
+        ]
+      },
+      "note": "What changed, is late, failed or cancelled, what the reader has to do (send, pick up) and what asks something stays in the inbox, and so do replies"
+    }
+  ]
+}

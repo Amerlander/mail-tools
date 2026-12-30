@@ -1,0 +1,83 @@
+{
+  "$schema": "../rules.schema.json",
+  "about": "Bank, Zahlungsdienste und Abrechnungen: Informationen, die man aufheben will, aber nicht im Posteingang braucht. Betreffs mit Sicherheitsbezug (Sperrung, Freigabe, Betrug) und offene Zahlungen bleiben bewusst im Posteingang. So do warnings about one's own account.",
+  "lists": {
+    "bleibt": {
+      "note": "Sicherheitsbezug, offene und gescheiterte Zahlungen: bleiben im Posteingang",
+      "patterns": [
+        "/sperr/i",
+        "/freigabe/i",
+        "/betrug/i",
+        "/sicherheit/i",
+        "/tan\\b/i",
+        "/mahnung|erinnerung|[uü]berf[aä]llig|fehlgeschlagen|abgelehnt|nicht (eingel[oö]st|m[oö]glich)/i",
+        "/k[uü]ndigung/i"
+      ]
+    }
+  },
+  "rules": [
+    {
+      "id": "geld-dkb-info",
+      "folder": "geld",
+      "when": {
+        "all": [
+          { "from": "/[@.]dkb\\.de/i" },
+          { "not": { "subject": "@bleibt" } },
+          { "not": { "all": [{ "subject": ["@warnung", "@kundenkonto"] }, { "not": { "subject": "@ratgeber" } }] } }
+        ]
+      }
+    },
+    {
+      "id": "geld-paypal-service",
+      "folder": "geld",
+      "when": {
+        "all": [
+          { "from": "service@paypal.de" },
+          { "not": { "subject": "@bleibt" } },
+          { "not": { "all": [{ "subject": ["@warnung", "@kundenkonto"] }, { "not": { "subject": "@ratgeber" } }] } }
+        ]
+      }
+    },
+    {
+      "id": "geld-o2-rechnung",
+      "folder": "geld",
+      "when": {
+        "all": [
+          { "from": ["rechnung.o2online.de", "no-reply@o2.de"] },
+          { "not": { "subject": ["@bleibt", "@anschluss"] } },
+          { "not": { "all": [{ "subject": ["@warnung", "@kundenkonto"] }, { "not": { "subject": "@ratgeber" } }] } }
+        ]
+      }
+    },
+    {
+      "id": "geld-weitere",
+      "folder": "geld",
+      "when": {
+        "all": [
+          {
+            "from": [
+              "/[@.](e-dis|ews-schoenau|maingau-energie)\\.de/i",
+              "/[@.](trading212|flatex|kontist|finanzguru|shellrecharge|binance)\\.\\w+/i", "shine.co",
+              "lidlpay@lidl.de"
+            ]
+          },
+          { "not": { "subject": "@bleibt" } },
+          { "not": { "all": [{ "subject": ["@warnung", "@kundenkonto"] }, { "not": { "subject": "@ratgeber" } }] } }
+        ]
+      }
+    },
+    {
+      "id": "geld-paypal-zahlungen",
+      "folder": "geld",
+      "when": {
+        "all": [
+          { "from": "mail.paypal.de" },
+          {
+            "subject": ["/zahlung/i", "/rechnung/i", "/erhalten/i", "/gesendet/i", "/betrag/i", "/r[uü]ckerstattung/i"]
+          },
+          { "not": { "subject": "@bleibt" } }
+        ]
+      }
+    }
+  ]
+}

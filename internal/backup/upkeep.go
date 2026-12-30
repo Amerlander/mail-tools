@@ -1,0 +1,310 @@
+package backup
+
+import (
+	"context"
+	"os"
+	"path/filepath"
+	"sync"
+	"time"
+
+	"mail-tools/internal/home"
+)
+
+// Upkeep looks after what is backed up already: it records the state of mails saved before there were records, brings
+// the second copy up to date (copy.go) and checks the files here (check.go) and there (copycheck.go). It works in the background, one run at a time,
+// and never holds up a backup or re-sorting: Pause stops it within one file, Resume goes on where it was.
+//
+// The gate is what makes Pause safe: everything a run does to the backup folder happens inside touch, one file at a
+// time. The second copy may hang on a dead network drive for a minute; that happens outside the gate, so Pause does
+// not wait for it.
+type Upkeep struct {
+	c UpkeepConfig
+
+	gate sync.RWMutex // read: a run touches the backup folder; Pause takes it once to wait for them
+
+	mu        sync.Mutex
+	paused    bool
+	again     bool // asked for while a run was ending
+	wantCheck bool // the owner asked for a check
+	run       *upkeepRun
+
+	wantCopyCheck bool          // the same for the second copy
+	portion       time.Duration // copyCheckPortion; shorter in tests
+
+	heldMu sync.Mutex // reportHeld
+
+	copyMu     sync.Mutex
+	copyLoaded bool
+	copy       copyConfig
+
+	coldMu sync.Mutex
+	cold   map[string]map[string]MailState // mails that are only in the second copy, by account folder (cold.go)
+
+	reachMu sync.Mutex
+	reach   *reachTry
+}
+
+// UpkeepConfig: DataDir is the backup folder, CopyFile holds the settings and state of the second copy (copy.json).
+type UpkeepConfig struct {
+	DataDir  func() (home.DataDir, error)
+	CopyFile string
+	Now      func() time.Time
+}
+
+// CheckEvery: the files are checked again this long after the last complete check.
+const CheckEvery = 7 * 24 * time.Hour
+
+// Steps of a run
+const (
+	stepRecord = "record"
+	stepCopy   = "copy"
+	stepCheck  = "check"
+	stepAway   = "away" // older mails leave the backup folder (cold.go)
+	stepBack   = "back" // and come back
+
+	stepCopyCheck = "copycheck"
+)
+
+type upkeepRun struct {
+	cancel context.CancelFunc
+	done   chan struct{}
+	UpkeepProgress
+}
+
+// UpkeepProgress: what the current run does.
+type UpkeepProgress struct {
+	Step    string `json:"step"`
+	Account string `json:"account,omitempty"`
+	Done    int    `json:"done"`
+	Total   int    `json:"total"`
+}
+
+func NewUpkeep(c UpkeepConfig) *Upkeep {
+	if c.Now == nil {
+		c.Now = time.Now
+	}
+	return &Upkeep{c: c, portion: copyCheckPortion}
+}
+
+// Kick starts a run that does whatever is due. check: the owner wants all files checked now, before anything else.
+func (u *Upkeep) Kick(check bool) {
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	if check {
+		u.wantCheck = true
+		if u.run != nil {
+			u.run.cancel() // goes on afterwards
+		}
+	}
+	u.startLocked()
+}
+
+func (u *Upkeep) startLocked() {
+	if u.paused {
+		return // Resume starts it
+	}
+	if u.run != nil {
+		u.again = true
+		return
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	r := &upkeepRun{cancel: cancel, done: make(chan struct{})}
+	u.run, u.again = r, false
+	check, copyCheck := u.wantCheck, u.wantCopyCheck
+	u.wantCheck, u.wantCopyCheck = false, false
+	go func() {
+		u.work(ctx, check, copyCheck)
+		cancel()
+		u.mu.Lock()
+		u.run = nil
+		close(r.done)
+		if u.again {
+			u.startLocked()
+		}
+		u.mu.Unlock()
+	}()
+}
+
+// restart: the settings changed, a run that began with the former ones starts anew.
+func (u *Upkeep) restart() {
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	if u.run != nil {
+		u.run.cancel()
+	}
+	u.startLocked()
+}
+
+// Pause stops the run and returns once it no longer touches the backup folder. Nothing starts until Resume.
+func (u *Upkeep) Pause() {
+	u.mu.Lock()
+	u.paused = true
+	if u.run != nil {
+		u.run.cancel()
+	}
+	u.mu.Unlock()
+	u.gate.Lock()
+	u.gate.Unlock()
+}
+
+// Paused: between Pause and Resume.
+func (u *Upkeep) Paused() bool {
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	return u.paused
+}
+
+// Resume allows runs again and starts one.
+func (u *Upkeep) Resume() {
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	u.paused = false
+	u.startLocked()
+}
+
+// Idle waits until no run is left (for tests and the end of the program).
+func (u *Upkeep) Idle() {
+	for {
+		u.mu.Lock()
+		r := u.run
+		u.mu.Unlock()
+		if r == nil {
+			return
+		}
+		<-r.done
+	}
+}
+
+// touch does something to the backup folder, unless the run was stopped.
+func (u *Upkeep) touch(ctx context.Context, fn func()) bool {
+	u.gate.RLock()
+	defer u.gate.RUnlock()
+	if ctx.Err() != nil {
+		return false
+	}
+	fn()
+	return true
+}
+
+func (u *Upkeep) progress(step, account string, done, total int) {
+	u.mu.Lock()
+	if u.run != nil {
+		u.run.UpkeepProgress = UpkeepProgress{step, account, done, total}
+	}
+	u.mu.Unlock()
+}
+
+// backupAccountNames: every account with a backup in the folder, also one no longer in the list of accounts.
+func backupAccountNames(dataDir string) ([]string, error) {
+	entries, err := os.ReadDir(dataDir)
+	if err != nil {
+		return nil, err
+	}
+	var out []string
+	for _, e := range entries {
+		if e.IsDir() && reKonto.MatchString(e.Name()) &&
+			(exists(IndexFileFor(dataDir, e.Name())) || exists(StatesFileFor(dataDir, e.Name()))) {
+			out = append(out, e.Name())
+		}
+	}
+	return out, nil
+}
+
+// work: first record what is not recorded yet (the copy takes only files whose state is known), then the copy, then older
+// mails leave the backup folder if the owner wants that (cold.go), then the check, and last a portion of the check of the
+// copy, which takes longest. A check the owner asked for (force) comes first, one of the copy (copyForce) as soon as the copy is up to date.
+func (u *Upkeep) work(ctx context.Context, force, copyForce bool) {
+	dd, err := u.c.DataDir()
+	if err != nil {
+		return
+	}
+	names, err := backupAccountNames(dd.Path)
+	if err != nil {
+		return // no backup yet
+	}
+	if force || copyForce { // also survives a restart of the program
+		started := u.touch(ctx, func() {
+			for _, n := range names {
+				if force {
+					c := readCheck(dd.Path, n)
+					c.StartedAt, c.After = iso(u.c.Now()), ""
+					writeJSON(CheckFileFor(dd.Path, n), c)
+				}
+			}
+			if copyForce {
+				u.askCopyCheck(dd.Path, names)
+			}
+		})
+		if !started { // stopped at once
+			u.mu.Lock()
+			u.wantCheck, u.wantCopyCheck = u.wantCheck || force, u.wantCopyCheck || copyForce
+			u.mu.Unlock()
+			return
+		}
+	}
+	for _, n := range names {
+		if never := readCheck(dd.Path, n).FinishedAt == ""; never {
+			u.checkAccount(ctx, dd.Path, n, stepRecord)
+		} else if force {
+			u.checkAccount(ctx, dd.Path, n, stepCheck)
+		}
+	}
+	for _, n := range names {
+		if u.recheck(ctx, dd.Path, n) {
+			force = true // the copy may take those mails now
+		}
+	}
+	u.copyAll(ctx, dd.Path, names, force)
+	u.place(ctx, dd.Path, names)
+	u.checkCopies(ctx, dd.Path, names, true)
+	for _, n := range names {
+		if ctx.Err() == nil && readCheck(dd.Path, n).due(u.c.Now()) {
+			u.checkAccount(ctx, dd.Path, n, stepCheck)
+		}
+	}
+	u.checkCopies(ctx, dd.Path, names, false)
+}
+
+// UpkeepStatus is what the interface shows of it.
+type UpkeepStatus struct {
+	Running *UpkeepProgress `json:"running"` // nil: nothing runs
+	Copy    CopyStatus      `json:"copy"`
+	Check   CheckStatus     `json:"check"`
+}
+
+func (u *Upkeep) Status() (*UpkeepStatus, error) {
+	dd, err := u.c.DataDir()
+	if err != nil {
+		return nil, err
+	}
+	st := &UpkeepStatus{}
+	u.mu.Lock()
+	if u.run != nil && u.run.Step != "" {
+		p := u.run.UpkeepProgress
+		st.Running = &p
+	}
+	waiting := u.paused || u.run != nil
+	u.mu.Unlock()
+	st.Copy = u.copyStatus(dd.Path)
+	st.Copy.Waiting = waiting
+	st.Copy.Running = st.Running != nil && st.Running.Step == stepCopy
+	names, err := backupAccountNames(dd.Path)
+	if err != nil && !os.IsNotExist(err) {
+		return nil, err
+	}
+	st.Check = checkStatus(dd.Path, names)
+	st.Copy.Check = u.copyCheckStatus(dd.Path, names, u.copySettings(), st.Check.Findings)
+	if err := u.coldStatus(&st.Copy, dd.Path, names); err != nil {
+		return nil, err
+	}
+	return st, nil
+}
+
+func sameOrInside(folder, p string) bool {
+	rel, err := filepath.Rel(folder, p)
+	return err == nil && rel != ".." && !hasParentPrefix(rel)
+}
+
+func hasParentPrefix(rel string) bool {
+	return len(rel) > 2 && rel[:2] == ".." && os.IsPathSeparator(rel[2])
+}

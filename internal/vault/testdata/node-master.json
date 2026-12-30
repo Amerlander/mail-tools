@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "mode": "master",
+  "kdf": {
+    "salt": "81XLkgoijXDEkG4hAkBkEg==",
+    "N": 32768,
+    "r": 8,
+    "p": 1
+  },
+  "check": {
+    "iv": "BwAVE+ABusz5PpbK",
+    "tag": "lbH43BFcSDoiSdD5ZbEKBQ==",
+    "data": "Vr0="
+  },
+  "entries": {
+    "info_a.de": {
+      "iv": "9n3IUh9Mm07aNIjn",
+      "tag": "45N3KZpj5gGGYjmGci0MyQ==",
+      "data": "Hw0khBnGnFO/"
+    },
+    "umlaut": {
+      "iv": "mBmS8bAYSlk/FGgC",
+      "tag": "zmLVUU3TfGA8vxoyDUkTVA==",
+      "data": "NHkua11NgBwCcPvIJEn5Gl7wrJA2ta47"
+    }
+  }
+}

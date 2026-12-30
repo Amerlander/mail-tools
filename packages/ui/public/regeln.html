@@ -1,0 +1,159 @@
+<section data-ansicht="sortieren/regeln" aria-labelledby="t-regeln" hidden>
+  <div class="seitenkopf">
+    <div>
+      <h2 id="t-regeln">Regeln</h2>
+      <p class="hinweis lesebreite">Die erste passende Regel entscheidet, wohin eine Mail kommt. Was du hier änderst, gilt ab dem nächsten Lauf.
+        Was schon in Ordnern liegt, bleibt dort, bis du es <a href="#postfaecher?ordner">neu sortierst</a>.</p>
+    </div>
+  </div>
+  <div id="regel-hinweis" class="ergebnis hinweis-zeile" role="status" hidden></div>
+  <div id="regel-neue" class="ergebnis hinweis-zeile" role="group" aria-labelledby="t-neue-regeln" hidden></div>
+  <div id="regel-geaendert" class="blatt" hidden></div>
+  <div id="regel-gruppen" class="blatt" hidden>
+    <h3 id="t-gruppen">Regelgruppen</h3>
+    <p class="hinweis">Was von selbst sortiert wird, in allen Postfächern. Ist eine Gruppe aus, bleiben ihre Mails liegen.</p>
+    <div id="gruppen-liste"></div>
+  </div>
+  <div id="regel-eigene" class="blatt">
+    <div class="blatt-kopf">
+      <h3 id="t-eigene" tabindex="-1">Deine Regeln</h3>
+      <button type="button" id="btn-regel-neu" class="primaer">Neue Regel</button>
+    </div>
+    <p id="eigene-hinweis" class="hinweis lesebreite"></p>
+    <ol id="eigene-zeilen" class="regel-liste" aria-labelledby="t-eigene"></ol>
+    <p id="eigene-mehr"></p>
+  </div>
+  <div class="ent-weg" data-assistent hidden>
+    <a class="knopf" href="#assistent?was=regeln"><span data-symbol="gespraech"></span>Regeln optimieren lassen</a>
+    <a class="knopf" href="#assistent?was=ordner">Ordner vorschlagen lassen</a>
+    <p class="hinweis">Der Assistent räumt auf oder sucht Themen, für die es noch keinen Ordner gibt.</p>
+  </div>
+
+  <div class="bereiche">
+  <details id="regel-alle" class="bereich" hidden>
+    <summary id="t-alle"><span id="regel-alle-titel"></span> <span class="hinweis">in der Reihenfolge, in der sie gelten</span></summary>
+    <div id="regel-liste">
+      <div id="regel-filterzeile" class="zeile filter-zeile">
+        <label>Postfach <select id="regel-konto"></select></label>
+        <label>Zeigen <select id="regel-zeige"></select></label>
+        <label>Suchen <input id="regel-filter" type="search" placeholder="Absender, Betreff, Ordner oder Regel"></label>
+        <p id="regel-anzahl" class="hinweis" aria-live="polite"></p>
+      </div>
+      <ol id="regel-zeilen" class="regel-liste"></ol>
+      <p id="regel-mehr"></p>
+      <p id="regel-zeitraum" class="hinweis lesebreite" hidden></p>
+    </div>
+  </details>
+
+  <details id="regel-ordnerliste" class="bereich" hidden>
+    <summary><span id="t-ordner">Ordner</span> <span class="hinweis">wohin die Regeln sortieren</span></summary>
+    <div class="blatt-kopf">
+      <p class="hinweis lesebreite">Sie gelten für alle Postfächer. Soll eines stattdessen einen anderen Ordner nehmen, geht das unter <a href="#postfaecher">Postfächer</a> im Menü „⋯“.</p>
+      <button type="button" id="btn-ordner-neu" class="leise">Neuer Ordner</button>
+    </div>
+    <ul id="ordner-zeilen" class="zielordner-liste" aria-labelledby="t-ordner"></ul>
+  </details>
+
+  <details id="regel-verlauf" class="bereich" hidden>
+    <summary id="t-verlauf"><span id="t-verlauf-name">Verlauf</span> <span class="hinweis">frühere Stände, dein Regelordner und Entwürfe</span></summary>
+    <p class="hinweis lesebreite">Jede Änderung an den Regeln ist eine Version. Eine frühere zurückzuholen verschiebt keine Mail.</p>
+    <ol id="verlauf-zeilen" class="versionen" aria-labelledby="t-verlauf-name"></ol>
+    <p id="verlauf-mehr"></p>
+    <p class="hinweis">Dein Regelordner: <code id="regel-ordner"></code>. Die Anleitung darin erklärt, wie sich die Dateien von Hand oder mit einem KI-Agenten ändern lassen.
+      Soll eine Änderung erst zeigen, was sie mit deinen Mails macht, beginne einen Entwurf: eine Kopie des Ordners, die nichts sortiert, bis du sie übernimmst.</p>
+    <p><button type="button" id="btn-entwurf">Regel-Entwurf beginnen</button></p>
+  </details>
+
+  <details id="regel-pruefen" class="bereich" hidden>
+  <summary>Eine Mail prüfen <span class="hinweis">welche Regel sie trifft</span></summary>
+  <form id="check-form" class="zeile test-form">
+    <label>Postfach <select id="chk-konto"></select></label>
+    <label>Absender <input id="chk-from" placeholder="Name &lt;adresse@beispiel.de&gt;"></label>
+    <label>Empfänger <input id="chk-to" placeholder="optional"></label>
+    <label>Betreff <input id="chk-subject"></label>
+    <label>Antwort an <input id="chk-reply" placeholder="optional"></label>
+    <label>Herkunft
+      <select id="chk-origin">
+        <option value="">nicht angegeben</option>
+        <option value="confirmed">Domain bestätigt</option>
+        <option value="unsigned">nicht bestätigt: ohne Unterschrift</option>
+        <option value="foreign">nicht bestätigt: fremde Unterschrift</option>
+        <option value="failed">Prüfung fehlgeschlagen</option>
+        <option value="unchecked">nicht geprüft</option>
+      </select>
+    </label>
+    <label class="breit">Textauszug (für Inhaltsregeln)
+      <textarea id="chk-body" rows="3" spellcheck="false" maxlength="20000" aria-describedby="chk-body-hinweis"
+        placeholder="optional: Anfang des Mailtexts einfügen"></textarea>
+      <span id="chk-body-hinweis" class="feld-hinweis">Inhaltsregeln greifen nur, wenn keine andere Regel passt. Links so schreiben: [angezeigter Text](Adresse)</span>
+    </label>
+    <button type="submit">Welche Regel trifft?</button>
+  </form>
+  <div id="chk-ergebnis" aria-live="polite" hidden></div>
+  </details>
+  </div>
+</section>
+
+<section data-ansicht="sortieren/entwurf" aria-labelledby="t-entwurf" hidden>
+  <div class="seitenkopf">
+    <div>
+      <h2 id="t-entwurf">Regel-Entwurf</h2>
+      <p class="hinweis lesebreite">Eine Kopie deiner Regeln, in der du Änderungen ausprobierst. Deine Mails sortiert sie erst, wenn du sie übernimmst.</p>
+    </div>
+    <div id="ent-mehr"></div>
+  </div>
+  <div id="ent-oben"></div>
+  <div id="ent-probe" class="blatt" hidden>
+    <h3 id="t-ent-probe" tabindex="-1"></h3>
+    <p id="ent-probe-text" class="lesebreite"></p>
+    <div id="ent-stand"></div>
+    <div id="ent-seit"></div>
+    <div id="ent-zahlen"></div>
+    <div id="ent-probe-knopf" class="aktion-block"><button type="button" id="ent-btn-probe">Probelauf starten</button></div>
+  </div>
+  <div id="ent-fragen"></div>
+  <div id="ent-regeln"></div>
+  <div id="ent-ordner"></div>
+  <div id="ent-gruppen"></div>
+  <div id="ent-seite" class="blatt" hidden>
+    <h3 id="t-ent-seite" tabindex="-1">Der Vorschlag auf einer Seite</h3>
+    <p class="lesebreite">Der Assistent baut dir eine Seite, die zeigt, was der Vorschlag ändert und warum, mit den Zahlen des Probelaufs. Sie ist nur zum Ansehen: Ändern und übernehmen kannst du allein hier.</p>
+    <p id="ent-seite-wohin" class="hinweis lesebreite"></p>
+    <div id="ent-seite-stand"></div>
+    <div id="ent-seite-lauf" class="fortschritt" tabindex="-1" hidden>
+      <div class="fortschritt-kopf">
+        <p id="ent-seite-titel" aria-live="polite">Der Assistent baut die Seite</p>
+        <button type="button" id="ent-btn-seite-weg">Abbrechen</button>
+      </div>
+      <progress aria-labelledby="ent-seite-titel"></progress>
+      <p id="ent-seite-zeit" class="laufzeit"></p>
+    </div>
+    <div class="aktion-block"><button type="button" id="ent-btn-seite">Seite bauen lassen</button></div>
+    <div id="ent-seite-rahmen"></div>
+  </div>
+  <div id="ent-reden" class="blatt" hidden>
+    <h3 id="t-ent-reden" tabindex="-1">Was soll anders sein?</h3>
+    <div id="ent-antwort"></div>
+    <div id="ent-arbeitet" class="fortschritt" tabindex="-1" hidden>
+      <div class="fortschritt-kopf">
+        <p id="ent-schritt" aria-live="polite"></p>
+        <button type="button" id="ent-btn-abbrechen">Abbrechen</button>
+      </div>
+      <progress aria-labelledby="ent-schritt"></progress>
+    </div>
+    <form id="ent-schreiben" class="ent-schreiben" novalidate>
+      <textarea id="ent-text" rows="2" maxlength="4000" aria-labelledby="t-ent-reden" aria-describedby="ent-text-hinweis" placeholder="Zum Beispiel: Mails mit „Termin“ im Betreff sollen im Posteingang bleiben."></textarea>
+      <button type="submit" id="ent-btn-senden">Absenden</button>
+    </form>
+    <p id="ent-text-hinweis" class="hinweis"></p>
+  </div>
+  <div id="ent-einzelheiten"></div>
+  <p id="ent-ansage" class="sr-only" role="status"></p>
+  <div id="ent-lauf"></div>
+  <div id="ent-mails"></div>
+  <div id="ent-aktion" class="aktion-block unten" hidden>
+    <p id="ent-satz" class="hinweis" aria-live="polite"></p>
+    <button type="button" id="ent-btn-lassen" hidden>Nicht verschieben</button>
+    <button type="button" id="ent-btn-weiter" class="primaer"></button>
+  </div>
+</section>

@@ -1,0 +1,85 @@
+{
+  "about": "Target folders of the general rules. Several keys lead to one folder on purpose: whoever wants more folders gives them paths of their own, the rules stay as they are. usual: what people call such a folder, so that a new account is offered the one it has.",
+  "folders": [
+    {
+      "key": "lesen",
+      "path": ["Lesen"],
+      "usual": [
+        "Newsletter", "Newsletters", "Rundbriefe", "Infomails", "Zum Lesen", "Später lesen", "Read later", "To read"
+      ],
+      "icon": "buch",
+      "color": "tuerkis"
+    },
+    {
+      "key": "bestellungen",
+      "path": ["Bestellungen und Belege"],
+      "usual": [
+        "Bestellungen", "Einkäufe", "Online-Einkäufe", "Onlineshopping", "Shopping", "Orders", "Purchases", "Belege",
+        "Quittungen", "Receipts"
+      ],
+      "icon": "paket",
+      "color": "braun"
+    },
+    {
+      "key": "rechnungen",
+      "path": ["Bestellungen und Belege", "Rechnungen"],
+      "usual": ["Rechnungen", "Rechnung", "Invoices", "Invoice", "Bills"],
+      "icon": "beleg",
+      "color": "braun"
+    },
+    {
+      "key": "geld",
+      "path": ["Geld und Verträge"],
+      "usual": [
+        "Bank", "Banken", "Banking", "Bank und Versicherung", "Finanzen", "Geld", "Finance", "Finances", "Money"
+      ],
+      "icon": "euro",
+      "color": "gruen"
+    },
+    {
+      "key": "dev",
+      "path": ["Benachrichtigungen"],
+      "usual": ["Benachrichtigung", "Meldungen", "Notifications", "Alerts"],
+      "icon": "glocke",
+      "color": "blau"
+    },
+    { "key": "server", "path": ["Benachrichtigungen"], "icon": "glocke", "color": "blau" },
+    { "key": "konten", "path": ["Benachrichtigungen"], "icon": "glocke", "color": "blau" },
+    { "key": "spamPhishing", "path": ["Spam"], "notJunk": ["Spam-Verdacht"], "icon": "gesperrt", "color": "grau" },
+    { "key": "spamGesund", "path": ["Spam"], "notJunk": ["Spam-Verdacht"], "icon": "gesperrt", "color": "grau" },
+    { "key": "spamWerbung", "path": ["Spam"], "notJunk": ["Spam-Verdacht"], "icon": "gesperrt", "color": "grau" }
+  ],
+  "groups": [
+    {
+      "key": "newsletter",
+      "name": "Newsletter",
+      "text": "Rundbriefe, die du abonniert hast, und Werbung von echten Shops und Diensten.",
+      "folders": ["lesen"]
+    },
+    {
+      "key": "bestellungen",
+      "name": "Bestellungen und Rechnungen",
+      "text": "Bestellbestätigungen, Versandmeldungen, Kassenzettel und die Rechnungen von Shops.",
+      "folders": ["bestellungen", "rechnungen"]
+    },
+    {
+      "key": "geld",
+      "name": "Geld",
+      "text": "Kontoauszüge, Zahlungen und Abrechnungen. Sperrungen, Freigaben und offene Zahlungen bleiben im Posteingang.",
+      "folders": ["geld"]
+    },
+    {
+      "key": "benachrichtigungen",
+      "name": "Benachrichtigungen",
+      "text": "Automatische Meldungen von Servern, GitHub, Google, LinkedIn und anderen Diensten.",
+      "folders": ["dev", "server", "konten"]
+    },
+    {
+      "key": "spam",
+      "name": "Spam und Betrug",
+      "text": "Gefälschte Absender, Abzocke und Werbung, die niemand bestellt hat. Diese Regeln können sich eher irren als die anderen, aber Absender, die du kennst, lassen sie fast immer in Ruhe.",
+      "folders": ["spamPhishing", "spamGesund", "spamWerbung"],
+      "on": false
+    }
+  ]
+}

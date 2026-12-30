@@ -1,0 +1,65 @@
+{
+  "$schema": "../rules.schema.json",
+  "about": "Maschinen-Meldungen von Servern und Monitoring. Warnings about one's own account with these providers stay in the inbox.",
+  "lists": {
+    "bleibt": {
+      "note": "From providers, but to be seen: money, contracts, abuse reports, blocked servers",
+      "patterns": [
+        "/rechnung|invoice|mahnung|zahlung|payment|vertrag|k[uü]ndigung|cancell?ation/i",
+        "/abuse|gesperrt|sperrung|suspend|lock(ed|ing)/i"
+      ]
+    }
+  },
+  "rules": [
+    { "id": "server-proxmox", "folder": "server", "when": { "from": "Proxmox VE" } },
+    { "id": "server-smart", "folder": "server", "when": { "all": [{ "from": "root" }, { "subject": "SMART error" }] } },
+    {
+      "id": "server-valtown",
+      "folder": "server",
+      "when": {
+        "all": [
+          { "from": "/[@.](val\\.town|valtown\\.email)\\b/i" },
+          { "not": { "all": [{ "subject": ["@warnung", "@kundenkonto"] }, { "not": { "subject": "@ratgeber" } }] } },
+          { "not": { "all": [{ "subject": "@eigenes" }, { "not": { "subject": ["@ratgeber", "@wartung"] } }] } }
+        ]
+      }
+    },
+    {
+      "id": "server-anbieter",
+      "folder": "server",
+      "note": "netcup only with their own domains, so that a look-alike (netcup.example) does not pass as genuine. Hetzner's status page writes about their servers, never about one's own",
+      "when": {
+        "all": [
+          { "from": ["/[@.](hetzner|crowdsec)\\.\\w+/i", "/@([^>\\s]*\\.)?netcup\\.(de|com|net|eu|news)(?![\\w.-])/i"] },
+          { "not": { "subject": "@bleibt" } },
+          { "not": { "all": [{ "subject": ["@warnung", "@kundenkonto"] }, { "not": { "subject": "@ratgeber" } }] } },
+          {
+            "not": {
+              "all": [
+                { "subject": "@eigenes" },
+                { "not": { "subject": ["@ratgeber", "@wartung"] } },
+                { "not": { "from": "noreply-status@hetzner.com" } }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "server-uptime",
+      "folder": "server",
+      "when": {
+        "all": [
+          { "from": "websiteuptime" },
+          { "not": { "all": [{ "subject": ["@warnung", "@kundenkonto"] }, { "not": { "subject": "@ratgeber" } }] } }
+        ]
+      },
+      "note": "Reports all day that \"your website is no longer available\": the list \"eigenes\" does not hold here"
+    },
+    {
+      "id": "server-zertifikate-dmarc",
+      "folder": "server",
+      "when": { "from": ["letsencrypt.org", "dmarcreport@microsoft.com"] }
+    }
+  ]
+}

@@ -1,0 +1,127 @@
+# A tag v1.2.3 builds the Windows programs and the Mac app and publishes them as a release. Every installation of a release
+# looks for the newest one (internal/update) and takes the file with the name of its system and processor, so the bare programs stay in every release.
+# Whoever is new gets the package for Windows or the Mac, a ZIP of the same program with the guide. The text of the tag is what people read
+# under „Was ist neu“, so it is written for them, in German and English (`docs/program.md` „Releases und Updates“).
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  # first, because a text that lacks a language should stop the release before anything is built
+  notes:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      # checkout may leave a lightweight tag, without the text
+      - name: Text of the tag
+        run: |
+          git fetch --force origin "refs/tags/$TAG:refs/tags/$TAG"
+          go run ./cmd/build -notes "$TAG"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: notes
+          path: dist/notes.md
+          if-no-files-found: error
+
+  # only a Mac can seal the app
+  mac:
+    needs: notes
+    runs-on: macos-latest
+    env:
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      # what is special about the Mac; everything else is tested under Windows
+      - name: Tests
+        run: |
+          go vet ./cmd/mail-tools
+          go test ./cmd/build ./internal/desktop ./internal/filetext ./internal/home ./internal/macapp ./internal/update ./internal/vault
+
+      - name: App and package
+        run: go run ./cmd/build -target macos -package -version "$TAG"
+
+      - name: The app is sealed and says its version
+        run: |
+          codesign --verify --strict dist/Mail-Tools.app
+          test "$(dist/Mail-Tools.app/Contents/MacOS/mail-tools --version)" = "$TAG"
+
+      - name: So is the one that comes out of the package
+        run: |
+          ditto -x -k dist/Mail-Tools-Mac.zip "$RUNNER_TEMP/package"
+          codesign --verify --strict "$RUNNER_TEMP/package/Mail-Tools.app"
+          test "$("$RUNNER_TEMP/package/Mail-Tools.app/Contents/MacOS/mail-tools" --version)" = "$TAG"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac
+          path: |
+            dist/Mail-Tools-Mac.zip
+            dist/mail-tools-macos.zip
+          if-no-files-found: error
+
+  windows:
+    needs: mac
+    runs-on: windows-latest
+    env:
+      TAG: ${{ github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      # Go stops the tests of a package after 10 minutes; internal/server alone takes 7 on a busy computer
+      - name: Tests
+        run: go vet ./... && go test -timeout 30m ./...
+
+      # refuses a tag that is no version; the tag is what the program compares with the newest release
+      - name: Programs and packages
+        run: go run ./cmd/build -target windows-x64,windows-arm64 -package -version "$TAG"
+
+      - name: The program says its version
+        run: test "$(dist/mail-tools.exe --version | tr -d '\r')" = "$TAG"
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: mac
+          path: dist
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: notes
+          path: dist
+
+      # A draft until all files are there: nobody is offered half a release. What stands behind # is shown on the page in place of the file name.
+      - name: Release
+        run: |
+          gh release create "$TAG" --draft --verify-tag --title "Mail-Tools ${TAG#v}" --notes-file dist/notes.md \
+            "dist/Mail-Tools.zip#Windows (Mail-Tools.zip, with a guide)" \
+            "dist/Mail-Tools-arm64.zip#Windows on ARM (Mail-Tools-arm64.zip, with a guide)" \
+            "dist/Mail-Tools-Mac.zip#Mac, from macOS 12 (Mail-Tools-Mac.zip, with a guide)" \
+            "dist/mail-tools.exe#Windows, only the program (mail-tools.exe)" \
+            "dist/mail-tools-windows-arm64.exe#Windows on ARM, only the program (mail-tools-windows-arm64.exe)" \
+            "dist/mail-tools-macos.zip#Mac, only the program (mail-tools-macos.zip)"
+          gh release edit "$TAG" --draft=false --latest

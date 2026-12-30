@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Mail-Tools</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="schrift/atkinson-next.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="auftakt.css">
+  <!-- Whether the opening film comes is decided in auftakt.js; until then the page stays hidden, but only where it was never decided before -->
+  <script>try { if (/^(#einrichtung)?$/.test(location.hash) && !localStorage.getItem('mt-auftakt')) document.documentElement.classList.add('auftakt-warten') } catch {}</script>
+</head>
+<body>
+  <button type="button" id="sprung" class="sprung">Zum Inhalt springen</button>
+
+  <!-- Narrow windows only: opens the sidebar (leiste.js) -->
+  <header class="kopf">
+    <button type="button" id="leiste-auf" class="mehr-knopf" aria-label="Menü" aria-expanded="false" aria-controls="leiste"><span data-symbol="menue"></span></button>
+    <p id="kopf-titel" aria-hidden="true"></p>
+  </header>
+  <div id="schleier" class="schleier"></div>
+
+  <div id="leiste" class="leiste">
+    <div class="leiste-kopf">
+      <h1><img class="marke" src="favicon.svg" alt="">Mail-Tools</h1>
+      <button type="button" id="leiste-zu" class="mehr-knopf" aria-label="Menü schließen"><span data-symbol="schliessen"></span></button>
+    </div>
+    <!-- suche.js; the page itself has a field of its own -->
+    <form id="leiste-suche" class="su-feld" role="search" novalidate hidden>
+      <label for="ls-q" class="sr-only">In den gesicherten Mails suchen</label>
+      <span class="su-lupe" data-symbol="suche"></span>
+      <input id="ls-q" type="search" autocomplete="off" spellcheck="false" maxlength="500" placeholder="Mails suchen">
+    </form>
+    <nav id="bereiche" aria-label="Bereiche">
+      <ul>
+        <li><a href="#uebersicht"><span data-symbol="uebersicht"></span>Übersicht</a></li>
+        <li><a href="#archiv/suche"><span data-symbol="archiv"></span>Mail-Archiv</a></li>
+        <li><a href="#postfaecher"><span data-symbol="konto"></span>Postfächer</a></li>
+        <li><a href="#assistent"><span data-symbol="gespraech"></span>Assistent</a></li>
+        <li><a href="#sortieren/regeln"><span data-symbol="regeln"></span>Regeln</a></li>
+        <li id="leiste-entwurf" hidden><a href="#sortieren/entwurf"><span data-symbol="entwurf"></span>Regel-Entwurf</a></li>
+        <li><a href="#newsletter"><span data-symbol="newsletter"></span>Newsletter</a></li>
+        <li><a href="#archiv/backup"><span data-symbol="sicherung"></span>Backup</a></li>
+      </ul>
+      <p class="leiste-titel" id="l-einstellungen">Einstellungen</p>
+      <ul aria-labelledby="l-einstellungen">
+        <li><a href="#einstellungen/programm"><span data-symbol="programm"></span>Programm</a></li>
+      </ul>
+    </nav>
+    <!-- The mailboxes, each leads to its mails (leiste.js) -->
+    <div id="leiste-konten" hidden>
+      <p class="leiste-titel" id="l-konten">Deine Postfächer</p>
+      <ul id="leiste-liste" aria-labelledby="l-konten"></ul>
+    </div>
+  </div>
+
+  <main id="inhalt" tabindex="-1">
+    <div id="fassung" class="fassung" role="status" hidden>
+      <p id="fassung-text"></p>
+      <a id="fassung-neues" target="_blank" rel="noopener" hidden>Was ist neu</a>
+      <button type="button" id="btn-neustart">Neu starten</button>
+      <button type="button" id="btn-update" hidden>Jetzt aktualisieren</button>
+    </div>
+    <!-- An agent waits for an answer (freigabe.js), on every page but the one for it -->
+    <div id="anfragen" class="fassung" role="status" hidden>
+      <p id="anfragen-text"></p>
+      <a class="knopf" href="#freigabe">Ansehen</a>
+    </div>
+    <p id="meldung" role="status" tabindex="-1" hidden></p>
+    <!-- While the AI sets up a new installation: on „Assistent“ and „Regel-Entwurf“, instead of the sidebar (einrichtung.js) -->
+    <div id="er-streifen" class="er-streifen" hidden>
+      <p id="er-streifen-schritt" class="hinweis"></p>
+      <button type="button" id="er-streifen-selbst" class="leise">Selbst einrichten</button>
+      <button type="button" id="er-streifen-spaeter" class="leise">Später weiter</button>
+    </div>
+
+    <!-- uebersicht.html, postfaecher.html, assistent.html, regeln.html, newsletter.html, archiv.html, einstellungen.html, agenten.html, einrichtung.html (app.js) -->
+    <div id="ansichten"></div>
+  </main>
+
+  <dialog id="bestaetigung" aria-labelledby="dlg-titel" aria-describedby="dlg-text">
+    <form method="dialog">
+      <h2 id="dlg-titel"></h2>
+      <div id="dlg-text"></div>
+      <div class="dialog-knoepfe">
+        <button value="abbrechen" id="dlg-abbrechen" autofocus>Abbrechen</button>
+        <button value="ok" id="dlg-ok" class="primaer"></button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- An own rule, from every page (regeleditor.js) -->
+  <dialog id="regel-dialog" class="regel-dialog" aria-labelledby="re-titel">
+    <form id="re-form" novalidate>
+      <h2 id="re-titel">Neue Regel</h2>
+      <div class="re-ziel" id="re-in-feld">
+        <label for="re-in">Gilt in</label>
+        <span id="re-in-bild" aria-hidden="true"></span>
+        <select id="re-in"></select>
+      </div>
+      <div id="re-bedingungen" role="group" aria-label="Bedingungen"></div>
+      <button type="button" id="re-mehr" class="leise">+ Bedingung</button>
+      <div class="re-ziel">
+        <label for="re-ordner" id="re-ordner-wort">Dann verschieben nach</label>
+        <span id="re-ordner-bild" aria-hidden="true"></span>
+        <select id="re-ordner"></select>
+        <label class="haken" id="re-vorschlag-feld"><input type="checkbox" id="re-vorschlag"> <span><span>Nur vorschlagen</span> <span class="unterzeile">Die Mails bleiben liegen, bis du sie auf der Übersicht wegsortierst.</span></span></label>
+        <label for="re-konto" id="re-konto-wort">Gilt für</label>
+        <select id="re-konto"></select>
+      </div>
+      <div id="re-ab" class="re-vorschau re-ab" hidden>
+        <p>Gilt für Mails, die ab jetzt in den Ordner kommen.</p>
+        <label class="haken" id="re-alle-feld"><input type="checkbox" id="re-alle" autocomplete="off"> <span id="re-alle-text" aria-live="polite"></span></label>
+      </div>
+      <div id="re-vorschau" class="re-vorschau" aria-live="polite"></div>
+      <p id="re-fehler" class="gefahr-text" role="alert" hidden></p>
+      <div class="dialog-knoepfe">
+        <button type="button" id="re-abbrechen">Abbrechen</button>
+        <button type="submit" id="re-speichern" class="primaer">Regel speichern</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- A rule as text, for what the dialog above cannot say (regelaendern.js) -->
+  <dialog id="regeltext-dialog" class="regeltext-dialog" aria-labelledby="rt-titel">
+    <form id="rt-form" novalidate>
+      <h2 id="rt-titel">Regel als Text bearbeiten</h2>
+      <div class="rt-spalten">
+        <div class="rt-felder">
+          <label>Regel
+            <textarea id="rt-text" class="rt-text" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="rt-hilfe"></textarea>
+          </label>
+          <label id="rt-listen-feld">Listen, die sie verwendet
+            <textarea id="rt-listen" class="rt-text" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="rt-geteilt"></textarea>
+            <span id="rt-geteilt" class="feld-hinweis"></span>
+          </label>
+          <p id="rt-hilfe" class="hinweis">Das Format erklärt die Anleitung im Regelordner.</p>
+        </div>
+        <div class="rt-daneben">
+          <h3>Das heißt</h3>
+          <div id="rt-satz" aria-live="polite"></div>
+          <h3>Das ändert sich</h3>
+          <div id="rt-wirkung" class="re-vorschau" aria-live="polite"></div>
+        </div>
+      </div>
+      <p id="rt-fehler" class="gefahr-text" role="alert" hidden></p>
+      <div class="dialog-knoepfe">
+        <button type="button" id="rt-abbrechen">Abbrechen</button>
+        <button type="submit" id="rt-speichern" class="primaer">Regel speichern</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- A target folder of the rules (zielordner.js) -->
+  <dialog id="zielordner-dialog" class="zielordner-dialog" aria-labelledby="zo-titel">
+    <form id="zo-form" novalidate>
+      <h2 id="zo-titel"></h2>
+      <div class="dialog-felder">
+        <label>Name
+          <input id="zo-name" autocomplete="off" maxlength="200" aria-describedby="zo-name-hinweis">
+          <span id="zo-name-hinweis" class="feld-hinweis">Ein „/“ trennt die Ebenen, zum Beispiel „Verein / Rundbriefe“.</span>
+        </label>
+        <fieldset class="schalter-gruppe zo-wahl"><legend>Symbol</legend><div id="zo-symbole"></div></fieldset>
+        <fieldset class="schalter-gruppe zo-wahl" id="zo-farbfeld"><legend>Farbe</legend><div id="zo-farben"></div><p id="zo-farbe-hinweis" class="hinweis" hidden></p></fieldset>
+        <label id="zo-gruppenfeld">Regelgruppe
+          <select id="zo-gruppe" aria-describedby="zo-gruppe-hinweis"></select>
+          <span id="zo-gruppe-hinweis" class="feld-hinweis">Mit ihr wird der Ordner ein- und ausgeschaltet.</span>
+        </label>
+      </div>
+      <p id="zo-hinweis" class="hinweis"></p>
+      <p id="zo-fehler" class="gefahr-text" role="alert" hidden></p>
+      <div class="dialog-knoepfe">
+        <button type="button" id="zo-abbrechen">Abbrechen</button>
+        <button type="submit" id="zo-speichern" class="primaer">Speichern</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- One sorted mail to another folder (korrektur.js) -->
+  <dialog id="korrektur-dialog" class="korrektur-dialog" aria-labelledby="ko-titel">
+    <h2 id="ko-titel" tabindex="-1"></h2>
+    <div id="ko-inhalt"></div>
+    <div id="ko-knoepfe" class="dialog-knoepfe"></div>
+  </dialog>
+
+  <!-- The mails of a new sender, and whether that sender is genuine; also those of „Zum Durchgehen“ (unbestaetigt.js) -->
+  <dialog id="unbestaetigt-dialog" class="mail-dialog" aria-labelledby="un-titel">
+    <h2 id="un-titel" tabindex="-1"></h2>
+    <div id="un-blaettern" class="un-blaettern" hidden></div>
+    <div id="un-mail" class="mail-ansicht" role="region" aria-labelledby="un-titel" tabindex="0"></div>
+    <div class="mail-dialog-fuss">
+      <p id="un-fehler" class="gefahr-text" role="alert" hidden></p>
+      <p id="un-frage" class="hinweis"></p>
+      <div id="un-knoepfe" class="dialog-knoepfe"></div>
+    </div>
+  </dialog>
+
+  <!-- The folders an account sorts into, opened from the assistant and from „Postfächer“ (ordnerwahl.js) -->
+  <dialog id="ordner-dialog" class="ordner-dialog" aria-labelledby="ow-titel">
+    <form id="ow-form" novalidate>
+      <h2 id="ow-titel" tabindex="-1"></h2>
+      <p>Am Mailserver ändert sich dadurch nichts. Mails, die schon in einem Ordner liegen, bleiben dort.</p>
+      <div id="ow-zeilen"></div>
+      <p id="ow-fehler" class="gefahr-text" role="alert" hidden></p>
+      <div class="dialog-knoepfe">
+        <button type="button" id="ow-abbrechen">Abbrechen</button>
+        <button type="submit" class="primaer" id="ow-ok">Speichern</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- The default folder of an account, opened from „Postfächer“ (standardordner.js) -->
+  <dialog id="standard-dialog" class="standard-dialog" aria-labelledby="so-titel">
+    <form id="so-form" novalidate>
+      <h2 id="so-titel" tabindex="-1">Wo gelten die Regeln?</h2>
+      <p id="so-konto"></p>
+      <div class="so-wahl">
+        <span id="so-bild" aria-hidden="true"></span>
+        <select id="so-wahl" aria-label="Standardordner"></select>
+      </div>
+      <div id="so-folge" class="so-folge" aria-live="polite" hidden>
+        <p id="so-vorher"></p>
+        <label class="haken" id="so-alle-feld"><input type="checkbox" id="so-alle" autocomplete="off"> <span id="so-alle-text"></span></label>
+        <p id="so-ohne" hidden>Der Ordner ist leer. Sortiert wird, was ab jetzt hineinkommt.</p>
+      </div>
+      <p id="so-fehler" class="gefahr-text" role="alert" hidden></p>
+      <div class="dialog-knoepfe">
+        <button type="button" id="so-abbrechen">Abbrechen</button>
+        <button type="submit" class="primaer" id="so-ok">Speichern</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="app.js" type="module"></script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+<section data-ansicht="freigabe" class="freigabe" aria-labelledby="t-freigabe" hidden>
+  <h2 id="t-freigabe">Anfragen von Agenten</h2>
+  <p id="fg-ort" class="ergebnis teil" hidden></p>
+  <div id="fg-liste"></div>
+  <div id="fg-leer" class="blatt" hidden>
+    <p id="fg-leer-text">Gerade fragt kein Agent.</p>
+    <p class="hinweis">Was ein Agent darf und was er bisher abgerufen hat, steht unter <a href="#einstellungen/programm?agenten">Einstellungen › Programm</a>.</p>
+  </div>
+</section>
+
+<dialog id="agent-dialog" aria-labelledby="ad-titel">
+  <form id="ad-form" novalidate>
+    <h2 id="ad-titel">Agent bearbeiten</h2>
+    <div class="dialog-felder">
+      <label>Name <input id="ad-name" autocomplete="off" maxlength="40"></label>
+    </div>
+    <fieldset class="schalter-gruppe">
+      <legend>Diese Postfächer darf er sehen</legend>
+      <div id="ad-konten" class="schalter-gruppe"></div>
+    </fieldset>
+    <p class="hinweis" id="ad-hinweis">Ein weiteres Postfach bestätigst du mit dem Passkey.</p>
+    <div class="dialog-knoepfe">
+      <button type="button" id="ad-abbrechen">Abbrechen</button>
+      <button type="submit" class="primaer" id="ad-ok">Änderungen speichern</button>
+    </div>
+  </form>
+</dialog>
