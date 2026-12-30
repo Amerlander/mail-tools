@@ -1402,11 +1402,12 @@ label.haken:has(.schalter) { width: fit-content; gap: 12px; font-size: var(--t-t
 .freigabe .blatt h3 { margin: 2px 0 0; overflow-wrap: anywhere; }
 .freigabe .blatt h3:focus { outline: none; }
 .fg-wer { margin: 0; }
-.fg-angaben { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 20px; margin: 14px 0; padding: 12px 14px; border-radius: var(--r-knopf); background: var(--weich); }
+.fg-angaben { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: baseline; gap: 6px 20px; margin: 14px 0; padding: 12px 14px; border-radius: var(--r-knopf); background: var(--weich); }
 .fg-angaben dt { color: var(--muted); }
 .fg-angaben dd { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
 .fg-werte { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .fg-werte li { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.fg-werte .hinweis { flex: none; }
 .fg-wert { min-width: 0; padding: 0 7px; border: 1px solid var(--line); border-radius: var(--r-marke); background: var(--card); font-weight: 500; }
 .freigabe .knopf-zeile { margin-top: 16px; }
 .fg-grund { margin: 6px 0 0; overflow-wrap: anywhere; }
