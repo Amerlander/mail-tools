@@ -1,6 +1,6 @@
 # Plan: a public repository with releases, and updates from them
 
-As of 2026-12-30: W1 to W3 are done, W4 is prepared, nothing is published yet. What is still missing is under “Before publishing”. Basis: a look through all files and the whole history of this repository, and
+As of 2026-12-30: W1 to W3 are done. The repository is public, with a new history; the releases and the product page are not yet. What is still missing is under “Before publishing”. Basis: a look through all files and the whole history of this repository, and
 Transcribe, which already updates itself from its releases.
 
 ## Goal
@@ -55,7 +55,7 @@ Repository:
 - [x] `LICENSE` with the text of MPL 2.0.
 - [x] `check`, `sort` and `undo` have no account of the owner as their default: without `--account` they take the only one that fits, or name the accounts there are.
 - [x] No personal names in the files (W3).
-- [ ] **Owner:** new history, then the public repository (W4).
+- [x] New history, then the public repository (W4).
 - [x] Two-factor sign-in is on for the GitHub account, since whoever can publish there can change every installation (owner, 2026-12-30).
 
 Program:
@@ -87,7 +87,7 @@ W2 before W3, W3 before W4. W1 stands alone.
 
 - [x] **W1:** Updates and the release workflow. `internal/update` looks at the start and once a day, downloads, checks and replaces the
   file; the restart is the one there was already. Page „Über Mail-Tools“, `cmd/build -version`, `.github/workflows/release.yml`,
-  `go run ./cmd/demo --update`. The workflow has not run yet, because there is no repository; the address is `update.LatestURL`.
+  `go run ./cmd/demo --update`. The address is `update.LatestURL`.
   Since 2026-12-29 it also publishes the packages with the guide and takes the notes in both languages (`cmd/build -notes`).
 - [x] **W2:** The owner's rules leave the repository. That is W1 of the [onboarding plan](onboarding-plan.md), which has what was built.
   The list of personal words lies beside the owner's rules; `TestNoPersonalWordsInProgram` searches the built program file with it.
@@ -102,17 +102,17 @@ W2 before W3, W3 before W4. W1 stands alone.
   - **What no list knows** was looked for once, on 2026-12-30: all addresses, names and subjects of the owner's backup against all files. Found were only automatic senders and standard subjects of
     companies, nobody the owner writes with.
 - [ ] **W4:** Publish. Every step here is the owner's to approve, since it cannot be taken back.
-  - **At a quiet time:** no other card is being worked on, because every branch and workspace hangs on the old history.
-  - **Keep the old history:** `git bundle create <outside the repository>/mail-tools-history.bundle --all`, check it with
+  - [x] **At a quiet time:** no other card is being worked on, because every branch and workspace hangs on the old history.
+  - [x] **Keep the old history:** `git bundle create <outside the repository>/mail-tools-history.bundle --all`, check it with
     `git bundle verify`, keep it with the backups.
-  - **New history:** one first commit with the files of `main`, `main` set to it. Then only `main` is pushed. Old branches and tags go from
+  - [x] **New history:** one first commit with the files of `main`, `main` set to it. Then only `main` is pushed. Old branches and tags go from
     the local repository, or somebody pushes them one day. Check with a fresh clone: one commit, and the search of W3 finds nothing.
     The assessment for Nextcloud (“Decisions”), which is only on a branch, is saved as a file beside the bundle.
   - [x] **Licence:** MPL 2.0, [`LICENSE`](../../LICENSE). „Einstellungen › Programm“ names it and links to the source (MPL 2.0, 3.2) and to the notices for what comes from others: all Go modules,
     PDFium with its libraries, the fonts, and the npm packages of which parts were ported (`cmd/notices`, whose test fails when a module is missing).
-  - **Repository:** `gh repo create Amerlander/mail-tools --public`, secret scanning with push protection on. The README is for people who want
+  - [x] **Repository:** `gh repo create Amerlander/mail-tools --public`, secret scanning with push protection on. The README is for people who want
     to use Mail-Tools, with the download first; the description for whoever works on it is [`docs/program.md`](../program.md).
-  - **Landing:** work lands on the local `main` as before (`"land": "main"` in `.obeya/settings.json`; with a repository on GitHub it would otherwise become a pull request), and with `"push": true`
+  - [x] **Landing:** work lands on the local `main` as before (`"land": "main"` in `.obeya/settings.json`; with a repository on GitHub it would otherwise become a pull request), and with `"push": true`
     Obeya then pushes `main`, never forced. The `post-merge` hook goes on installing into the program folder.
   - **Product page:** in the repository's settings, Pages gets "GitHub Actions" as its source; `.github/workflows/pages.yml` then publishes `site/`
     (`docs/program.md` "Product page"). Its download links lead to the newest release, for Windows to the package with the guide, so the page is announced only after the first one.
