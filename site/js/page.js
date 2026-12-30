@@ -137,6 +137,12 @@ function goStep(i) {
   i = clamp(i, 0, LAST + 1); step = Math.min(i, LAST); jump = i; jumpEnd = performance.now() + 1500
   scrollTo({ top: i > LAST ? paperTop : tops[i][0], behavior: still ? 'auto' : 'smooth' })
 }
+// The next step counts only once the film has nearly arrived; turning back is possible at any time, and the dots lead anywhere.
+function ask(by) {
+  const way = still ? 0 : STEPS[step] - second, out = scrollY >= paperTop - 2
+  if (jump !== null || (!out && way * by > 1.1)) return
+  goStep((out ? LAST + 1 : step) + by)
+}
 // A swipe is one step, however far or fast it is, on every phone the same: inside the film the page reads the finger itself
 // (style.css takes the scrolling away from the browser there). Below the film the browser scrolls as ever.
 let finger = null
@@ -144,7 +150,7 @@ addEventListener('touchstart', e => {
   touching = true
   // at the upper edge of the page a swipe down leads back into the film
   const edge = film && Math.abs(scrollY - paperTop) <= 2
-  finger = (edge || inFilm()) && e.touches.length === 1 ? { y: e.touches[0].clientY, at: performance.now(), by: 0, gone: false, edge } : null
+  finger = (edge || inFilm()) && e.touches.length === 1 ? { y: e.touches[0].clientY, at: e.timeStamp, by: 0, gone: false, edge } : null
 }, { passive: true })
 addEventListener('touchmove', e => {
   if (!finger) return
@@ -154,24 +160,27 @@ addEventListener('touchmove', e => {
   if ((finger.edge || Math.abs(finger.by) > 6) && e.cancelable) e.preventDefault()
   if (!finger.gone && Math.abs(finger.by) > 48) swiped()
 }, { passive: false })
-addEventListener('touchend', e => { touching = e.touches.length > 0; if (finger && !finger.gone && Math.abs(finger.by) > 16 && performance.now() - finger.at < 250) swiped(); finger = null })
+addEventListener('touchend', e => { touching = e.touches.length > 0; if (finger && !finger.gone && Math.abs(finger.by) > 16 && e.timeStamp - finger.at < 250) swiped(); finger = null })
 addEventListener('touchcancel', () => { touching = false; finger = null })
-function swiped() { finger.gone = true; document.activeElement?.blur?.(); goStep(finger.edge ? LAST : step + Math.sign(finger.by)) }
-// one turn of the wheel or one stroke on the touchpad is a step too; what follows of the same stroke does not count
-let quiet = 0, lastTurn = 0, turned = 0
+function swiped() { finger.gone = true; document.activeElement?.blur?.(); ask(Math.sign(finger.by)) }
+// One stroke on the touchpad or one flick of the wheel is a step too, however long it glides on: a stroke is over when nothing has come
+// for a moment, or when it has died down and clearly swells again.
+let stroke = null
 addEventListener('wheel', e => {
-  if (e.ctrlKey || !film || !(inFilm() || (scrollY < paperTop + 2 && e.deltaY < 0))) return
-  e.preventDefault()
-  const now = performance.now(), size = Math.abs(e.deltaY), same = now - lastTurn < 90 && size <= turned * 1.3
-  lastTurn = now; turned = size
-  if (size < 4 || now < quiet || (same && now < quiet + 900)) return
-  quiet = now + 550
-  goStep((scrollY >= paperTop - 2 ? LAST + 1 : step) + Math.sign(e.deltaY))
+  if (e.ctrlKey || !film) return
+  const now = e.timeStamp, size = Math.abs(e.deltaY), here = inFilm() || jump !== null || (scrollY <= paperTop + 2 && e.deltaY < 0)
+  if (!stroke || now - stroke.last > 200 || (size > 20 && stroke.low < stroke.peak * .5 && size > stroke.low * 2.2)) stroke = { film: here, spent: false, peak: 0, low: 0 }
+  stroke.last = now
+  if (size >= stroke.peak) stroke.peak = stroke.low = size; else stroke.low = Math.min(stroke.low, size)
+  if (!stroke.film) { if (here && e.cancelable) e.preventDefault(); return }
+  if (e.cancelable) e.preventDefault()
+  if (stroke.spent || size < 4) return
+  stroke.spent = true; ask(Math.sign(e.deltaY))
 }, { passive: false })
 addEventListener('keydown', e => {
   if (!inFilm() || e.target.closest?.('input, textarea') || e.ctrlKey || e.altKey || e.metaKey) return
   const by = { ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1 }[e.key] ?? (e.key === ' ' && !e.target.closest?.('button, a') ? (e.shiftKey ? -1 : 1) : 0)
-  if (by) { e.preventDefault(); goStep(step + by) }
+  if (by) { e.preventDefault(); if (!e.repeat) ask(by) }
 })
 
 // the film goes to the step at its own pace, a little faster on the way back or when it is far behind
@@ -293,7 +302,7 @@ function count(left) {
 }
 
 // what the text does while the film goes on
-let tone = '', askedBy = false, shownStep = -1
+let tone = '', askedBy = false, shownStep = -1, pull = 0
 // a text comes while the film is still on its way to its picture
 const arriving = i => i === 0 ? T < .52 : Math.abs(STEPS[i] - second) < Math.min(2.6, (STEPS[i] - STEPS[i - 1]) * .7)
 function follow(goal) {
@@ -303,7 +312,8 @@ function follow(goal) {
     if (b.on !== on) { b.on = on; b.el.classList.toggle('on', on); b.el.classList.toggle('past', !on && step > b.chapter) }
   })
   // the text goes a little way with the finger, so that one feels the swipe
-  const pull = still ? 0 : clamp(step - position, -1, 1) * 80
+  pull = still ? 0 : lerp(pull, clamp(step - position, -1, 1) * 80, .3)
+  if (Math.abs(pull) < .2) pull = 0
   stages[step].style.transform = pull && !ended ? `translate3d(0,${pull.toFixed(1)}px,0)` : ''
   if (step !== shownStep) { if (shownStep >= 0) stages[shownStep].style.transform = ''; shownStep = step; dots.forEach((b, i) => b.setAttribute('aria-current', i === step ? 'step' : 'false')) }
   root.classList.toggle('filming', scrollY < paperTop - view[1] * .35)
@@ -315,14 +325,15 @@ function follow(goal) {
   tour()
 }
 // which of the two is the original and which the copy, said beside them
-const tags = [[$('#tag-original'), () => add(PLINTH, [0, .1, .8])], [$('#tag-copy'), () => add(film.hover, [0, 1, 0])]]
+const tags = [[$('#tag-original'), () => add(PLINTH, [0, .1, .8])], [$('#tag-copy'), () => add(film.copyAt, [0, 1, 0])]]
 function name() {
-  const on = step === HOME && T > 4.3 && T < 4.7
+  const on = step === HOME && T > 4.02 && T < 4.7
   for (const [el, where] of tags) {
     el.classList.toggle('on', on)
-    if (T < 4 || T > 5) continue
+    if (T < 3.8 || T > 5) continue
     const [x, y] = project(world.vp, where())
-    el.style.left = (x + 1) / 2 * view[0] + 'px'; el.style.top = (1 - y) / 2 * view[1] + 'px'
+    const half = el.offsetWidth / 2 + 10
+    el.style.left = clamp((x + 1) / 2 * view[0], half, view[0] - half - 34) + 'px'; el.style.top = (1 - y) / 2 * view[1] + 'px'
   }
 }
 

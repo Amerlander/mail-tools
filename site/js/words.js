@@ -14,7 +14,7 @@ export const DE = {
   undob: 'Rückgängig machen',
   copy: 'Hol deine Mails nach Hause.',
   copyp: 'Von jeder Mail kommt eine Kopie in dein Archiv, Jahr für Jahr, auf deine eigene Platte. Das Original bleibt im Postfach.',
-  tago: 'Das Original bleibt', tagc: 'Die Kopie kommt zu dir',
+  tago: 'Original: bleibt im Postfach', tagc: 'Kopie: kommt in dein Archiv',
   each: 'Das passiert bei jeder neuen Mail.',
   e1: 'Sie kommt an.', e1p: 'In dem Postfach, das du hast, wie immer.',
   e2: 'Eine Kopie geht zu dir.', e2p: 'Als Datei auf deine eigene Platte.',

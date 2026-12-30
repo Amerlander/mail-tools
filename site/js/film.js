@@ -8,8 +8,8 @@ export const END = 8
 
 // The film in six steps, one for each swipe. SCRIPT says at which second it is where (T); STEPS are the seconds it stops at.
 // Between two stops it runs at its own pace, never on the finger.
-const SCRIPT = [[0, 0], [2.7, 1.75], [3, 2.02], [6.2, 2.98], [7.2, 3.6], [10.2, 4.5], [11, 4.75], [14, 6.2], [15.4, 6.72], [16, 6.98], [19, 7.335]]
-export const STEPS = [0, 2.7, 6.2, 10.2, 15.4, 19]
+const SCRIPT = [[0, 0], [2.7, 1.75], [3, 2.02], [6.2, 2.98], [7.2, 3.6], [10.2, 4.5], [10.9, 4.75], [13.3, 6.2], [14.6, 6.72], [15.2, 6.98], [18, 7.335]]
+export const STEPS = [0, 2.7, 6.2, 10.2, 14.6, 18]
 export const FLOOD = 0, TRY = 1, TIDY = 2, HOME = 3, FIND = 4, FILE = 5
 export const placeAt = second => {
   const i = Math.max(0, Math.min(SCRIPT.findLastIndex(k => second >= k[0]), SCRIPT.length - 2))
@@ -138,9 +138,9 @@ export class Film {
     this.wind = lerp(this.wind, 0, ease(1.6))
     this.sorted = w.count(sort)
 
-    // the copies come year by year, and go on coming while one looks
+    // Nina's copy comes off first, alone; then the others come year by year, and go on coming while one looks
     this.stream = still ? 70 : T < 3.5 ? 0 : T > 4.3 && T < 4.7 ? Math.min(this.stream + dt * 11, 230) : this.stream
-    const fill = (T < 4.5 ? lerp(16, -62, span(T, 3.5, 4.5)) : lerp(-62, -290, span(T, 4.5, 5.7))) - this.stream * smooth(T, 3.5, 4.3)
+    const fill = (T < 4.5 ? lerp(8, -45, span(T, 4.12, 4.5)) : lerp(-45, -290, span(T, 4.5, 5.7))) - this.stream * smooth(T, 4.12, 4.35)
 
     // risen letters of the archive
     if (this.stirred) {
@@ -213,14 +213,15 @@ export class Film {
     if (T > 3.5 && T < 8) {
       const from = [PLINTH[0], PLINTH[1] + .66, PLINTH[2]], slot = SLOT
       // the copy comes off, waits in the air above the original, and then flies ahead into the archive
-      const above = add(this.hover = wide([3.4, 8.9, 6], [2.2, 9.6, 6]), mul(drift, 2)), beside = add(eye, add(wide([1.9, -2.6, -9.5], [.2, -3, -9]), drift))
-      const w0 = inOut(span(T, 3.55, 4.2)), w1 = inOut(span(T, 4.5, 4.95)), w2 = inOut(span(T, 5.72, 6.08)), up = this.rose(T)
+      const above = add(wide([3.4, 8.9, 6], [2.2, 9.6, 6]), mul(drift, 2)), beside = add(eye, add(wide([1.9, -2.6, -9.5], [.2, -3, -9]), drift))
+      const w0 = inOut(span(T, 3.68, 4.16)), w1 = inOut(span(T, 4.5, 4.95)), w2 = inOut(span(T, 5.72, 6.08)), up = this.rose(T)
       let p = mix3(from, above, w0); p[2] += Math.sin(w0 * Math.PI) * 2.5; p = mix3(p, beside, w1)
       p = mix3(p, slot, w2); p = add(p, [0, up * 1.9, up * .6])
       let q = slerp(euler(-.2, .08, 0), euler(-.38 + Math.sin(t * .7) * .08, -.12 + Math.sin(t * .5) * .12, .1), w0)
       q = slerp(q, euler(-.5 + Math.sin(t * .7) * .08, -.25 + Math.sin(t * .5) * .12, .12), w1)
       q = slerp(q, euler(-.24 * (1 - up), up * Math.sin(t * .9) * .08, 0), w2)
       const env = { ...base, p, q, s: lerp(lerp(lerp(1.16, 1.5, w0), 1.1, w1), 1 + up * .25, w2), glow: .05 + up * .12 + .1 * w0 * (1 - w1) }
+      this.copyAt = p
       if (T > 6.86) this.letter(T < 7 ? T - 7 : (T - 7) / PART, t, env, tall, list); else list.push(env)
     }
     return list
