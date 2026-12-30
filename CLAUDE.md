@@ -48,5 +48,6 @@ Never bring names, addresses, customers or projects of real people into this rep
 - **This repository is public** ([`docs/plan/release-plan.md`](docs/plan/release-plan.md)): no personal data in files, commit messages and pictures, only invented names and
   `*.example`. `go test . -run Personal` searches for the words of a list outside of it. Only `main` is pushed, never another branch, and tags only for releases.
 - After a change of `go.mod`: `go run ./cmd/notices` (licences of others, shown in the program).
-- Releases (a tag `v1.2.3`) update themselves, builds of one's own never do (`docs/program.md` „Releases und Updates“).
+- Releases (a tag `v1.2.3`) update themselves, builds of one's own never do (`docs/program.md` „Releases und Updates“). The workflow only makes a draft; `go run ./cmd/release` checks, signs and
+  publishes it, each step only when the owner asks for it. Never show, read or store a release key: the owner types it into the vault, `sign` gets it from there through `secret_run`.
 - Groessere Vorhaben bekommen ein Plan-Doc in `docs/plan/`.

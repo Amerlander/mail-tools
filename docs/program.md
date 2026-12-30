@@ -22,6 +22,7 @@ go run ./cmd/rules -measure <Datenordner> -against <alter Regelordner> <Regelord
 go run ./cmd/rules -cases rules <Regelordner>   # what the general rules keep out of the spam and these do not (rules/CLAUDE.md)
 go run ./cmd/build -version v1.2.3           # a release, which looks for newer ones (see "Releases und Updates")
 go run ./cmd/build -notes v1.2.3             # what is new in it, from the text of its tag: checks that it is there in German and English
+go run ./cmd/release check v1.2.3            # compares the draft of a release on GitHub with a build of one's own; sign then signs and publishes it (see "Releases und Updates")
 go run ./cmd/texts                           # which texts have no English one yet (see "Languages")
 go run ./cmd/demo                            # Vorfuehrung mit Demo-Konten auf einem IMAP-Testserver (siehe unten)
 go test ./...                                # Tests
@@ -111,13 +112,20 @@ They are at `https://github.com/Amerlander/mail-tools/releases`. How the reposit
   looks for newer ones. Every other build has none, shows its commit and never looks, above all the one that a landing installs into
   the program folder: hook and updates never get in each other's way. `mail-tools.exe --version` says which one it is.
 - **How an update arrives** (`internal/update`, Windows and Mac): at the start and once a day the program asks GitHub for the newest release. It
-  downloads the file for its system and processor, checks size, checksum and that the new program starts and says the announced version, and puts it
+  reads the signature of that release first ("The signature" below): without a right one nothing is downloaded. Then it downloads the file for its system and processor, compares it
+  with the check sum that was signed, and only after that unpacks it, sees that it starts and says the announced version, and puts it
   in the place of its own file. The restart is the one described above: by itself once nothing runs and nobody uses the page. If anything goes
   wrong, the old program stays, the page says why, and it tries again the next day.
 - **„Einstellungen › Programm“** shows version and newest release, with „Jetzt suchen“. Switching off „Updates von selbst installieren“
   (`update.json` in the data folder) leaves it at a line at the top with „Jetzt aktualisieren“; a click there restarts as soon as nothing runs.
-- **Making a release:** `git tag -a v1.2.3`, look at the notes with `go run ./cmd/build -notes v1.2.3` (`dist/notes.md`), then push the tag. `.github/workflows/release.yml` tests, builds
-  for Windows (x64 and ARM) and the Mac and publishes. For each of them a release has the package with the guide, to which the product page links, and the bare program, which the updates take.
+- **Making a release,** in the main checkout:
+  1. `git tag -a v1.2.3`, look at the notes with `go run ./cmd/build -notes v1.2.3` (`dist/notes.md`), then push the tag. `.github/workflows/release.yml` tests, builds
+     for Windows (x64 and ARM) and the Mac and leaves a draft, which nobody is offered. For each of them it has the package with the guide, to which the product page links, and the bare program, which the updates take.
+  2. `go run ./cmd/release check v1.2.3` needs no key and publishes nothing. The tag has to be the same here and on GitHub and its commit on `main`. Then it builds everything in a
+     fresh clone, with the Go that `go.mod` names, and compares it with the draft, also the notes. What it has seen is in `dist/release/v1.2.3/manifest.txt`.
+  3. `go run ./cmd/release sign v1.2.3` with the main key in `MAIL_TOOLS_RELEASE_KEY`: signs that manifest, adds the signature to the draft, sees that the files there are still the same and
+     publishes. The key lies in the owner's vault (claude-secrets, entry `mail-tools-release`): an agent may start the command with `secret_run`, the owner sees it in a window and approves it with Windows Hello,
+     each time anew. Without the variable the command asks for the key in the terminal.
 - **The text of the tag** is what people read under „Was ist neu“, in both languages: a line per change, what they notice and not what was rebuilt. If one language is missing or
   has fewer changes than the other, there is no release.
 
@@ -130,6 +138,41 @@ They are at `https://github.com/Amerlander/mail-tools/releases`. How the reposit
   ```
 - A program that still offers to move out of the downloads folder does not look yet; that comes in its new place.
 - To try it: `go run ./cmd/demo --update` (below).
+
+### The signature
+
+An installation takes only what is signed with a key that never was on GitHub (`internal/update/sign.go`), so taking over the account there is not enough to give everybody another program.
+`mail-tools-signature.txt` in the release holds the version and the SHA-256 of each file by its name, signed as one text with Ed25519. So an old program cannot come as a new one, nor
+one for another system as the right one. The public halves are in `internal/update/release-keys.txt` and built into the program. If the signature is missing or wrong, „Einstellungen › Programm“ says so, and
+neither the file nor the page of that release is offered. Versions 1.0.0 and 1.0.1 know no signature and pass over it; for them the names of the files stay as they are.
+
+- **What `check` can compare.** The Windows programs are the same to the last byte when they are built with the same Go. The ZIPs hold the time of their making, so their contents are compared, and that nothing else is in them.
+  The app was sealed on a Mac: its list of files, `Info.plist` and symbol are the same, and so is the program, to the last byte, but for the block at its end that `codesign` writes and the entries that point to it.
+  That block may hold check sums only, no rights and no signer. What cannot be made here are these check sums and their list, `CodeResources`; neither is run, and wrong ones only make macOS refuse the app
+  (the workflow has tried that it does not).
+- **Two keys.** The main key signs. The spare one signs nothing and is for the day the main one is gone; every installation knows both.
+  - Main key: in the vault; on paper or a USB stick, at home; in the password manager.
+  - Spare key: on paper or a USB stick only, somewhere else than the backup of the main key; not on the computer and not in the password manager.
+- **Making them,** once: `go run ./cmd/release keys` in a terminal of one's own (Windows Terminal or PowerShell). It refuses anywhere else, so an agent never gets to see a key. Each is shown once, on a screen that
+  leaves nothing in the history of the window, and has to be typed in again from its backup before it counts. A key is 14 groups of 4 characters, with a check sum that finds a slip of the pen, so it can be written down by hand.
+  Into the vault, in a second window while it is shown or later from the backup: `claude-secrets setup secret mail-tools-release MAIL_TOOLS_RELEASE_KEY`. If the clipboard was used, copy something else afterwards and delete the entry from
+  its history (Windows key + V). For the USB stick, write the file straight onto it, in PowerShell `Get-Clipboard > E:\key.txt`: an editor keeps copies of its own. The command writes only the public halves into the repository; commit them.
+- **Trying out a backup:** `go run ./cmd/release key` asks for a key without showing it and says which one it is.
+- **Getting it back,** on a new computer or with a new vault: try the backup out as above, then `claude-secrets setup secret …` as above, typed in by the owner from the backup. Nothing changes in the program.
+- **Main key lost or stolen:** `go run ./cmd/release keys -lost main`. The spare key becomes the main one, a new spare key is made. Put the former spare key into the vault under the same name and make the
+  other backups, commit the file, and publish a release. It is signed with the key that all installations know already, so it reaches also those that have skipped some, and from then on they no longer take the old key.
+  If it was stolen, do that at once: until an installation has that release, it takes what the thief signs, if they also have the account on GitHub.
+- **Spare key lost or stolen:** `go run ./cmd/release keys -lost spare` makes a new one; the next release brings it to everybody.
+- **Both lost:** no installation takes an update any more. Everybody has to download the next version by hand.
+- `sign` refuses a key that the release before does not know: those who have it would refuse the new one.
+
+What this does not protect:
+
+- **The first download,** and every later one by hand. A browser knows nothing of the signature, so whoever has the account on GitHub can put another program there for new people. The same goes for a newer download that
+  „Aktualisieren“ puts in the place of the old one.
+- **The owner's computer.** Whoever controls it can change the source, the command or what it shows, wait for the next approval, or read the key while it is used.
+- **The source itself.** `check` proves that a release was made from the source here, not that the source is good. What was merged from GitHub unread is signed with it.
+- **No news.** With the account on GitHub one can hold back updates or delete releases; an installation then stays as it is.
 
 **Licences** (`cmd/notices`): Mail-Tools is under the MPL 2.0 ([`LICENSE`](../LICENSE)). „Einstellungen › Programm“ says so, links to the source and to the licences of everything from others in
 the program file, `packages/ui/public/lizenzen.txt`. After a change of `go.mod`: `go run ./cmd/notices`; its test fails when the file is out of date. What does not come as a Go module
@@ -242,7 +285,8 @@ Auf stdout steht genau eine Zeile `Demo läuft: http://localhost:<port>/?token=<
   more mails arrive there (stderr says so), and after the next backup the provider is found to check. Without `--leer` the first two are there from the
   start, „Privat“ is known after the first run, and `neu@beispiel.de` can be added in the settings.
 - `--update` starts the program itself as version 1.0.0 (Windows only), with the demo accounts and a server that stands in for GitHub:
-  version 1.1.0 is offered, and „Jetzt suchen“ then finds 1.2.0. If the command is not ended with Ctrl+C, end `mail-tools.exe` in the data
+  version 1.1.0 is offered, and „Jetzt suchen“ then finds 1.2.0. Both are signed with a key made for this demo. The 1.3.0 that comes next is signed by somebody else: it is not
+  installed, and „Einstellungen › Programm“ says why. If the command is not ended with Ctrl+C, end `mail-tools.exe` in the data
   folder as well.
 - `--geloescht neu` starts with „Bestellungen und Belege“ deleted in the first account while its server still lists it, as the level above
   „Rechnungen“: sorting creates it again. With `verweigert` the server refuses that.
@@ -991,7 +1035,7 @@ dem Zeitplan kommt als Windows-Benachrichtigung. Für die Meldung, dass ein Agen
 - `internal/agents`: who may do what: agents, passkeys, open requests, log. The MCP address and its tools are in `internal/server`
   (`mcp.go`, `mcptools.go`, `mcpaendern.go` for rules and sorting, `mcpentwurf.go` for drafts, `agentenlog.go` for the approval page and the log); whatever they read goes through `search.Scope`, which leaves out other accounts, spam and trash.
 - `internal/drafts`: composes a draft or a reply and writes it into the drafts folder, once and not twice.
-- `internal/update`: looks for releases on GitHub and replaces the program file, also for `cmd/build -install`.
+- `internal/update`: looks for releases on GitHub, checks their signature (`sign.go`) and replaces the program file, also for `cmd/build -install`. `cmd/release` compares, signs and publishes them.
 - `internal/desktop`: symbol, notifications and start at sign-in, for Windows (user32/shell32) and the Mac (AppKit), both without cgo.
 - `internal/macapp`: the program as an app of the Mac: where it lies, unpacking an update, the move into the folder „Programme“.
 - `internal/nodegold`: festgehaltene Ergebnisse der Node-Fassung fuer Vergleichstests mit festen Eingaben.

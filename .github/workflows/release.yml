@@ -1,4 +1,6 @@
-# A tag v1.2.3 builds the Windows programs and the Mac app and publishes them as a release. Every installation of a release
+# A tag v1.2.3 builds the Windows programs and the Mac app and leaves them as the draft of a release. It is published on the owner's computer, by
+# go run ./cmd/release, which first builds everything once more to compare it and then signs it: an installed Mail-Tools takes nothing without that
+# signature, and the key for it is never here, neither as a secret of this repository nor in a log. Every installation of a release
 # looks for the newest one (internal/update) and takes the file with the name of its system and processor, so the bare programs stay in every release.
 # Whoever is new gets the package for Windows or the Mac, a ZIP of the same program with the guide. The text of the tag is what people read
 # under „Was ist neu“, so it is written for them, in German and English (`docs/program.md` „Releases und Updates“).
@@ -53,7 +55,7 @@ jobs:
       - name: Tests
         run: |
           go vet ./cmd/mail-tools
-          go test ./cmd/build ./internal/desktop ./internal/filetext ./internal/home ./internal/macapp ./internal/update ./internal/vault
+          go test ./cmd/build ./cmd/release ./internal/desktop ./internal/filetext ./internal/home ./internal/macapp ./internal/update ./internal/vault
 
       - name: App and package
         run: go run ./cmd/build -target macos -package -version "$TAG"
@@ -114,8 +116,8 @@ jobs:
           name: notes
           path: dist
 
-      # A draft until all files are there: nobody is offered half a release. What stands behind # is shown on the page in place of the file name.
-      - name: Release
+      # It stays a draft, which nobody is offered. What stands behind # is shown on the page in place of the file name.
+      - name: Draft of the release
         run: |
           gh release create "$TAG" --draft --verify-tag --title "Mail-Tools ${TAG#v}" --notes-file dist/notes.md \
             "dist/Mail-Tools.zip#Windows (Mail-Tools.zip, with a guide)" \
@@ -124,4 +126,4 @@ jobs:
             "dist/mail-tools.exe#Windows, only the program (mail-tools.exe)" \
             "dist/mail-tools-windows-arm64.exe#Windows on ARM, only the program (mail-tools-windows-arm64.exe)" \
             "dist/mail-tools-macos.zip#Mac, only the program (mail-tools-macos.zip)"
-          gh release edit "$TAG" --draft=false --latest
+          echo "The draft is there. On the owner's computer: go run ./cmd/release check $TAG" >> "$GITHUB_STEP_SUMMARY"

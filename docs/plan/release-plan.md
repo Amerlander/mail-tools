@@ -1,6 +1,6 @@
 # Plan: a public repository with releases, and updates from them
 
-As of 2026-12-30: the repository, the releases 1.0.0 and 1.0.1 and the product page are public. Still open is the update in an account that has never seen Mail-Tools (W4). Basis: a look through all files and the whole history of this repository, and
+As of 2026-12-30: the repository, the releases 1.0.0 and 1.0.1 and the product page are public. Still open are the update in an account that has never seen Mail-Tools (W4) and the first signed release (W5). Basis: a look through all files and the whole history of this repository, and
 Transcribe, which already updates itself from its releases.
 
 ## Goal
@@ -31,10 +31,13 @@ Before the clean-up, in the old history:
   a newer download does.
 - **A program still in the downloads folder waits** with updates until it has moved or the owner chose „Hier lassen“.
 - **Windows and the Mac** get releases and updates; Linux is not tried out ([`docs/program.md`](../program.md) „Mac“ for what is special there).
-- **The program files are not signed.** Windows may warn at the first start, a Mac wants the app to be allowed once in its settings. An
-  Apple developer account (about 99 € a year) would end that; the owner decided against it for now, to be looked at again at the first release. The update checks the size, the checksum that GitHub gives for
-  the file, and that the new program starts and says the expected version. All of that comes from GitHub: whoever can publish releases
-  there can change every installation. The owner's GitHub account therefore needs two-factor sign-in.
+- **The program files are not signed for Windows and macOS.** Windows may warn at the first start, a Mac wants the app to be allowed once in its settings. An
+  Apple developer account (about 99 € a year) would end that; the owner decided against it for now, to be looked at again at the first release.
+- **Updates are signed with a key of the owner** (owner, 2026-12-30). Up to 1.0.1 the update checked only what GitHub says about a file, so whoever could publish releases there could change every
+  installation. Now it takes nothing without a signature over version, file names and check sums (Ed25519, from Go's standard library). The key is in the vault on the owner's computer, not on GitHub; the workflow
+  only makes a draft, and `go run ./cmd/release` compares it with a build of one's own, signs and publishes it. A second, spare key is built in as well. How it goes, the backups of the keys, what to do when one is lost and what it does not protect:
+  [`docs/program.md`](../program.md) “The signature”. Two-factor sign-in stays necessary, for the first download by hand above all.
+  Rejected: signing in the workflow, where the key would be a secret of the account that it is to protect against; one key only, whose loss would mean that everybody has to download by hand.
 - **A version for Nextcloud is not planned for now** (assessed on 2026-12-26). Mail-Tools as an app inside Nextcloud would be of medium effort. The assessment is
   not in this repository but beside the bundle with the old history (W4).
 
@@ -56,7 +59,7 @@ Repository:
 - [x] `check`, `sort` and `undo` have no account of the owner as their default: without `--account` they take the only one that fits, or name the accounts there are.
 - [x] No personal names in the files (W3).
 - [x] New history, then the public repository (W4).
-- [x] Two-factor sign-in is on for the GitHub account, since whoever can publish there can change every installation (owner, 2026-12-30).
+- [x] Two-factor sign-in is on for the GitHub account, since whoever can publish there decides what new people download, and before W5 could change every installation (owner, 2026-12-30).
 
 Program:
 
@@ -120,3 +123,10 @@ W2 before W3, W3 before W4. W1 stands alone.
     folder (2026-12-30): after „Jetzt suchen“ it downloaded and checked 1.0.1, which changes nothing else, restarted, and the open page went on with it.
 
   Done when: that second step has worked on a computer or in an account that has never seen Mail-Tools.
+- [ ] **W5:** Signed updates (“Decisions”).
+  - [x] The program takes only signed releases (`internal/update/sign.go`), and says why it refuses one. `go run ./cmd/demo --update` shows both.
+  - [x] `go run ./cmd/release` and a workflow that only makes a draft. Tried with the published 1.0.1: all six files are the same when built here, the app for the Mac but for its seal.
+  - [ ] **Owner:** the two keys are made (`go run ./cmd/release keys`), backed up, and the main one is in the vault. Without them in `internal/update/release-keys.txt` there is no release.
+  - [ ] **Owner:** the next release is published this way. 1.0.0 and 1.0.1 still take it, since its files have the same names; from then on every update needs the signature.
+
+  Done when: an installed 1.0.1 has updated itself to the first signed release.

@@ -5,7 +5,7 @@
 //	go run ./cmd/build -target linux-x64,macos
 //	go run ./cmd/build -install <folder>      # bauen, dann die Datei in diesem Programmordner ersetzen
 //	go run ./cmd/build -package                # what is handed on: dist/Mail-Tools.zip, the program with a short guide; with -target macos Mail-Tools-Mac.zip (package.go)
-//	go run ./cmd/build -version v1.2.3 ...     # a release: it says its version and looks for newer ones (internal/update)
+//	go run ./cmd/build -version v1.2.3 ...     # a release: it says its version and looks for newer ones (internal/update); go run ./cmd/release publishes it
 //	go run ./cmd/build -notes v1.2.3           # only what is new in it: the text of the tag in both languages, dist/notes.md (notes.go)
 //
 // -install replaces only the program. The rules there belong to the user and have their own versions (internal/rules/folder.go).
@@ -57,6 +57,10 @@ func main() {
 	}
 	if *version != "" && !update.IsRelease(*version) {
 		fmt.Fprintf(os.Stderr, "Fehler: -version %q ist keine Release-Fassung (v1.2.3)\n", *version)
+		os.Exit(1)
+	}
+	if *version != "" && len(update.Keys()) != 2 {
+		fmt.Fprintf(os.Stderr, "Fehler: in %s fehlen die Schlüssel (go run ./cmd/release keys). Ein Release ohne sie nähme nie wieder ein Update an.\n", update.KeyFile)
 		os.Exit(1)
 	}
 	if *install != "" && *list != "all" && !strings.Contains(*list, hostTarget()) {
