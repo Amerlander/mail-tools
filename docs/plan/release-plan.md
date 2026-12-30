@@ -1,6 +1,6 @@
 # Plan: a public repository with releases, and updates from them
 
-As of 2026-12-30: the repository, the releases 1.0.0 and 1.0.1 and the product page are public. Still open is the update in an account that has never seen Mail-Tools (W4). Basis: a look through all files and the whole history of this repository, and
+As of 2026-12-30: the repository, the releases 1.0.0 and 1.0.1 and the product page are public. All workstreams are done; the owner still tries the update in an account that has never seen Mail-Tools, and announces the page (“Before publishing”). Basis: a look through all files and the whole history of this repository, and
 Transcribe, which already updates itself from its releases.
 
 ## Goal
@@ -72,6 +72,9 @@ Release:
   the first release built on GitHub makes possible (only that one is sealed).
 - [x] The workflow has run on GitHub. The first run stopped at four tests that took the owner's computer for granted (time zone, an autostart entry, long folder names); nothing was published by it.
 - [x] No Apple developer account for now (owner, 2026-12-30).
+- [ ] **Owner:** 1.0.0 has updated itself on a computer or in an account that has never seen Mail-Tools. Download
+  [its package](https://github.com/Amerlander/mail-tools/releases/download/v1.0.0/Mail-Tools.zip), start it and agree to the move into the suggested folder; no mailbox is needed.
+  It then fetches the newest release by itself and restarts once the page has been unused for a few minutes. „Einstellungen › Programm“ shows the installed version.
 
 Product page:
 
@@ -101,7 +104,7 @@ W2 before W3, W3 before W4. W1 stands alone.
     The name of the GitHub account may stand in addresses on GitHub only. Names of shops and public services in the general rules stay.
   - **What no list knows** was looked for once, on 2026-12-30: all addresses, names and subjects of the owner's backup against all files. Found were only automatic senders and standard subjects of
     companies, nobody the owner writes with.
-- [ ] **W4:** Publish. Every step here is the owner's to approve, since it cannot be taken back.
+- [x] **W4:** Publish. Every step here is the owner's to approve, since it cannot be taken back.
   - [x] **At a quiet time:** no other card is being worked on, because every branch and workspace hangs on the old history.
   - [x] **Keep the old history:** `git bundle create <outside the repository>/mail-tools-history.bundle --all`, check it with
     `git bundle verify`, keep it with the backups.
@@ -119,4 +122,5 @@ W2 before W3, W3 before W4. W1 stands alone.
   - [x] **First release,** then a second one: a downloaded first version has to update itself to the second from the real GitHub. 1.0.0 did so on the owner's computer, in an empty
     folder (2026-12-30): after „Jetzt suchen“ it downloaded and checked 1.0.1, which changes nothing else, restarted, and the open page went on with it.
 
-  Done when: that second step has worked on a computer or in an account that has never seen Mail-Tools.
+  Done when: that second step has worked on a computer or in an account that has never seen Mail-Tools. The owner tries that later and closed the workstream without it
+  (2026-12-30); until then it is an open point under “Before publishing”.
