@@ -19,13 +19,18 @@ Settings › Privacy & Security. From then on, Mail-Tools updates itself from th
 
 ## What it does
 
-- **Sorts by rules you can read.** It starts with a dry run that moves nothing. Every run can be undone, and each mail says why it went where it
-  went. About a hundred rules come with it; you change, switch off or add your own.
-- **Backs up every mail** as a plain file with its attachments, into a folder you choose, on request also to a second drive. It checks the files
-  every week.
+- **Sorts by rules you can read,** in your inbox and in other folders too. It starts with a dry run that moves nothing. Every run can be undone,
+  and each mail says why it went where it went. About a hundred rules come with it; you change, switch off or add your own.
+- **Backs up every mail in open files:** the original (`.eml`), its text (`.md`) and the attachments as a ZIP beside them. So you can read and
+  search your archive without Mail-Tools too, in Obsidian or a text editor, for example. You choose the folder, and a second drive if you want
+  one. The files are checked every week.
+- **Does as much as you want, for each mailbox:** only back it up, sort only the backup, or sort the mailbox too. It runs by itself beside your
+  clock, as often as you like.
+- **Frees space on your mail server, if you want:** mails older than 1, 2, 3 or 5 years are deleted there and stay in your backup. It asks you
+  first. With Gmail this doesn't work.
 - **Finds everything again,** in all mailboxes at once, typing errors included, also in attachments and without internet.
-- **Unsubscribes** from newsletters with one click, sets aside mails whose sender fails the check, puts lost mails back and copies a mailbox to
-  another provider.
+- **Looks after the rest:** it tells you when a mail in new spam looks genuine, sets aside mails whose sender fails the check, unsubscribes from
+  newsletters with one click, puts lost mails back and copies a mailbox to another provider.
 - **Lets an AI help, if you want:** an assistant that suggests rules (Claude Code or Codex), and access for agents (MCP) that you grant and
   approve with a passkey. No agent can send or delete a mail.
 
@@ -36,8 +41,9 @@ your computer. What else goes out is listed on the [product page](https://amerla
 
 ## Auf Deutsch
 
-Mail-Tools hält dein Postfach sauber und sichert alle deine Mails, auf deinem eigenen Computer und nach Regeln, die du lesen kannst. Das Programm
-und die Anleitung gibt es auf Deutsch, ebenso die [Produktseite](https://amerlander.github.io/mail-tools/?lang=de).
+Mail-Tools hält dein Postfach sauber, nach Regeln, die du lesen kannst, und sichert alle deine Mails auf deinem eigenen Computer, in offenen
+Dateien, die du auch ohne das Programm lesen und durchsuchen kannst. Das Programm und die Anleitung gibt es auf Deutsch, ebenso die
+[Produktseite](https://amerlander.github.io/mail-tools/?lang=de).
 
 ## Problems and ideas
 
