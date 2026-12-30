@@ -1291,6 +1291,7 @@ button.pf-wahl { width: 100%; max-width: 15rem; justify-content: flex-start; pad
   .vg-mails > td { padding-left: 0; }
 }
 .up-neues { margin-left: 10px; }
+#up-grund { margin: 0 0 12px; }
 label.haken:has(.schalter) { width: fit-content; gap: 12px; font-size: var(--t-text); }
 
 /* --- Agents (agenten.js) and the page to approve what they ask for (freigabe.js) */
