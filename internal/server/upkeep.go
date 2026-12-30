@@ -68,6 +68,9 @@ func (s *server) uebersichtDateien(u *uebersicht, add func(area, format string, 
 	}
 	if c := st.Copy; c.Behind() {
 		text := lang.T("Die zweite Kopie ist im Rückstand")
+		if c.Stopped {
+			text = lang.T("Die zweite Kopie ist angehalten")
+		}
 		if c.Pending > 0 {
 			if c.Pending == 1 {
 				text += lang.T(", 1 Mail fehlt dort")
@@ -75,7 +78,7 @@ func (s *server) uebersichtDateien(u *uebersicht, add func(area, format string, 
 				text += lang.T(", %d Mails fehlen dort", c.Pending)
 			}
 		}
-		if c.Error != "" {
+		if c.Error != "" && !c.Stopped {
 			text += ": " + satz(c.Error)
 		}
 		add(bereichBackup, "%s", satz(text))
@@ -227,15 +230,17 @@ func (s *server) upkeepRepair(w http.ResponseWriter, r *http.Request) {
 
 // copyPut: {dir} chooses the folder of the second copy, {keepMonths} how long the backup folder keeps mails (0: all),
 // {checkEvery} how often the files of the copy are checked (week, month, quarter), {lastMonths} how long mails stay at the last place, the copy or without one
-// the backup folder (0: for good). The last one deletes nothing, it only makes the overview ask (expiry.go).
+// the backup folder (0: for good). The last one deletes nothing, it only makes the overview ask (expiry.go). {stopped} stops everything that is done with the
+// copy, or lets it go on.
 func (s *server) copyPut(w http.ResponseWriter, r *http.Request) {
 	var b struct {
 		Dir        *string
 		KeepMonths *int
 		CheckEvery *string
 		LastMonths *int
+		Stopped    *bool
 	}
-	if err := body(r, &b); err != nil || b.Dir == nil && b.KeepMonths == nil && b.CheckEvery == nil && b.LastMonths == nil {
+	if err := body(r, &b); err != nil || b.Dir == nil && b.KeepMonths == nil && b.CheckEvery == nil && b.LastMonths == nil && b.Stopped == nil {
 		sendJSON(w, 400, apiError{Error: lang.T("Bitte einen Ordner angeben."), Field: "dir"})
 		return
 	}
@@ -252,11 +257,24 @@ func (s *server) copyPut(w http.ResponseWriter, r *http.Request) {
 	if err == nil && b.LastMonths != nil {
 		err = s.Upkeep.SetLast(*b.LastMonths)
 	}
+	if err == nil && b.Stopped != nil {
+		err = s.Upkeep.StopCopy(*b.Stopped)
+	}
 	if err != nil {
 		statusFehler(w, err)
 		return
 	}
 	s.upkeepGet(w, r)
+}
+
+// backupAges: how old the mails of the backup are and what space they take.
+func (s *server) backupAges(w http.ResponseWriter, r *http.Request) {
+	a, err := s.Upkeep.Ages()
+	if err != nil {
+		statusFehler(w, err)
+		return
+	}
+	sendJSON(w, 200, a)
 }
 
 // copyKeepPlan: what the period ?months= would mean. Changes nothing.

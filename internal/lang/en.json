@@ -356,6 +356,8 @@
   "Die Datei %s ist unvollständig": "The file %s is incomplete",
   "Die Liste der Mails ist nicht mehr lesbar, deshalb wurde nichts weiter gelöscht: ": "The list of the mails can no longer be read, so nothing more was deleted: ",
   "Die Verbindung brach ab. Ob der Entwurf angekommen ist, ist unklar. Versuche es noch einmal: Mail-Tools sieht dann erst nach.": "The connection broke off. It is unclear whether the draft arrived. Try again: Mail-Tools then looks first.",
+  "Die zweite Kopie ist angehalten": "The second copy is stopped",
+  "Die zweite Kopie ist angehalten. Bitte zuerst fortsetzen.": "The second copy is stopped. Please resume it first.",
   "Die zweite Kopie ist noch nicht auf dem Stand des Backups.": "The second copy is not up to date with the backup yet.",
   "Diese Frage ist nicht mehr aktuell. Bitte die Übersicht neu laden.": "This question is out of date. Please reload the overview.",
   "Diese Mails werden nur gelöscht, wenn du es ausdrücklich bestätigst.": "These mails are only deleted if you explicitly confirm it.",

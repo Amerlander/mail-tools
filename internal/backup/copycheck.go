@@ -183,6 +183,9 @@ func (u *Upkeep) SetCheckEvery(every string) error {
 
 // CheckCopy: the owner wants the whole copy checked now.
 func (u *Upkeep) CheckCopy() error {
+	if u.copySettings().Stopped {
+		return &StatusError{409, lang.T("Die zweite Kopie ist angehalten. Bitte zuerst fortsetzen.")}
+	}
 	if _, err := u.copyWithinReach(); err != nil {
 		return &StatusError{409, err.Error()}
 	}
@@ -209,6 +212,9 @@ func (u *Upkeep) askCopyCheck(dataDir string, names []string) {
 // checkCopies goes on with the check of the second copy wherever it is due. asked: only what the owner asked for.
 func (u *Upkeep) checkCopies(ctx context.Context, dataDir string, names []string, asked bool) {
 	c := u.copySettings()
+	if c.Stopped {
+		return
+	}
 	until := time.Now().Add(u.portion)
 	for _, n := range names {
 		a := c.Accounts[n]

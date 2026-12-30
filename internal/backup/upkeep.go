@@ -44,6 +44,9 @@ type Upkeep struct {
 	reachMu sync.Mutex
 	reach   *reachTry
 
+	agesMu sync.Mutex
+	ages   map[string]*accountAges // by account folder (ages.go)
+
 	expiry  expiry // the period of the last place (expire.go)
 	deleted func() // OnDeleted
 }
@@ -55,6 +58,7 @@ type UpkeepConfig struct {
 	Accounts func() ([]accounts.Account, error)
 	CopyFile string
 	Now      func() time.Time
+	SlowCopy time.Duration // so long each mail takes on its way to the copy or out of the backup folder; to show it (cmd/demo)
 }
 
 // CheckEvery: the files are checked again this long after the last complete check.
@@ -78,14 +82,54 @@ type upkeepRun struct {
 	cancel context.CancelFunc
 	done   chan struct{}
 	UpkeepProgress
+	pace pace
 }
 
-// UpkeepProgress: what the current run does.
+// UpkeepProgress: what the current run does. Done and Total are mails of this account, but of all accounts together while the copy is brought up to date
+// (Done: what it has already) and while mails leave the backup folder or come back.
 type UpkeepProgress struct {
-	Step    string `json:"step"`
-	Account string `json:"account,omitempty"`
-	Done    int    `json:"done"`
-	Total   int    `json:"total"`
+	Step       string `json:"step"`
+	Account    string `json:"account,omitempty"`
+	Done       int    `json:"done"`
+	Total      int    `json:"total"`
+	Bytes      int64  `json:"bytes,omitempty"` // the same in bytes, of the copy
+	BytesTotal int64  `json:"bytesTotal,omitempty"`
+	Left       int    `json:"left,omitempty"` // seconds, at the pace so far; 0: too early to say
+}
+
+// pace estimates how long a step still takes.
+type pace struct {
+	step   string
+	first  UpkeepProgress
+	last   time.Time
+	active time.Duration
+}
+
+const (
+	paceAfter = 10 * time.Second // and so many mails, before it says anything
+	paceMails = 20
+	paceGap   = time.Minute // a longer one was the computer asleep
+)
+
+func (e *pace) left(p UpkeepProgress, now time.Time) int {
+	if p.Total == 0 {
+		return 0
+	}
+	if e.step != p.Step || p.Done < e.first.Done {
+		*e = pace{step: p.Step, first: p, last: now}
+		return 0
+	}
+	e.active += min(now.Sub(e.last), paceGap)
+	e.last = now
+	done := p.Done - e.first.Done
+	if e.active < paceAfter || done < paceMails {
+		return 0
+	}
+	most := float64(p.Total-p.Done) / float64(done)
+	if b := p.Bytes - e.first.Bytes; b > 0 { // large mails may still come
+		most = max(most, float64(p.BytesTotal-p.Bytes)/float64(b))
+	}
+	return int(most * e.active.Seconds())
 }
 
 func NewUpkeep(c UpkeepConfig) *Upkeep {
@@ -196,11 +240,26 @@ func (u *Upkeep) touch(ctx context.Context, fn func()) bool {
 }
 
 func (u *Upkeep) progress(step, account string, done, total int) {
+	u.say(UpkeepProgress{Step: step, Account: account, Done: done, Total: total})
+}
+
+func (u *Upkeep) say(p UpkeepProgress) {
 	u.mu.Lock()
 	if u.run != nil {
-		u.run.UpkeepProgress = UpkeepProgress{step, account, done, total}
+		p.Left = u.run.pace.left(p, time.Now())
+		u.run.UpkeepProgress = p
 	}
 	u.mu.Unlock()
+}
+
+// slow waits as long as the demo wants.
+func (u *Upkeep) slow(ctx context.Context) {
+	if u.c.SlowCopy > 0 {
+		select {
+		case <-ctx.Done():
+		case <-time.After(u.c.SlowCopy):
+		}
+	}
 }
 
 // backupAccountNames: every account with a backup in the folder, also one no longer in the list of accounts.
@@ -298,8 +357,8 @@ func (u *Upkeep) Status() (*UpkeepStatus, error) {
 	waiting := u.paused || u.run != nil
 	u.mu.Unlock()
 	st.Copy = u.copyStatus(dd.Path)
-	st.Copy.Waiting = waiting
-	st.Copy.Running = st.Running != nil && st.Running.Step == stepCopy
+	st.Copy.Waiting = waiting && !st.Copy.Stopped
+	st.Copy.Running = st.Running != nil && st.Running.Step == stepCopy && !st.Copy.Stopped
 	names, err := backupAccountNames(dd.Path)
 	if err != nil && !os.IsNotExist(err) {
 		return nil, err

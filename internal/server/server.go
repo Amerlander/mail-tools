@@ -399,6 +399,7 @@ func New(c Config) *Server {
 		mux.HandleFunc("POST /api/backup/files/check", s.upkeepCheck)
 		mux.HandleFunc("POST /api/backup/files/accept", s.upkeepAccept)
 		mux.HandleFunc("POST /api/backup/files/repair", s.upkeepRepair)
+		mux.HandleFunc("GET /api/backup/ages", s.backupAges)
 		mux.HandleFunc("PUT /api/backup/copy", s.copyPut)
 		mux.HandleFunc("GET /api/backup/copy/keep", s.copyKeepPlan)
 		mux.HandleFunc("POST /api/backup/copy/run", s.copyRun)

@@ -121,6 +121,16 @@
   <div class="bk-schutz">
     <div role="group" aria-labelledby="t-kopie">
       <h3 id="t-kopie">Zweite Kopie</h3>
+      <div id="kp-ort"></div>
+      <div id="kp-lauf" class="fortschritt" hidden>
+        <div class="fortschritt-kopf">
+          <p id="kp-titel" aria-live="polite"></p>
+          <button type="button" id="kp-anhalten">Anhalten</button>
+        </div>
+        <progress id="kp-balken" max="1" aria-labelledby="kp-titel"></progress>
+        <p class="laufzeit" id="kp-zahl"></p>
+        <p class="laufzeit" id="kp-rest"></p>
+      </div>
       <div id="kp-stand"></div>
       <div id="kp-frist" class="kp-frist" hidden>
         <label>Dateien der Kopie prüfen
@@ -144,6 +154,7 @@
         </div>
       </form>
       <div id="kp-knoepfe" class="knopf-zeile" hidden>
+        <button type="button" id="kp-weiter" hidden>Fortsetzen</button>
         <button type="button" id="kp-nochmal" hidden>Jetzt erneut versuchen</button>
         <button type="button" id="kp-pruefen" class="leise">Kopie jetzt prüfen</button>
         <button type="button" id="kp-aendern" class="leise">Ordner ändern</button>
@@ -165,6 +176,19 @@
       <div id="fr-backup"></div>
       <p class="hinweis fr-ende">Was noch auf dem Server liegt, bleibt auch im Backup. Ältere Mails löschen wir erst, wenn du es bestätigst.</p>
       <div id="fr-stand"></div>
+    </div>
+  </div>
+
+  <!-- alter.js -->
+  <div id="bk-alter" class="blatt" role="group" aria-labelledby="t-alter" hidden>
+    <h3 id="t-alter">Alter und Speicherplatz</h3>
+    <p id="al-summe"></p>
+    <div class="al-teile">
+      <div id="al-bild"></div>
+      <div>
+        <div id="al-grenzen"></div>
+        <p class="hinweis">Höchstens so viel Platz wird frei, wenn Mails nur so lange bleiben.</p>
+      </div>
     </div>
   </div>
 

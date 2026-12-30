@@ -1,6 +1,7 @@
 package server
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -92,6 +93,35 @@ func TestUpkeepOverAPI(t *testing.T) {
 	start(t, h, "/api/backup/copy/run", "")
 	if st := files(); st.Copy.Mails != 5 || problemTexte(holeUebersicht(t, h)) != "" {
 		t.Errorf("caught up: %+v", st.Copy)
+	}
+
+	// Stopped by the owner: the backup goes on, the overview says what the copy lacks
+	start(t, h, "/api/backup/copy/run", "") // nothing to do
+	if w := do(h, "PUT", "/api/backup/copy", `{"stopped":true}`, true); w.Code != 200 || !strings.Contains(w.Body.String(), `"stopped":true`) {
+		t.Fatalf("stop: %d %s", w.Code, w.Body)
+	}
+	files()
+	if o := holeUebersicht(t, h); !o.Backup.Copy || problemTexte(o) != "" {
+		t.Errorf("stopped, and nothing missing: %+v %s", o.Backup, problemTexte(o))
+	}
+	s.Add(t, "INBOX", mailRaw(6, "Oma <oma@example.org>", "Und noch eine"))
+	sichern()
+	files()
+	if got := problemTexte(holeUebersicht(t, h)); got != "[archiv/backup] Die zweite Kopie ist angehalten, 1 Mail fehlt dort.\n" {
+		t.Errorf("overview: %q", got)
+	}
+	if w := do(h, "POST", "/api/backup/copy/check", "", true); w.Code != 409 {
+		t.Errorf("check of a stopped copy: %d %s", w.Code, w.Body)
+	}
+	if w := do(h, "PUT", "/api/backup/copy", `{"stopped":false}`, true); w.Code != 200 {
+		t.Fatalf("go on: %d %s", w.Code, w.Body)
+	}
+	if st := files(); st.Copy.Mails != 6 || problemTexte(holeUebersicht(t, h)) != "" {
+		t.Errorf("gone on: %+v", st.Copy)
+	}
+	var ages backup.Ages
+	if w := do(h, "GET", "/api/backup/ages", "", true); w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &ages) != nil || ages.Mails != 6 || ages.Here != 6 || ages.Bytes == 0 {
+		t.Errorf("ages: %d %s", w.Code, w.Body)
 	}
 
 	// Damaged on purpose

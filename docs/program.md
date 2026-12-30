@@ -292,8 +292,9 @@ Auf stdout steht genau eine Zeile `Demo läuft: http://localhost:<port>/?token=<
   confirm, „Gartenwelt“ goes on after unsubscribing.
 - Adding an account: `neu@beispiel.de` with the password `geheim` is found and works, on a third test server. For any other domain the demo
   asks the internet like the real program.
-- `--altbestand` is `--methoden` with mails of seven years in each of the three mailboxes, some with a star (`cmd/demo/altbestand.go`), for the periods: under „Backup“, „Wie lange Mails bleiben“, choose one for a mailbox „Auf dem Server“, read the question and take „Jetzt synchronisieren“.
+- `--altbestand` is `--methoden` with mails of twelve years in each of the three mailboxes, some with a star (`cmd/demo/altbestand.go`), for the periods: under „Backup“, „Wie lange Mails bleiben“, choose one for a mailbox „Auf dem Server“, read the question and take „Jetzt synchronisieren“.
   What is older than five years is no longer on the server, except for the mails with a star: choose „5 Jahre“ for the last place, with a second copy (stderr names a folder for it) or without, and a few seconds later the overview asks whether those mails may go.
+  With `--langsame-kopie 400ms` each mail takes that long on its way to the second copy: to watch the copying, stop it, and choose a period while it is not finished.
 - Copying to another account: compare „Info“ with „Privat“ under „Postfächer“, „⋯“, „Mails übertragen …“, or add `neu@beispiel.de` as above and take that
   one, an empty account. Compare again afterwards: nothing is missing any more.
 - Restoring: under „Backup“, „Wie lange Mails bleiben“, keep the mails of „Info“ on the server for only one year and synchronise, which takes the four mails in „Rechnungen“ off the server, then restore that folder.
@@ -768,12 +769,13 @@ Datenordner, Zustand, Index und Dateiformate: [`docs/backup.md`](backup.md).
 
 - **Images on the internet** that a mail refers to are not loaded, because their senders would see that the mail arrived; the `.md` keeps their addresses. „Bilder aus dem Internet laden“ under
   „Einstellungen › Programm“ switches it on (`backup-images.json` in the data folder). Even then none is loaded for spam and trash, and none from this computer or the home network.
-- **Second copy:** „Backup“ takes a folder on another drive or in the network. Every backup then goes there as well. Nothing in the
+- **Age and space:** the sheet „Alter und Speicherplatz“ on the page „Backup“ shows what space the mails of each year take, and how many mails and how much space are older than 1, 2, 3, 5 and 10 years (`alter.js`). What is only in the second copy is paler.
+- **Second copy:** „Backup“ takes a folder on another drive or in the network. Every backup then goes there as well. The page shows how many mails and how much of the whole are there and about how long it still takes. „Anhalten“ stops it until „Fortsetzen“. Nothing in the
   copy is deleted unless you confirm it (“For good” below), and a damaged file never gets into it. If the folder is out of reach, the backup itself still succeeds, the overview
   says that the copy is behind, and Mail-Tools catches up by itself.
 - **Hot and cold:** with a second copy, a period for „Auf diesem Rechner“ keeps only the mails of the last months there; the copy
   keeps the older ones. A mail leaves this computer only once its version in the copy was read and proved intact, so while the copy is out of
-  reach nothing goes. The search still finds the older mails and opens them from the copy. A longer period brings them back.
+  reach, stopped or not finished yet, nothing goes. The search still finds the older mails and opens them from the copy. A longer period brings them back.
 - **For good:** the last place (the second copy, without one this computer) may have a period of 1, 2, 3, 5 or 10 years too, in the copy never shorter than on this computer. By itself nothing goes: once mails are older than that and no longer on the
   server, the overview asks one question for all mailboxes, once a month at most, with their number, dates, size and mailboxes (`abgelaufen.js`). „Mails ansehen“ shows them and lets you leave out whole mailboxes, „Endgültig löschen …“ warns and wants a tick, „Später“ keeps everything.
   Exactly the list shown is deleted, everywhere in the backup. Whatever is on the server stays, and so does everything of a mailbox that is paused, removed or was not read as a whole for two months ([`docs/backup.md`](backup.md), “The period of the last place”).
@@ -994,7 +996,7 @@ dem Zeitplan kommt als Windows-Benachrichtigung. Für die Meldung, dass ein Agen
   `diagramm.js` (chart), `mailliste.js` (lists of mails by folder), `mailvorschau.js` (an open mail, for the search and `unbestaetigt.js`, the dialog of „Unbestätigt“ and „Zum Durchgehen“) and one module per task (`uebersicht.js` with `durchgehen.js`, `postfaecher.js` for the mailboxes with `sicht.js` (which view), `methode.js`, `sichern.js`,
   `sortieren.js` and `zeitplan.js`, `neusortieren.js` with `ordnerbaum.js` for which mails are sorted again, `vergleich.js` for the folders now and afterwards, `newsletter.js`, `regeln.js`,
   `regeleditor.js` for the dialog of an own rule, opened from all of them and the search,
-  `dateien.js` for second copy and file check, `fristen.js` for how long mails stay, `abgelaufen.js` for the question about mails that are too old for the last place, `abgleichfrage.js` for what the full match asks on the overview and at the mailbox, `abgleichantworten.js` for what becomes of the answers, `abgleichen.js` for the comparison of backup and mailbox with `nachsortieren.js`, `regelhinweis.js` for the hint after a change of the rules, `suche.js`, `konten.js` for adding and editing accounts, `kurz.js` for a run, `fassung.js` for a new version, `bilder.js` for the switch for images in the backup, `agenten.js` for the agents, `agentschritt.js` for the first one, `freigabe.js` for what they ask for, `passkey.js`).
+  `dateien.js` for second copy and file check, `fristen.js` for how long mails stay, `alter.js` for their age and space, `abgelaufen.js` for the question about mails that are too old for the last place, `abgleichfrage.js` for what the full match asks on the overview and at the mailbox, `abgleichantworten.js` for what becomes of the answers, `abgleichen.js` for the comparison of backup and mailbox with `nachsortieren.js`, `regelhinweis.js` for the hint after a change of the rules, `suche.js`, `konten.js` for adding and editing accounts, `kurz.js` for a run, `fassung.js` for a new version, `bilder.js` for the switch for images in the backup, `agenten.js` for the agents, `agentschritt.js` for the first one, `freigabe.js` for what they ask for, `passkey.js`).
 - `packages/ui/public`: the interface; its look is described in [`DESIGN.md`](../DESIGN.md). The fonts in `schrift/` (Atkinson Hyperlegible
   Next and Mono) are under the SIL Open Font License, `schrift/OFL.txt`.
 - `internal/server`: HTTP-API der Oberflaeche. `internal/accounts`, `internal/vault` (samt `hello-key.ps1`), `internal/home`

@@ -1,8 +1,9 @@
 // Area „Archiv“, view „Backup“: second copy and file check. Both run on the server by themselves; this page only shows
 // where they are, chooses the folder of the copy, starts a check and lets the owner repair or accept what the check found.
 import {
-  $, el, api, guard, aktion, beschaeftigt, bestaetige, beiStand, laeuft, kontoName, knopf, feldFehler, feldOk, melde, zahl, mails, wann,
+  $, el, api, guard, aktion, beschaeftigt, bestaetige, beiStand, laeuft, kontoName, knopf, feldFehler, feldOk, fokusRetten, groesse, melde, zahl, mails, wann,
 } from './gemeinsam.js'
+import { aelter, ladeAlter } from './alter.js'
 import { beimZeigen, sichtbar } from './navigation.js'
 import { zeigeFristen } from './fristen.js'
 
@@ -16,11 +17,13 @@ let naechste = 0
 async function lade(options = {}) {
   st = await api('/api/backup/files', options)
   const neu = JSON.stringify([st, alle, aendern, new Date().toDateString()])
-  if (neu === gezeigt) return
-  gezeigt = neu
-  zeigeBefunde()
-  zeigeKopie()
-  zeigePruefung()
+  if (neu !== gezeigt) {
+    gezeigt = neu
+    zeigeBefunde()
+    zeigeKopie()
+    zeigePruefung()
+  }
+  if (await ladeAlter(st)) zeigeKopie() // it says how much leaves this computer
 }
 
 const balken = (r, name) => {
@@ -30,27 +33,66 @@ const balken = (r, name) => {
 }
 const stand = r => (r.total ? `${zahl(r.done)} von ${mails(r.total)}` : 'liest die Ordner …')
 const wo = r => (r.account ? `${kontoName(r.account)}: ` : '')
-const umfang = (b) => {
-  const [teiler, einheit] = b >= 1024 ** 3 ? [1024 ** 3, 'GB'] : b >= 1024 ** 2 ? [1024 ** 2, 'MB'] : [1024, 'KB']
-  return `${(b / teiler).toLocaleString('de-DE', { maximumFractionDigits: einheit === 'KB' ? 0 : 1 })} ${einheit}`
-}
 
 // --- Second copy
 const KOPIE_LAUF = {
-  copy: 'Wird auf den Stand des Backups gebracht.',
-  away: 'Ältere Mails verlassen diesen Rechner. Jede wird vorher in der Kopie geprüft.',
-  back: 'Mails kommen aus der Kopie auf diesen Rechner zurück.',
-  copycheck: 'Vergleicht die Dateien der Kopie mit ihrem Zustand beim Sichern.',
+  copy: 'Mails werden in die zweite Kopie kopiert',
+  away: 'Ältere Mails verlassen diesen Rechner',
+  back: 'Mails kommen auf diesen Rechner zurück',
+  copycheck: 'Dateien der zweiten Kopie werden geprüft',
 }
+const setze = (id, text) => { if ($(id).textContent !== text) $(id).textContent = text } // what is read aloud only when it changes
+
+/** „Noch etwa 20 Minuten.“ */
+function nochEtwa(sekunden) {
+  if (!sekunden) return ''
+  const minuten = sekunden / 60
+  if (minuten < 1.5) return 'Noch etwa eine Minute.'
+  if (minuten < 55) return `Noch etwa ${zahl(minuten < 10 ? Math.round(minuten) : Math.round(minuten / 5) * 5)} Minuten.`
+  if (minuten < 90) return 'Noch etwa eine Stunde.'
+  if (minuten < 36 * 60) return `Noch etwa ${zahl(Math.round(minuten / 60))} Stunden.`
+  return `Noch etwa ${zahl(Math.round(minuten / 1440))} Tage.`
+}
+
+/** What is being done with the copy, for all mailboxes together. The block stays and only its texts change, so that the button keeps the focus. */
+function zeigeLauf(r) {
+  $('#kp-lauf').hidden = !r
+  if (!r) return
+  setze('#kp-titel', KOPIE_LAUF[r.step])
+  const b = $('#kp-balken')
+  b.max = r.total || 1
+  if (r.total) b.value = r.done
+  else b.removeAttribute('value')
+  setze('#kp-zahl', !r.total ? 'Vergleicht, was schon da ist …'
+    : r.step === 'copy' ? `${zahl(r.done)} von ${mails(r.total)} sind dort, ${groesse(r.bytes ?? 0)} von ${groesse(r.bytesTotal ?? 0)}.` : `${zahl(r.done)} von ${mails(r.total)}.`)
+  setze('#kp-rest', [nochEtwa(r.left), r.account ? `Gerade: Postfach ${kontoName(r.account)}.` : ''].filter(Boolean).join(' '))
+}
+
+/** What comes after the current step, or why it takes its time */
+function danach(c, r) {
+  const { here, hereBytes } = c.keepMonths ? aelter(c.keepMonths) : { here: 0, hereBytes: 0 }
+  if (r.step === 'copy') {
+    return [here ? `Danach ${here === 1 ? 'verlässt' : 'verlassen'} ${mails(here)} (${groesse(hereBytes)}) diesen Rechner. Bis dahin bleibt hier alles.` : '',
+      'Läuft im Hintergrund und geht nach einer Unterbrechung dort weiter, wo es war.']
+  }
+  if (r.step === 'away') return ['Jede wird vorher in der Kopie geprüft. Mit „immer“ bei „Wie lange Mails bleiben“ kommen sie zurück.']
+  if (r.step === 'copycheck') return ['Vergleicht die Dateien der Kopie mit ihrem Zustand beim Sichern.']
+  return []
+}
+
 function zeigeKopie() {
   const c = st.copy
-  const r = KOPIE_LAUF[st.running?.step] ? st.running : null
+  const r = KOPIE_LAUF[st.running?.step] && !c.stopped ? st.running : null
   const offen = !c.dir || aendern
   const zeilen = []
+  $('#kp-ort').replaceChildren(c.dir ? el('p', {}, el('code', {}, c.dir)) : '')
+  zeigeLauf(c.dir ? r : null)
   if (c.dir) {
-    zeilen.push(el('p', {}, el('code', {}, c.dir)))
     if (r) {
-      zeilen.push(el('p', { attrs: { 'aria-live': 'polite' } }, KOPIE_LAUF[r.step]), balken(r, 'Zweite Kopie'), el('p', { className: 'laufzeit' }, wo(r), stand(r)))
+      zeilen.push(...danach(c, r).filter(Boolean).map(t => el('p', { className: 'hinweis' }, t)))
+    } else if (c.stopped) {
+      zeilen.push(el('p', {}, el('span', { className: 'pille warn' }, 'angehalten'), c.pending ? ` ${mails(c.mails)} ${c.mails === 1 ? 'ist' : 'sind'} dort, ${zahl(c.pending)} ${c.pending === 1 ? 'fehlt' : 'fehlen'} noch.` : ` ${mails(c.mails)} ${c.mails === 1 ? 'ist' : 'sind'} dort.`),
+        el('p', { className: 'hinweis' }, `Was dort ist, bleibt dort. Neue Mails kommen erst dazu, wenn du fortsetzt.${c.keepMonths ? ' Solange wird auf diesem Rechner nichts entfernt.' : ''} Ganz beenden kannst du die Kopie unter „Ordner ändern“.`))
     } else if (c.error) {
       zeilen.push(el('p', { className: 'warnung' }, `${c.pending ? `Im Rückstand, ${mails(c.pending)} ${c.pending === 1 ? 'fehlt' : 'fehlen'} dort. ` : ''}${c.error}`),
         el('p', { className: 'hinweis' }, `${c.completeAt ? `Letzter vollständiger Stand: ${wann(c.completeAt)}. ` : ''}Mail-Tools versucht es alle zehn Minuten wieder und holt dann alles nach.${c.keepMonths ? ' Bis dahin wird auf diesem Rechner nichts entfernt.' : ''}`))
@@ -59,7 +101,7 @@ function zeigeKopie() {
     } else {
       zeilen.push(el('p', {}, el('span', { className: 'pille ok' }, 'aktuell'), ` ${mails(c.mails)}, Stand ${wann(c.completeAt)}`))
     }
-    if (c.cold) zeilen.push(el('p', {}, `${mails(c.cold)} (${umfang(c.coldBytes)}) ${c.cold === 1 ? 'liegt' : 'liegen'} nur noch dort.${c.back && !r ? ` ${c.back === c.cold ? 'Sie kommen' : `${zahl(c.back)} davon ${c.back === 1 ? 'kommt' : 'kommen'}`} zurück, sobald die Kopie erreichbar ist.` : ''} ${c.check.finishedAt ? `Zuletzt geprüft ${wann(c.check.finishedAt)}.` : 'Seit dem Umzug noch nicht wieder geprüft.'}`))
+    if (c.cold) zeilen.push(el('p', {}, `${mails(c.cold)} (${groesse(c.coldBytes)}) ${c.cold === 1 ? 'liegt' : 'liegen'} nur noch dort.${c.back && !r ? ` ${c.back === c.cold ? 'Sie kommen' : `${zahl(c.back)} davon ${c.back === 1 ? 'kommt' : 'kommen'}`} zurück, sobald die Kopie erreichbar ist.` : ''} ${c.check.finishedAt ? `Zuletzt geprüft ${wann(c.check.finishedAt)}.` : 'Seit dem Umzug noch nicht wieder geprüft.'}`))
     if (c.stuck) zeilen.push(el('p', { className: 'warnung' }, `${mails(c.stuck)} ${c.stuck === 1 ? 'lässt' : 'lassen'} sich nicht zurückholen, weil die Dateien in der Kopie beschädigt sind oder fehlen.`))
     if (c.held) zeilen.push(el('p', { className: 'warnung' }, `${mails(c.held)} nicht übernommen, weil im Backup beschädigt.`))
     if (c.sameDrive) zeilen.push(el('p', { className: 'hinweis' }, 'Liegt auf demselben Laufwerk wie das Backup. Fällt es aus, sind beide weg.'))
@@ -68,25 +110,39 @@ function zeigeKopie() {
   }
   $('#kp-stand').replaceChildren(...zeilen)
   $('#kp-frist').hidden = offen
-  zeigeFristen(c, st.expiry, neueFrist)
-  zeigeAbstand(c, st.running?.step === 'copycheck')
+  zeigeFristen({ ...c, missing: r?.step === 'copy' && r.total ? r.total - r.done : c.pending }, st.expiry, neueFrist)
+  zeigeAbstand(c, r?.step === 'copycheck', r?.step === 'copy')
   $('#kp-form').hidden = !offen
   $('#kp-ok').textContent = c.dir ? 'Ordner wechseln' : 'Kopie einrichten'
   $('#kp-aus').hidden = !c.dir
   $('#kp-abbrechen').hidden = !c.dir
   $('#kp-knoepfe').hidden = offen
-  $('#kp-nochmal').hidden = !c.error || !!r
-  $('#kp-pruefen').hidden = !!c.error
-  $('#kp-pruefen').disabled = !!r || !c.completeAt || laeuft('sichern')
+  $('#kp-weiter').hidden = !c.stopped
+  $('#kp-nochmal').hidden = !c.error || !!r || c.stopped
+  $('#kp-pruefen').hidden = !!c.error || !!r || c.stopped || !c.completeAt
+  $('#kp-pruefen').disabled = laeuft('sichern')
 }
+
+// --- Stopping what is done with the copy, and letting it go on
+const halte = (knopf, wort, stopped) => $(knopf).addEventListener('click', aktion(async () => {
+  await beschaeftigt($(knopf), wort, async () => { st = await api('/api/backup/copy', { method: 'PUT', body: { stopped } }) })
+  gezeigt = ''
+  naechste = 0
+  zeigeKopie()
+  fokusRetten(stopped ? $('#kp-weiter') : $('#kp-aendern'))
+}))
+halte('#kp-anhalten', 'Halte an …', true)
+halte('#kp-weiter', 'Setze fort …', false)
 
 // --- How often the files of the copy are checked
 let waehltAbstand = false
-function zeigeAbstand({ check: p, error }, prueft) {
+function zeigeAbstand({ check: p, error, stopped, completeAt }, prueft, kopiert) {
   if (!waehltAbstand) $('#kp-abstand').value = p.every
   const teile = []
   if (p.finishedAt) teile.push(`Zuletzt vollständig geprüft ${wann(p.finishedAt)}, ${mails(p.mails)}.`)
   if (prueft) teile.push('Die Prüfung läuft gerade.')
+  else if (stopped) teile.push('Solange die Kopie angehalten ist, wird dort nichts geprüft.')
+  else if (!completeAt || (kopiert && p.due)) teile.push('Geprüft wird, sobald alle Mails dort sind.')
   else if (p.due && error) teile.push('Die nächste Prüfung ist fällig und wird nachgeholt, sobald die Kopie erreichbar ist.')
   else if (p.due) teile.push('Eine Prüfung ist im Gang. Sie läuft in kleinen Abschnitten, damit sie Laufwerk und Netz nicht auslastet.')
   else if (p.nextAt) teile.push(`Nächste Prüfung ab ${new Date(p.nextAt).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })}.`)

@@ -7,7 +7,7 @@ import { ladeKonten } from './konten.js'
 import { FRISTEN, frageFrist, jahre, zaehleAlte } from './loeschfrist.js'
 
 const HIER = 'archiv/backup'
-const RECHNER = [60, 24, 12, 6, 3, 1] // months offered for this computer
+const RECHNER = [120, 60, 36, 24, 12, 6, 3, 1] // months offered for this computer
 const ZULETZT = [120, 60, 36, 24, 12] // for the last place (LastChoices in internal/backup/expire.go)
 
 /** „2 Jahre“, „3 Monate“, „immer“ */
@@ -50,7 +50,7 @@ function zeige() {
   if (!kopie || !stand.konten) return
   const konten = stand.konten.accounts
   $('#bk-fristen').hidden = !konten.length
-  const key = JSON.stringify([konten.map(k => [k.name, k.display, k.backup]), kopie.dir, kopie.keepMonths, kopie.lastMonths, ablauf, dran])
+  const key = JSON.stringify([konten.map(k => [k.name, k.display, k.backup]), kopie.dir, kopie.keepMonths, kopie.lastMonths, kopie.stopped, !!kopie.missing, !!kopie.cold, ablauf, dran])
   if (key === gezeigt) return
   gezeigt = key
   const fokus = $('#bk-fristen').contains(document.activeElement) && document.activeElement.id
@@ -60,7 +60,9 @@ function zeige() {
   const letzter = id => auswahl(id, ZULETZT.filter(n => n >= kopie.keepMonths), kopie.lastMonths, setzeZuletzt) // at least as long as on this computer
   $('#fr-backup').replaceChildren(...(kopie.dir
     ? [zeile('fr-rechner', 'Auf diesem Rechner', auswahl('fr-rechner', RECHNER, kopie.keepMonths, setzeRechner),
-        kopie.keepMonths ? 'Ältere Mails liegen nur in der zweiten Kopie. Die Suche findet sie weiterhin, öffnen lassen sie sich, solange die Kopie erreichbar ist.' : ''),
+        !kopie.keepMonths ? '' : kopie.stopped ? 'Die zweite Kopie ist angehalten. Solange wird hier nichts entfernt.'
+          : kopie.missing && !kopie.cold ? 'Ältere Mails bleiben hier, bis die zweite Kopie fertig ist. Erst danach werden sie entfernt.'
+            : 'Ältere Mails liegen nur in der zweiten Kopie. Die Suche findet sie weiterhin, öffnen lassen sie sich, solange die Kopie erreichbar ist.'),
       zeile('fr-kopie', 'In der zweiten Kopie', kopie.keepMonths ? letzter('fr-kopie') : 'immer', kopie.keepMonths ? '' : 'Kürzer geht es dort, sobald auf diesem Rechner ein Zeitraum gilt.')]
     : [zeile('fr-rechner', 'Auf diesem Rechner', letzter('fr-rechner')), zeile('fr-kopie', 'In der zweiten Kopie', 'keine')]))
   $('#fr-stand').replaceChildren(...ablaufText().map(t => el('p', { className: 'hinweis' }, t)))
@@ -122,6 +124,8 @@ async function frageRechner(n) {
     titel: `Mails nur ${dauer(n)} auf diesem Rechner behalten?`,
     zeilen: [
       el('p', {}, el('strong', {}, `${mails(p.leave)} (${groesse(p.leaveBytes)})`), ` ${p.leave === 1 ? 'verlässt' : 'verlassen'} diesen Rechner, ${zahl(p.hot)} ${p.hot === 1 ? 'bleibt' : 'bleiben'} hier. Weitere folgen von selbst, sobald sie so alt sind.`),
+      ...(kopie.stopped ? [el('p', {}, el('strong', {}, 'Die zweite Kopie ist angehalten.'), ' Entfernt wird erst etwas, wenn du sie fortsetzt und sie fertig ist.')]
+        : kopie.missing ? [el('p', {}, el('strong', {}, 'Die zweite Kopie ist noch nicht fertig.'), ` ${mails(kopie.missing)} ${kopie.missing === 1 ? 'fehlt' : 'fehlen'} dort. Bis alle da sind, bleibt hier alles.`)] : []),
       'Jede Mail wird erst entfernt, wenn sie in der zweiten Kopie unversehrt ist. Ist die Kopie nicht erreichbar, bleibt alles hier, egal wie lange.',
       'Die älteren Mails gibt es danach nur noch einmal, auf dem Laufwerk der Kopie. Mit einem längeren Zeitraum kommen sie zurück.',
     ],

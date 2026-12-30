@@ -951,7 +951,7 @@ dialog.standard-dialog { width: min(34rem, calc(100% - 32px)); max-height: calc(
 /* The chart of the last 30 days (diagramm.js): the bars' heights are shares of .dg-tage */
 .dg-flaeche { --oben: 26px; position: relative; height: calc(162px + var(--oben)); margin-top: 6px; padding: var(--oben) 0 26px; }
 .dg-flaeche.mit-strichen { --oben: 36px; }
-.dg-tage { position: relative; display: flex; list-style: none; margin: 0 0 0 40px; padding: 0; height: 100%; border-bottom: 1px solid var(--rand); }
+.dg-tage { position: relative; display: flex; list-style: none; margin: 0 0 0 var(--achse, 40px); padding: 0; height: 100%; border-bottom: 1px solid var(--rand); }
 .dg-tag { flex: 1 1 0; min-width: 0; position: relative; height: 100%; display: flex; align-items: flex-end; justify-content: center; }
 .dg-tag.an { background: var(--weich); }
 .dg-saeule { position: relative; display: flex; flex-direction: column-reverse; width: min(68%, 22px); border-radius: 2px 2px 0 0; overflow: hidden; transform-origin: bottom; animation: wachsen .4s ease-out backwards; animation-delay: calc(var(--i) * 8ms); }
@@ -975,7 +975,7 @@ dialog.standard-dialog { width: min(34rem, calc(100% - 32px)); max-height: calc(
 .dg-datum { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); padding-top: 4px; font-size: var(--t-klein); color: var(--muted); white-space: nowrap; }
 .dg-tag:last-child :is(.dg-datum, .dg-wert), .dg-tag:nth-last-child(2) .dg-wert { left: auto; right: 0; transform: none; }
 .heute .dg-datum { color: var(--text); font-weight: 600; }
-.dg-linien { position: absolute; inset: var(--oben) 0 26px 40px; }
+.dg-linien { position: absolute; inset: var(--oben) 0 26px var(--achse, 40px); }
 .dg-linie { position: absolute; left: 0; right: 0; border-top: 1px solid var(--line); }
 .dg-linie > span { position: absolute; right: 100%; top: 0; transform: translateY(-50%); padding-right: 8px; font-size: var(--t-klein); color: var(--muted); font-variant-numeric: tabular-nums; }
 .dg-tipp { position: absolute; top: -8px; margin: 0; padding: 3px 9px; border-radius: var(--r-marke); background: var(--balken); color: var(--papier); font-size: var(--t-klein); font-weight: 500; white-space: nowrap; pointer-events: none; z-index: 1; }
@@ -1110,6 +1110,24 @@ label.ml-zeile:hover { background: linear-gradient(var(--weich), var(--weich)) 0
 .bk-schutz :is(input, select) { width: 100%; }
 .kp-frist { margin: 16px 0; }
 .kp-frist .hinweis { margin: 6px 0 0; }
+#kp-lauf { margin: 12px 0; }
+#kp-lauf p { margin: 0; }
+#kp-lauf .fortschritt-kopf { flex-wrap: nowrap; }
+#kp-lauf .laufzeit { margin-top: 8px; }
+#kp-lauf .laufzeit + .laufzeit { margin-top: 2px; }
+/* How old the mails are and what space they take (alter.js): neutral, the colours belong to the folders */
+#bk-alter h3 { margin: 0 0 8px; }
+#al-summe { margin: 0 0 14px; }
+.al-teile { display: grid; gap: 20px 36px; align-items: start; }
+@container seite (min-width: 760px) { .al-teile { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); } }
+.al-flaeche { --achse: 62px; }
+.al-flaeche .dg-linie { white-space: nowrap; }
+.al-hier { --f: var(--muted); }
+.al-kopie { --f: color-mix(in srgb, var(--muted) 42%, var(--card)); }
+.al-legende { display: flex; flex-wrap: wrap; gap: 4px 18px; list-style: none; margin: 10px 0 0; padding: 0; font-size: var(--t-neben); }
+.al-legende li { display: flex; align-items: center; gap: 7px; }
+.al-legende span { width: 11px; height: 11px; border-radius: 2px; background: var(--f); }
+#al-grenzen + .hinweis { margin: 10px 0 0; }
 /* The periods beside the other two, as long as they are */
 @container seite (min-width: 760px) {
   .bk-schutz:has(> .bk-fristen:not([hidden])) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); grid-template-rows: auto 1fr; }

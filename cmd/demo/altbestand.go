@@ -1,8 +1,12 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"fmt"
+	"image"
+	"image/jpeg"
+	"math/rand/v2"
 	"os"
 	"path/filepath"
 	"time"
@@ -15,13 +19,13 @@ import (
 	"mail-tools/internal/sorter"
 )
 
-// --altbestand: --methoden, with mails of the last seven years in each of the three mailboxes, for the periods („Wie lange Mails bleiben“). Some have
-// a star, so they stay on the server whatever the period.
+// --altbestand: --methoden, with mails of the last twelve years in each of the three mailboxes, for the periods („Wie lange Mails bleiben“) and „Alter und
+// Speicherplatz“. Some have a star, so they stay on the server whatever the period, and some a picture, so that they take space.
 
 const (
 	oldStockFrom  = 20000 // their numbers
-	oldStockEvery = 17    // days between two of them
-	oldStockYears = 7
+	oldStockEvery = 23    // days between two of them
+	oldStockYears = 12
 	oldStockStar  = 25 // every so many has a star
 
 	oldStockGoneFrom = 5 // years: what is older is no longer on the server
@@ -36,9 +40,26 @@ var oldStockMails = []mail{
 
 var clubServer *imaptest.Server // that of the third account (addBackedUp)
 
+const oldStockPhotos = 1 // of oldStockMails: has a picture
+
+// noisyPhotos: pictures of different sizes that open like any other, of coloured noise, which no format makes small.
+func noisyPhotos() (out [][]byte) {
+	r := rand.New(rand.NewPCG(4711, 1))
+	for width := 300; width <= 1100; width += 160 {
+		img := image.NewRGBA(image.Rect(0, 0, width, width*2/3))
+		for i := range img.Pix {
+			img.Pix[i] = byte(r.IntN(256)) | 0x80
+		}
+		var b bytes.Buffer
+		jpeg.Encode(&b, img, nil) // into memory, it cannot fail
+		out = append(out, b.Bytes())
+	}
+	return out
+}
+
 // oldStock goes before the first backup.
 func oldStock(t *ohneTest) {
-	n := 0
+	n, photos := 0, noisyPhotos()
 	for i, s := range []*imaptest.Server{firstServer, secondServer, clubServer} {
 		user := append([]string{demoKonten[0].user, demoKonten[1].user}, clubAccount)[i]
 		for day := oldStockYears * 365; day > 60; day -= oldStockEvery {
@@ -48,7 +69,11 @@ func oldStock(t *ohneTest) {
 			if n%oldStockStar == 0 {
 				flags = append(flags, imap.FlagFlagged)
 			}
-			s.AddAt(t, "INBOX", roh(oldStockFrom+n, user, m), time.Now().AddDate(0, 0, -day), flags...)
+			raw := roh(oldStockFrom+n, user, m)
+			if m.subject == oldStockMails[oldStockPhotos].subject {
+				raw = rohPDF(oldStockFrom+n, user, pdfMail{name: "Kurs.jpg", pdf: photos[(day*7)%len(photos)], mail: m})
+			}
+			s.AddAt(t, "INBOX", raw, time.Now().AddDate(0, 0, -day), flags...)
 			n++
 		}
 	}

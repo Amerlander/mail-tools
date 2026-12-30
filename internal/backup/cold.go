@@ -416,10 +416,11 @@ type placing struct {
 // for an account in which nothing changed.
 func (u *Upkeep) place(ctx context.Context, dataDir string, names []string) {
 	c := u.copySettings()
-	if c.Dir == "" || ctx.Err() != nil {
+	if c.Dir == "" || c.Stopped || ctx.Err() != nil {
 		return
 	}
 	u.touch(ctx, func() { os.RemoveAll(filepath.Join(dataDir, placeDir)) }) // from a run that was cut off
+	all := u.placeTotal(ctx, dataDir, names, c)
 	for _, n := range names {
 		cold, err := u.coldMails(dataDir, n)
 		if err != nil || ctx.Err() != nil {
@@ -433,7 +434,7 @@ func (u *Upkeep) place(ctx context.Context, dataDir string, names []string) {
 		if err != nil || a.Mark != mark.ID { // out of reach: everything stays where it is
 			return
 		}
-		if err := u.placeAccount(ctx, dataDir, n, c); err != nil {
+		if err := u.placeAccount(ctx, dataDir, n, c, all); err != nil {
 			if _, e := readMark(c.Dir); e != nil { // the drive went away
 				err = e
 			}
@@ -450,7 +451,29 @@ func (u *Upkeep) placedKey(dataDir, account string, months int) string {
 	return fmt.Sprintf("%s %d %s", ymd(u.c.Now()), months, stampOf(dataDir, account))
 }
 
-func (u *Upkeep) placeAccount(ctx context.Context, dataDir, account string, c copyConfig) error {
+// placeTotal: how many mails of all accounts are to leave or come back, by step.
+func (u *Upkeep) placeTotal(ctx context.Context, dataDir string, names []string, c copyConfig) map[string]*UpkeepProgress {
+	away, back, now := &UpkeepProgress{Step: stepAway}, &UpkeepProgress{Step: stepBack}, u.c.Now()
+	for _, n := range names {
+		if cold, err := u.coldMails(dataDir, n); err == nil {
+			for _, m := range cold {
+				if keepsHot(m, c.KeepMonths, now) {
+					back.Total++
+				}
+			}
+		}
+		if a := c.Accounts[n]; c.KeepMonths > 0 && a != nil && a.Placed != u.placedKey(dataDir, n, c.KeepMonths) {
+			u.touch(ctx, func() {
+				if a, err := u.agesOf(dataDir, n); err == nil {
+					away.Total += a.older[c.KeepMonths].Here
+				}
+			})
+		}
+	}
+	return map[string]*UpkeepProgress{stepAway: away, stepBack: back}
+}
+
+func (u *Upkeep) placeAccount(ctx context.Context, dataDir, account string, c copyConfig, all map[string]*UpkeepProgress) error {
 	root, err := AccountRoot(dataDir, account)
 	if err != nil {
 		return err
@@ -486,19 +509,20 @@ func (u *Upkeep) placeAccount(ctx context.Context, dataDir, account string, c co
 		if len(list) == 0 || failed != nil {
 			return
 		}
-		u.progress(step, account, 0, len(list))
+		sofar := all[step]
+		sofar.Account, sofar.Total = account, max(sofar.Total, sofar.Done+len(list))
+		u.say(*sofar)
 		var mu sync.Mutex
-		done := 0
 		inParallel(inner, workers, list, func(m MailState) {
 			if inner.Err() != nil {
 				return
 			}
+			u.slow(inner)
 			err := fn(inner, m)
 			mu.Lock()
 			defer mu.Unlock()
-			if done++; done%10 == 0 {
-				u.progress(step, account, done, len(list))
-			}
+			sofar.Done++
+			u.say(*sofar)
 			if err != nil && failed == nil && ctx.Err() == nil {
 				failed = err
 				cancel()

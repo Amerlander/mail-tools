@@ -374,6 +374,11 @@ The folder is recognised by `mail-tools-kopie.json`; without it nothing is writt
 today. If the folder is out of reach, the backup succeeds as usual, and the overview says how many mails the copy lacks, as soon as it
 lacks any. A copy made by hand before is taken over: equal files are not written again.
 
+- **Progress:** first every account is compared with the copy, then the missing mails are copied. `running` in `GET /api/backup/files` counts all accounts together: `done` of `total` mails and `bytes` of `bytesTotal` are in the
+  copy, those of earlier runs included, and `left` says how many seconds it still takes at the pace so far (a sleep of the computer does not count). So the bar never starts anew after an interruption.
+- **Stopping:** „Anhalten“ stops all that is done with the copy (copying, mails that leave or come back, the check) until „Fortsetzen“, also after a restart: `stopped` in `copy.json`, `PUT /api/backup/copy` with `{stopped}`.
+  What is there stays, and so do the periods, but nothing leaves this computer meanwhile. The backup goes on, and the overview says how many mails the copy lacks. Only what the owner confirms on the overview is still deleted there.
+
 **Check of the second copy** (`copycheck.go`): compares the files in the copy with the copy's own records. „Dateien der Kopie prüfen“ under
 the folder of the copy says how often: weekly, monthly (the default) or quarterly (`checkEvery` in `copy.json`: `week`, `month`, `quarter`),
 counted from the beginning of the last round. „Kopie jetzt prüfen“ starts a round at once. The first round follows the first copying.
@@ -397,6 +402,9 @@ counted from the beginning of the last round. „Kopie jetzt prüfen“ starts a
   folder, valid only for this folder and this copy. API: `PUT /api/backup/copy` with `{checkEvery}`, `POST /api/backup/copy/check`, and
   `copy.check` in `GET /api/backup/files`.
 
+**Age and space** (`ages.go`, `alter.js`): `GET /api/backup/ages` counts the mails and the size of their files by year, and what is older than each period one can choose, all of it and what of it is on this computer
+(`here`, `hereBytes`). It comes from the records alone, so no folder is walked and the copy is not asked, and is counted anew only when they change (while mails move, every 20 seconds at most). The date is the one the periods go by.
+
 **Hot and cold** (`cold.go`): „Auf diesem Rechner“ on the sheet „Wie lange Mails bleiben“ limits the backup folder (hot) to the mails of the last months; older ones are
 then only in the second copy (cold), which has everything that is in the backup. `keepMonths` in `copy.json`, 0 (the default) keeps everything. A mail's
 age goes by the date in the name of its folder, that is the date of the mail; without one, by the time it was recorded.
@@ -411,6 +419,7 @@ age goes by the date in the name of its folder, that is the date of the mail; wi
 - **How often:** once a day per account, and whenever its records or the period changed.
 - **API:** `PUT /api/backup/copy` with `{dir}` and/or `{keepMonths}`; `GET /api/backup/copy/keep?months=` says beforehand how many mails
   would leave.
+- **While the copy is unfinished** a period may be chosen, but every mail stays until the copying is through. The question before says how many mails are missing there, and the sheet of the copy what leaves afterwards.
 - **Changing the folder of the copy** is refused while mails are only there, unless the new folder has all of them. Not copying any more is
   refused too; bring them back first.
 
