@@ -344,6 +344,12 @@ func TestBetweenSaves(t *testing.T) {
 	s.Add(t, "INBOX", mailRaw(20, shop, "Kalenderdruck"))
 	holds(t, s, to, 1)
 	found("Kalenderdruck", to)
+	warteBis(t, "the search is not busy with it any more", func() (any, bool) { b := h.s.comesIn(); return b, !b })
+	h.s.mu.Lock()
+	if h.s.index.between == "" || h.s.index.between != h.s.index.auto {
+		t.Errorf("the index update does not count as one for a mail that came in: %+v", h.s.index)
+	}
+	h.s.mu.Unlock()
 	var in *cameIn
 	warteBis(t, "the mail at its account", func() (any, bool) {
 		in = holeUebersicht(t, h).States[0].CameIn

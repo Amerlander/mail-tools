@@ -132,8 +132,9 @@ function initSuche() {
     $('#su-aufbauen').title = blockiert ?? ''
     indexMehr.hidden = !s.ready
 
-    // Fortschritt
-    $('#su-fortschritt').hidden = !laeuft
+    // Fortschritt. A few mails that have just come in are no reason to push the results down: they simply appear.
+    const nebenbei = s.comesIn && s.ready && !(laeuft && Math.max(job.stats?.zuLesen ?? 0, job.stats?.fileMails ?? 0) > 100)
+    $('#su-fortschritt').hidden = !laeuft || nebenbei
     if (laeuft) {
       const x = job.stats ?? { phase: 'suchen', seen: 0 }
       const neu = job.mode === 'neu' || !s.ready
@@ -172,7 +173,7 @@ function initSuche() {
     // Veraltet: die Aktualisierung nach dem letzten Lauf fehlt (abgebrochen, gescheitert)
     const v = s.veraltet
     const vh = $('#su-veraltet')
-    vh.hidden = !v || laeuft
+    vh.hidden = !v || laeuft || nebenbei
     if (v && !laeuft) {
       const g = []
       if (v.gruende.includes('backup')) g.push('gesichert')
@@ -183,7 +184,7 @@ function initSuche() {
       jetzt.addEventListener('click', () => starteIndex('aktualisieren'))
       vh.replaceChildren(el('span', {}, `${t.trim()} Die Suche findet neue und verschobene Mails erst nach einer Aktualisierung.`), jetzt)
     }
-    if (blockiert && !laeuft) { vh.hidden = false; vh.textContent = blockiert }
+    if (blockiert && !laeuft && !nebenbei) { vh.hidden = false; vh.textContent = blockiert }
 
     // Leerer Anfang oder Suchbereich
     $('#su-start').hidden = s.ready || laeuft

@@ -602,7 +602,10 @@ func (s *server) betweenEnd() {
 	defer s.mu.Unlock()
 	close(s.betweenRun)
 	s.betweenRun, s.betweenHolds = nil, false
-	s.indexNachholen(false)
+	last := s.index.auto
+	if s.indexNachholen(false); s.index.auto != last {
+		s.index.between = s.index.auto
+	}
 }
 
 // betweenWait lets what the owner starts wait for such a run, which takes a second or two, instead of turning it away.

@@ -12,6 +12,14 @@ type indexZustand struct {
 	offen    bool   // the backup changed and no update has covered it yet
 	auto     string // ID of the index job last started automatically
 	nachlauf bool   // a backup is running or has just ended, its update has not been decided yet
+	between  string // ID of the last one started for mails that had just come in (between.go)
+}
+
+// comesIn: a mail that has just come in is being saved and sorted, or read into the index. That takes a few seconds, and the search stays quiet about it.
+func (s *server) comesIn() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.betweenRun != nil || s.index.between != "" && s.index.between == s.index.auto && s.autoIndexLaeuft()
 }
 
 // indexLaeuft: is any index job running?
