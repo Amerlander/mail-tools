@@ -4,10 +4,18 @@ import { clamp, lerp, span, smooth, inOut, out, settle, mix3, add, sub, mul, dot
 import { PLINTH, SLOT } from './world.js'
 import { NINA, TOTAL } from './mails.js'
 
-export const HERO = 0, LOOK = 1, SORT = 2, UNDO = 3, COPY = 4, CHECK = 5, FIND = 6, REPLY = 7, END = 8
+export const END = 8
 
-// the paper of the page covers the picture before the last chapter is scrolled through
-export const PART = .82
+// The film in six steps, one for each swipe. SCRIPT says at which second it is where (T); STEPS are the seconds it stops at.
+// Between two stops it runs at its own pace, never on the finger.
+const SCRIPT = [[0, 0], [2.7, 1.75], [3, 2.02], [6.2, 2.98], [7.2, 3.6], [10.2, 4.5], [11, 4.75], [14, 6.2], [15.4, 6.72], [16, 6.98], [19, 7.335]]
+export const STEPS = [0, 2.7, 6.2, 10.2, 15.4, 19]
+export const FLOOD = 0, TRY = 1, TIDY = 2, HOME = 3, FIND = 4, FILE = 5
+export const placeAt = second => {
+  const i = Math.max(0, Math.min(SCRIPT.findLastIndex(k => second >= k[0]), SCRIPT.length - 2))
+  return lerp(SCRIPT[i][1], SCRIPT[i + 1][1], span(second, SCRIPT[i][0], SCRIPT[i + 1][0]))
+}
+const PART = .82
 
 const rad = d => d * Math.PI / 180
 const YELLOW = light('#f7c81f'), PAPER = [.90, .895, .87], FIR = light('#205b43')
@@ -21,16 +29,16 @@ const SHOTS = [
   [2.2, [-3, 11, 33], [0, 8, 6], 36, [.1, 0], [0, -.1], .02],
   [2.55, [-10, 8, 27], [0, 3.8, 1], 34, [.3, 0], [0, -.3], .025],
   [2.95, [-4.8, 7.4, 24.6], [0, 2.75, 0], 30.5, [.33, 0], [0, -.32], .026],
-  [3.5, [4.6, 6.4, 24.4], [0, 2.75, 0], 30.5, [-.36, 0], [0, -.32], .026],
-  [3.92, [2, 5.4, 20], [0, 4, -3], 34, [-.2, 0], [0, -.25], .03],
-  [4.32, [0, 12.6, 9], [0, 4, -14], 40, [0, -.05], [0, -.15], .02],
-  [4.75, [0, 10, -6], [0, 1.5, -30], 44, [0, -.3], [0, -.42], .02],
+  [3.1, [-4.2, 7.6, 24.8], [0, 2.75, 0], 30.5, [.31, 0], [0, -.32], .024],
+  [4.3, [0, 21, 34], [0, 1.4, -4], 36, [0, -.22], [0, -.24], .006],
+  [4.5, [0, 21.3, 33.6], [0, 1.4, -4.4], 36, [0, -.22], [0, -.24], .006],
+  [4.75, [0, 13, 2], [0, 1.5, -26], 42, [0, -.3], [0, -.42], .015],
   [5.05, [0, 6.4, -26], [0, 2, -52], 46, [0, -.26], [0, -.4], .02],
   [5.8, [0, 5.4, -122], [0, 1.6, -150], 46, [0, -.24], [0, -.4], .02],
   [6.2, [0, 9.6, -166], [0, .6, -196], 42, [.08, -.12], [0, -.3], .02],
   [6.85, [0, 9.2, -169], [0, 1.6, -197], 40, [.1, -.1], [0, -.3], .02],
-  [7.08, [0, 10, -173], [0, 9.9, -190], 34, [.3, 0], [0, -.26], .03],
-  [7.99, [0, 10, -173], [0, 10, -190], 34, [.3, 0], [0, -.26], .03],
+  [7.08, [0, 10, -173], [0, 9.9, -190], 34, [.3, 0], [0, -.07], .03],
+  [7.99, [0, 10, -173], [0, 10, -190], 34, [.3, 0], [0, -.07], .03],
   [8, [0, 9, 38], [0, 9, 10], 32, [.46, 0], [0, .4], .03],
   [9, [0, 9, 37.4], [0, 9, 10], 32, [.46, 0], [0, .4], .03],
 ]
@@ -56,7 +64,9 @@ const DAWN = C('#83ba9c', '#86b59b', [-.5, .68, .95], [1.7, 1.6, 1.4], [.5, .6, 
 const DUSK = C('#1f6a4d', '#3b7a5f', [-.6, .8, .75], [2, 1.85, 1.6], [.3, .42, .38], [.15, .24, .2], .0135, .5, 1, .5, 1.6)
 const GOLD = C('#fbdf77', '#fbdf77', [-.5, .75, .8], [1.45, 1.38, 1.25], [.7, .68, .6], [.6, .48, .2], .05, 0, 1, .12, 2.6)
 const LAST = C('#0b5239', '#205b43', [-.5, .75, .7], [1.75, 1.7, 1.55], [.42, .52, .48], [.12, .22, .17], .012, 0, 1, .5, 2.6)
-const LIGHTS = [[0, NIGHT], [.6, NIGHT], [1.25, WALL], [2.05, WALL], [2.3, DAWN], [2.62, DAY], [3.95, DAY], [4.24, DUSK], [4.55, VAULT], [6.86, VAULT], [7.05, GOLD], [7.99, GOLD], [8, LAST], [9, LAST]]
+// the shelf stands in the light while the archive behind it lies in the dark
+const EVENING = C('#04241a', '#1c4434', [-.45, .8, .75], [2.1, 2, 1.75], [.26, .36, .32], [.1, .16, .14], .0112, 0, 1, .55, 1.6)
+const LIGHTS = [[0, NIGHT], [.6, NIGHT], [1.25, WALL], [2.05, WALL], [2.3, DAWN], [2.62, DAY], [3.05, DAY], [3.45, DUSK], [3.95, EVENING], [4.55, EVENING], [5, VAULT], [6.86, VAULT], [7.05, GOLD], [7.99, GOLD], [8, LAST], [9, LAST]]
 
 function between(keys, t) {
   let i = 0
@@ -87,6 +97,7 @@ export class Film {
     this.riseTo = new Float32Array(world.risen.length)
     this.intro = 0
     this.sorted = 0
+    this.stream = 0 // how much further the copies have come while the film stands at them
   }
 
   // which letters of the archive the search has found; null while nothing is asked
@@ -110,7 +121,7 @@ export class Film {
     const lens = curve(SHOTS.map(s => [s[0], [s[3], ...s[4], ...s[5], s[6]]]), 1, i, u)
     const shift = [lerp(lens[1], lens[3], tall), lerp(lens[2], lens[4], tall)]
     // beside the shelf stands text, so it needs more of the width
-    const room = lerp(1.15, 1.6, smooth(T, 2.3, 2.55) * (1 - smooth(T, 3.9, 4.15)) * (1 - tall)), zoom = Math.max(1, room / (view[0] / view[1])), fov = 2 * Math.atan(Math.tan(rad(lens[0]) / 2) * zoom)
+    const room = lerp(1.15, 1.6, smooth(T, 2.3, 2.55) * (1 - smooth(T, 3.9, 4.15)) * (1 - tall)) - .37 * tall * smooth(T, 3.3, 4.2) * (1 - smooth(T, 4.5, 5)), zoom = Math.max(1, room / (view[0] / view[1])), fov = 2 * Math.atan(Math.tan(rad(lens[0]) / 2) * zoom)
     this.sway = this.sway.map((s, k) => lerp(s, this.pointer[k], ease(2.5)))
     const far = Math.min(1, len(sub(at, eye)) / 24)
     eye = add(eye, [this.sway[0] * .9 * far + Math.sin(t * .31) * .1, -this.sway[1] * .5 * far + Math.sin(t * .23) * .08, (1 - out(this.intro)) * 7])
@@ -127,6 +138,10 @@ export class Film {
     this.wind = lerp(this.wind, 0, ease(1.6))
     this.sorted = w.count(sort)
 
+    // the copies come year by year, and go on coming while one looks
+    this.stream = still ? 70 : T < 3.5 ? 0 : T > 4.3 && T < 4.7 ? Math.min(this.stream + dt * 11, 230) : this.stream
+    const fill = (T < 4.5 ? lerp(16, -62, span(T, 3.5, 4.5)) : lerp(-62, -290, span(T, 4.5, 5.7))) - this.stream * smooth(T, 3.5, 4.3)
+
     // risen letters of the archive
     if (this.stirred) {
       let moving = false
@@ -140,27 +155,23 @@ export class Film {
     const f = norm(sub(at, eye)), right = norm([-f[2], 0, f[0]]), up = [right[1] * f[2] - right[2] * f[1], right[2] * f[0] - right[0] * f[2], right[0] * f[1] - right[1] * f[0]]
     const ty = Math.tan(fov / 2), ray = norm(add(f, add(mul(right, (this.pointer[0] - shift[0]) * ty * view[0] / view[1]), mul(up, (this.pointer[1] - shift[1]) * ty))))
 
-    // the lowest point of the text above the archive; the yellow letter flies below it
-    const box = this.boxes?.[T < 4.98 ? 4 : 5], low = box ? (box[1] - box[3]) * 2 - 1 : 1
-    const below = p => { const d = sub(p, eye), z = dot(d, f), y = (dot(d, up) + .78) / (z * ty) + shift[1]; return y > low ? sub(p, mul(up, (y - low) * z * ty)) : p }
-    const papers = this.papers(T, t, eye, tall, wide, below)
+    const papers = this.papers(T, t, eye, tall, wide)
     const tile = T >= 8 ? this.end(T - 8, t, tall, papers) : null
     const hero = papers[0], focus = this.focus(T, eye, hero, at)
-    const flying = T > 5 && T < 6.4, wave = flying && !still ? eye[2] - 4 - (t * .42 % 1) * 62 : flying ? eye[2] - 22 : 999
 
     let shadow
     if (T < 2.3 || T >= 8) shadow = [0, eye[1], T >= 8 ? 28 : 19, T >= 8 ? 6 : 21]
-    else if (T < 4.25) shadow = [0, 3.6, 3, lerp(21, 11, smooth(T, 2.3, 2.9))]
+    else if (T < 4.8) shadow = [0, 3.6, lerp(3, -8, smooth(T, 3.1, 4)), lerp(lerp(21, 11, smooth(T, 2.3, 2.9)), 24, smooth(T, 3.1, 4))]
     else if (T < 6.95) shadow = [0, 2, eye[2] - 22, 25]
     else shadow = [0, 10, -179, 5]
 
     return {
-      eye, at, fov, shift, view, time: t, focus, aperture: still ? 0 : lens[5], ...light, band: mul([.10, .62, .38], smooth(T, 5.02, 5.2) * (1 - smooth(T, 5.85, 6.05)) * .8),
-      wave, mark: YELLOW, wall: smooth(T, .55, 1.2), bar: T < 4.1 ? Math.max(1 - smooth(T, 2.7, 2.95), smooth(this.undo, 0, .3)) : T >= 8 ? 0 : smooth(T, 4.3, 4.5) * (1 - smooth(T, 6.8, 6.95)), scan: smooth(T, 1.12, 1.62), sort, fall: this.fall,
+      eye, at, fov, shift, view, time: t, focus, aperture: still ? 0 : lens[5], ...light, band: [0, 0, 0],
+      wave: 999, mark: YELLOW, wall: smooth(T, .55, 1.2), bar: T < 3.2 ? Math.max(1 - smooth(T, 2.7, 2.95), smooth(this.undo, 0, .3)) : T >= 8 ? 0 : smooth(T, 3.6, 4) * (1 - smooth(T, 6.8, 6.95)), scan: smooth(T, 1.12, 1.62), sort, fall: this.fall,
       hole: this.hole ?? [0, 0, 6, 4], ray, push: this.wind * (1 - smooth(T, .5, .9)),
-      fill: lerp(8, -236, clamp((T - 4.12) / 1.72)), dim: this.asked * smooth(T, 6, 6.15) * .8,
+      fill, dim: this.asked * smooth(T, 6, 6.15) * .8,
       floorOn: T >= 8 ? 0 : smooth(T, 2.2, 2.62) * (1 - smooth(T, 6.9, 7.02)), labels: 1, shadow,
-      show: { storm: T < 4.6, shelf: T > 2.12 && T < 5, archive: T > 4.02 && T < 7.12 },
+      show: { storm: T < 4.8, shelf: T > 2.12 && T < 5, archive: T > 3.45 && T < 7.12 },
       papers, tile, titles: [], ...this.clearing(T),
     }
   }
@@ -170,9 +181,9 @@ export class Film {
     const b = this.boxes ?? [], none = { clear: [0, 0, 0, 0], clearHow: [0, 0, .1] }
     if (T < .8) return b[0] ? { clear: b[0], clearHow: [.9 * (1 - smooth(T, .4, .75)), 17, .2] } : none
     if (T < 2) return b[1] ? { clear: b[1], clearHow: [.97 * smooth(T, 1.05, 1.3), 24.6, .1] } : none
-    if (T < 3.05) return b[2] ? { clear: b[2], clearHow: [.93 * smooth(T, 2.2, 2.36), 0, .16] } : none
-    if (T > 4.2 && T < 6.95) { const i = T < 4.98 ? 4 : T < 5.92 ? 5 : 6; return b[i] ? { clear: b[i], clearHow: [.94 * smooth(T, 4.3, 4.45) * (1 - smooth(T, 6.75, 6.9)), 0, .13] } : none }
-    if (T < 4.1) return b[3] ? { clear: b[3], clearHow: [.93 * smooth(T, 3.05, 3.2) * (this.undo > 0 ? 1 : 0), 0, .16] } : none
+    if (T < 3.3) return b[2] ? { clear: b[2], clearHow: [.93 * smooth(T, 2.2, 2.36) * (1 - smooth(T, 3.05, 3.3)), 0, .16] } : none
+    if (T < 4.9) return b[3] ? { clear: b[3], clearHow: [.94 * smooth(T, 3.5, 3.9) * (1 - smooth(T, 4.6, 4.9)), 0, .13] } : none
+    if (T < 6.95) return b[4] ? { clear: b[4], clearHow: [.94 * smooth(T, 5.7, 6) * (1 - smooth(T, 6.75, 6.9)), 0, .13] } : none
     return none
   }
 
@@ -181,13 +192,13 @@ export class Film {
     const near = Math.max(1, len(sub(hero.p, eye))), dist = len(sub(at, eye))
     if (T < 1) return lerp(near + 2, 23, smooth(T, .6, 1))
     if (T < 2) return 23
-    if (T < 4) return dist - 1
-    if (T < 6.9) return 17
+    if (T < 4.5) return dist - 1
+    if (T < 6.9) return lerp(dist - 1, 17, smooth(T, 4.5, 4.9))
     return near
   }
 
   // the letter from Nina, its copy, the sheets and the reply
-  papers(T, t, eye, tall, wide, below) {
+  papers(T, t, eye, tall, wide) {
     const list = [], base = { paper: YELLOW, lining: FIR, cell: NINA }
     const drift = add([0, Math.sin(t * .8) * .09, 0], [Math.sin(t * .5) * .06, 0, 0])
     if (T < 5) {
@@ -199,15 +210,17 @@ export class Film {
       const q0 = euler(-.12 + Math.sin(t * .6) * .07 + enter * 3, -.42 + Math.sin(t * .43) * .16 + enter * 2, .16 + Math.sin(t * .52) * .06), q1 = euler(Math.sin(t * .7) * .04, Math.sin(t * .5) * .1, 0), q2 = euler(-.2, .08, 0)
       list.push({ ...base, p, q: slerp(slerp(q0, q1, a), q2, b), s: lerp(lerp(1.3, 1.22, a), 1.16, b), glow: lerp(.06, 0, b) })
     }
-    if (T > 4.02 && T < 8) {
+    if (T > 3.5 && T < 8) {
       const from = [PLINTH[0], PLINTH[1] + .66, PLINTH[2]], slot = SLOT
-      const beside = below(add(eye, add(wide([1.9, -1.15, -9.5], [.2, -1.5, -9]), drift)))
-      const w1 = inOut(span(T, 4.03, 4.45)), w2 = inOut(span(T, 5.72, 6.08)), up = this.rose(T)
-      let p = mix3(from, beside, w1); p[1] += Math.sin(w1 * Math.PI) * 3
+      // the copy comes off, waits in the air above the original, and then flies ahead into the archive
+      const above = add(this.hover = wide([3.4, 8.9, 6], [2.2, 9.6, 6]), mul(drift, 2)), beside = add(eye, add(wide([1.9, -2.6, -9.5], [.2, -3, -9]), drift))
+      const w0 = inOut(span(T, 3.55, 4.2)), w1 = inOut(span(T, 4.5, 4.95)), w2 = inOut(span(T, 5.72, 6.08)), up = this.rose(T)
+      let p = mix3(from, above, w0); p[2] += Math.sin(w0 * Math.PI) * 2.5; p = mix3(p, beside, w1)
       p = mix3(p, slot, w2); p = add(p, [0, up * 1.9, up * .6])
-      let q = slerp(euler(-.2, .08, 0), euler(-.5 + Math.sin(t * .7) * .08, -.25 + Math.sin(t * .5) * .12, .12), w1)
+      let q = slerp(euler(-.2, .08, 0), euler(-.38 + Math.sin(t * .7) * .08, -.12 + Math.sin(t * .5) * .12, .1), w0)
+      q = slerp(q, euler(-.5 + Math.sin(t * .7) * .08, -.25 + Math.sin(t * .5) * .12, .12), w1)
       q = slerp(q, euler(-.24 * (1 - up), up * Math.sin(t * .9) * .08, 0), w2)
-      const env = { ...base, p, q, s: lerp(lerp(1.16, 1.1, w1), 1 + up * .25, w2), glow: .05 + up * .12 }
+      const env = { ...base, p, q, s: lerp(lerp(lerp(1.16, 1.5, w0), 1.1, w1), 1 + up * .25, w2), glow: .05 + up * .12 + .1 * w0 * (1 - w1) }
       if (T > 6.86) this.letter(T < 7 ? T - 7 : (T - 7) / PART, t, env, tall, list); else list.push(env)
     }
     return list

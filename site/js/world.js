@@ -507,7 +507,7 @@ export class World {
       uClear: f.clear, uClearHow: f.clearHow, uRes: [w, h], uBar: f.bar,
     }
     const storm = { uWall: f.wall, uScan: f.scan, uSort: f.sort, uFall: f.fall, uCentre: [0, 12, 36], uHole: f.hole, uRayO: f.eye, uRayD: f.ray, uPush: f.push, uCast: 0 }
-    const copies = { uFill: f.fill, uWave: f.wave, uDim: f.dim }
+    const copies = { uFill: f.fill, uWave: f.wave, uDim: f.dim, uFrom: ORIGINALS }
 
     const geometry = (depth) => {
       const vp = { uVP: depth ? LVP : VP }, p = k => this.p[depth ? k + 'D' : k]
@@ -588,5 +588,7 @@ export class World {
     draw(2, this.flap.n, this.flap.vao, mat(M, [1, 0, 0, 0, 0, Math.cos(a), Math.sin(a), 0, 0, -Math.sin(a), Math.cos(a), 0, 0, H / 2, -.016, 1]), env)
   }
 }
+// where the copies come off: the front of every compartment, last the inbox
+const ORIGINALS = [...FOLDERS.flatMap((_, f) => [SHELF.x[f % 3], SHELF.y[Math.floor(f / 3)] + .5, SHELF.front - .1]), PLINTH[0], PLINTH[1] + .3, PLINTH[2]]
 const ONE = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]
 export const SHEET = [W * .92, W * .92 * 1.36]

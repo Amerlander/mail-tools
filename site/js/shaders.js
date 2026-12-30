@@ -118,23 +118,27 @@ layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2)
 layout(location=4) in vec4 i0; // place in the tray, seed
 layout(location=5) in vec4 i1; // lean, folder (-1 none), cell, wait
 layout(location=6) in float iHit; // risen, because the search found it
-uniform mat4 uVP; uniform float uTime, uFill, uWave, uDim; uniform vec3 uColors[6];
+uniform mat4 uVP; uniform float uTime, uFill, uWave, uDim; uniform vec3 uColors[6], uFrom[7]; // where the originals of a folder lie, last the inbox
 out vec3 vN, vW, vCol; out vec2 vUV; flat out float vFace, vCell, vFolder; out float vTint, vStamp, vAo, vHit, vDim;
 ${QUAT}
 void main() {
   float seed = i0.w; vec3 b = i0.xyz;
   // uFill is how far down the aisle the letters have come
-  float s = clamp((b.z - uFill) / 26. - i1.w * .35, 0., 1.);
-  float e = 1. - pow(1. - s, 3.);
-  vec3 a = vec3(b.x * .35 + (seed - .5) * 7., b.y + 9. + seed * 7., b.z + 34. + seed * 14.);
+  float s = clamp((b.z - uFill) / 46. - i1.w * .45, 0., 1.);
+  float e = mix(s * s * (3. - 2. * s), 1. - pow(1. - s, 2.), .35);
+  // each comes off its original in the shelf, forward and up, over the top and down into its year
+  float r1 = fract(seed * 17.3), r2 = fract(seed * 31.7);
+  vec3 a = uFrom[i1.y < -.5 ? 6 : int(i1.y)] + vec3((seed - .5) * (i1.y < -.5 ? 1. : 2.4), r1 * 1.7, 0);
+  vec3 m1 = a + vec3((r2 - .5) * 3., 10. + r1 * 3., 6. + r2 * 3.), m2 = vec3(b.x * .9, b.y + 9. + r2 * 5., max(b.z + 9., -34.));
   float u = 1. - e;
-  vec3 m = vec3(b.x * 1.05, b.y + 5. + seed * 3., b.z + 3.);
-  vec3 p = u * u * a + 2. * u * e * m + e * e * b;
+  vec3 p = u * u * u * a + 3. * u * u * e * m1 + 3. * u * e * e * m2 + e * e * e * b;
+  // only some are seen in the air, so that the shelf stays in sight; the others come up in their tray
+  if (fract(seed * 53.9) > .13) { p = b - vec3(0, 1.4 * (1. - smoothstep(.75, 1., s)), 0); u = 0.; }
   float bump = exp(-pow((b.z - uWave) / 1.5, 2.));
   p.y += bump * .42 + iHit * 1.75; p.z += iHit * .5;
   vec4 q = turn(vec3(1, 0, 0), i1.x * (1. - iHit * 1.35));
   q = qmul(q, turn(vec3(0, 1, 0), iHit * sin(uTime * .9 + seed * 20.) * .07 + (seed - .5) * .05));
-  q = qmul(turn(normalize(vec3(1, seed - .5, seed * .6)), u * (3.2 + seed * 5.)), q);
+  q = qmul(turn(normalize(vec3(1, seed - .5, seed * .6)), smoothstep(0., .25, e) * u * (3.2 + seed * 5.)), q);
   vec3 wp = rot(q, aP * (1. + iHit * .12)) + p;
   vN = rot(q, aN); vW = wp; vUV = aUV; vFace = aFace; vCell = i1.z; vFolder = i1.y;
   vCol = i1.y < -.5 ? vec3(.78, .77, .74) : uColors[int(max(i1.y, 0.))];

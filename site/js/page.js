@@ -1,7 +1,8 @@
 // The page around the film: words, scrolling, and what one can press.
 import { World } from './world.js'
-import { Film, END, REPLY, PART } from './film.js'
-import { clamp, lerp, span, smooth, inOut, light } from './math.js'
+import { Film, END, STEPS, placeAt, TIDY, HOME, FIND } from './film.js'
+import { clamp, lerp, span, smooth, inOut, light, project, add } from './math.js'
+import { PLINTH } from './world.js'
 import { FOLDERS, MAILS, NINA, TOTAL, YEARS, LETTER, REPLY as ANSWER, search, marked } from './mails.js'
 import { DE, SAY, PICKS, GOES } from './words.js'
 
@@ -33,8 +34,20 @@ function speak() {
   $$('[data-try]').forEach(b => { b.textContent = say.tries[b.dataset.try] })
   $$('[data-download]').forEach(a => { a.textContent = system === 'mac' ? say.forMac : system === 'windows' ? say.forWindows : words.dl })
   stillButton()
-  picks()
+  picks(); method()
+  dots.forEach((b, i) => b.setAttribute('aria-label', say.names[i]))
 }
+// what the third station does depends on the method of the mailbox
+function method() {
+  const [head, text, moves] = say.third[+$('.choice input:checked').value]
+  $('#third h3').textContent = head; $('#third p').textContent = text; $('#moves').textContent = moves
+}
+$('.choice').addEventListener('change', () => { method(); $('#third').animate?.([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.16, 1, .3, 1)' }) })
+const dots = STEPS.map((_, i) => {
+  const b = document.createElement('button')
+  b.type = 'button'; b.addEventListener('click', () => goStep(i)); $('#steps').append(b)
+  return b
+})
 // every word on its own, so that a line can rise word by word; the text stays one for readers and search engines
 function headline(e, text) {
   e.replaceChildren()
@@ -91,42 +104,88 @@ function verdict() {
     node('p', 'rule', ...signed(rule)), node('p', 'goes', sign(m.to), node('span', '', ...where)), node('p', 'aside', aside))
 }
 
-// --- places
+// --- places: six steps of one screen each, then the ordinary page
 
 const shots = $$('[data-shot]') /* each in both languages */, stops = $$('.stops li'), glass = $('.glass'), frame = $('.window')
-const canvas = $('#film'), chapters = $$('.chapter'), beats = $$('.beat').map(el => {
-  const chapter = chapters.indexOf(el.closest('.chapter'))
-  return { el, chapter, from: chapter + +(el.dataset.in ?? -1), to: chapter + +(el.dataset.out ?? 1) }
-})
+const canvas = $('#film'), chapters = $$('.chapter'), stages = chapters.map(c => c.querySelector('.stage')), LAST = STEPS.length - 1
+const beats = $$('.beat').map(el => ({ el, chapter: chapters.indexOf(el.closest('.chapter')) }))
 let tops = [], view = [1, 1], paperTop = 0
 function measure() {
   view = [canvas.clientWidth, canvas.clientHeight]
   tops = chapters.map(c => [c.offsetTop, c.offsetHeight])
-  paperTop = $('.paper').offsetTop
+  paperTop = $('.rest').offsetTop
   frame.style.setProperty('--half', frame.offsetHeight / 2 + 'px')
 }
+
+// Which step the reader is at. The page comes to rest at steps only, not between them; below the film it leaves the scrolling alone.
+let step = 0, second = 0, speed = 0, position = 0, lastY = 0, jump = null, jumpEnd = 0, movedAt = 0, touching = false
+const EARLY = .14
+function whereabouts() {
+  const y = clamp(scrollY, 0, paperTop), size = paperTop / STEPS.length || 1, p = y / size, by = y - lastY
+  position = finger && !finger.gone && !finger.edge ? p + finger.by / size : p
+  if (jump !== null) { if (Math.abs(y - jump * size) < 2 || performance.now() > jumpEnd) jump = null; else { lastY = y; return } }
+  if (by > .5) step = Math.max(step, Math.ceil(p - EARLY)); else if (by < -.5) step = Math.min(step, Math.floor(p + EARLY)); else if (Math.abs(p - Math.round(p)) < .01) step = Math.round(p)
+  step = clamp(step, 0, LAST)
+  const now = performance.now(), entered = lastY > paperTop - 1
+  if (Math.abs(by) > .5) movedAt = now
+  lastY = y
+  // momentum from the page below ends at its upper edge; the next swipe leads into the film. Whoever drags the scrollbar is taken to a step
+  if (film && !touching && y < paperTop - 1 && Math.abs(y - step * size) > 1.5 && (entered || now - movedAt > 110)) goStep(entered ? LAST + 1 : step)
+}
+const inFilm = () => film && scrollY < paperTop - 2
+function goStep(i) {
+  i = clamp(i, 0, LAST + 1); step = Math.min(i, LAST); jump = i; jumpEnd = performance.now() + 1500
+  scrollTo({ top: i > LAST ? paperTop : tops[i][0], behavior: still ? 'auto' : 'smooth' })
+}
+// A swipe is one step, however far or fast it is, on every phone the same: inside the film the page reads the finger itself
+// (style.css takes the scrolling away from the browser there). Below the film the browser scrolls as ever.
+let finger = null
+addEventListener('touchstart', e => {
+  touching = true
+  // at the upper edge of the page a swipe down leads back into the film
+  const edge = film && Math.abs(scrollY - paperTop) <= 2
+  finger = (edge || inFilm()) && e.touches.length === 1 ? { y: e.touches[0].clientY, at: performance.now(), by: 0, gone: false, edge } : null
+}, { passive: true })
+addEventListener('touchmove', e => {
+  if (!finger) return
+  if (e.touches.length > 1) { finger = null; return }
+  finger.by = finger.y - e.touches[0].clientY
+  if (finger.edge && finger.by > 0) { finger = null; return }
+  if ((finger.edge || Math.abs(finger.by) > 6) && e.cancelable) e.preventDefault()
+  if (!finger.gone && Math.abs(finger.by) > 48) swiped()
+}, { passive: false })
+addEventListener('touchend', e => { touching = e.touches.length > 0; if (finger && !finger.gone && Math.abs(finger.by) > 16 && performance.now() - finger.at < 250) swiped(); finger = null })
+addEventListener('touchcancel', () => { touching = false; finger = null })
+function swiped() { finger.gone = true; document.activeElement?.blur?.(); goStep(finger.edge ? LAST : step + Math.sign(finger.by)) }
+// one turn of the wheel or one stroke on the touchpad is a step too; what follows of the same stroke does not count
+let quiet = 0, lastTurn = 0, turned = 0
+addEventListener('wheel', e => {
+  if (e.ctrlKey || !film || !(inFilm() || (scrollY < paperTop + 2 && e.deltaY < 0))) return
+  e.preventDefault()
+  const now = performance.now(), size = Math.abs(e.deltaY), same = now - lastTurn < 90 && size <= turned * 1.3
+  lastTurn = now; turned = size
+  if (size < 4 || now < quiet || (same && now < quiet + 900)) return
+  quiet = now + 550
+  goStep((scrollY >= paperTop - 2 ? LAST + 1 : step) + Math.sign(e.deltaY))
+}, { passive: false })
+addEventListener('keydown', e => {
+  if (!inFilm() || e.target.closest?.('input, textarea') || e.ctrlKey || e.altKey || e.metaKey) return
+  const by = { ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1 }[e.key] ?? (e.key === ' ' && !e.target.closest?.('button, a') ? (e.shiftKey ? -1 : 1) : 0)
+  if (by) { e.preventDefault(); goStep(step + by) }
+})
+
+// the film goes to the step at its own pace, a little faster on the way back or when it is far behind
+function advance(dt) {
+  const way = STEPS[step] - second, top = Math.max(1, Math.abs(way) / 3.4) * (way < 0 ? 1.7 : 1)
+  const want = Math.sign(way) * Math.min(top, Math.sqrt(4 * Math.abs(way)))
+  speed += clamp(want - speed, -dt * 4, dt * 4)
+  if (Math.abs(way) < .004 && Math.abs(speed) < .2) { second = STEPS[step]; speed = 0 } else second += speed * dt
+}
+// the last scene follows the finger, as an ordinary page does
 function place() {
-  const y = scrollY
-  const [endTop, endHeight] = tops[END]
-  if (y + innerHeight > endTop) return END + clamp((y + innerHeight - endTop) / endHeight, 0, .999)
-  for (let i = REPLY; i >= 0; i--) if (y >= tops[i][0]) return Math.min(i + (y - tops[i][0]) / tops[i][1], REPLY + .99)
-  return 0
+  const [endTop, endHeight] = tops.at(-1), y = scrollY
+  return y + innerHeight > endTop ? END + clamp((y + innerHeight - endTop) / endHeight, 0, .999) : placeAt(still ? STEPS[step] : second)
 }
-const scrollFor = T => { const i = Math.floor(T), [top, h] = tops[i]; return i === END ? top + h * (T - i) - innerHeight : top + h * (T - i) }
-// takes the reader there slowly enough to watch, until they scroll themselves
-let trip = 0
-function go(T, ms) {
-  const from = scrollY, by = scrollFor(T) - from, start = performance.now(), mine = ++trip
-  if (still) return scrollTo(0, from + by)
-  const step = now => {
-    if (mine !== trip) return
-    const u = clamp((now - start) / ms)
-    scrollTo(0, from + by * inOut(u))
-    if (u < 1) requestAnimationFrame(step)
-  }
-  requestAnimationFrame(step)
-}
-for (const kind of ['wheel', 'touchstart', 'keydown', 'pointerdown']) addEventListener(kind, () => { trip++ }, { passive: true })
 
 // --- motion on or off
 
@@ -135,7 +194,7 @@ function stillButton() {
   const b = $('#still')
   b.setAttribute('aria-pressed', still); b.setAttribute('aria-label', say.still); root.classList.toggle('still', still)
 }
-$('#still').addEventListener('click', () => { still = !still; store.set('mt-still', still ? '1' : '0'); stillButton(); stop = null; T = place() })
+$('#still').addEventListener('click', () => { still = !still; store.set('mt-still', still ? '1' : '0'); stillButton(); stop = null; second = STEPS[step]; T = place() })
 const hold = () => { still = true; stop = null; stillButton() }
 // a picture that the processor has to draw alone is far too slow to move
 const drawn = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true })
@@ -143,9 +202,8 @@ const drawer = drawn && drawn.getParameter(drawn.getExtension('WEBGL_debug_rende
 if (!drawn || /swiftshader|llvmpipe|softpipe|basic render/i.test(drawer)) still = true
 drawn?.getExtension('WEBGL_lose_context')?.loseContext()
 calm.addEventListener('change', () => { still = calm.matches; stillButton(); stop = null })
-// the pictures that stand for the film when nothing may move, and from where on
-const STOPS = [[0, 0], [1, 1.55], [2, 2.98], [3, 3.5], [4, 4.8], [5, 5.5], [6, 6.72], [7, 7.31], [7.38, 7.52], [7.64, 7.735], [8, 8.99]]
-const stopAt = y => STOPS.findLast(s => y >= s[0])[1]
+// when nothing may move, the steps are pictures
+const stopAt = goal => goal >= END ? 8.99 : goal
 let stop = null
 
 // --- the film
@@ -168,7 +226,7 @@ function fit() {
   // from above the yellow letter to below the text
   const top = zoom > 1.5 ? 6.6 : 5.4, low = -(text.bottom - view[1] / 2) / unit
   film.hole = [0, (top + low) / 2, Math.max(text.width / 2 / unit, 2.6) + .5, (top - low) / 2 + .45]
-  film.boxes = [0, 1, 2, 3, 4, 5, 6].map(i => {
+  film.boxes = [0, 1, 2, 3, 4].map(i => {
     const r = chapters[i].querySelector('.beat').getBoundingClientRect(), pad = 10
     return [(r.left + r.width / 2) / view[0], 1 - (r.top + r.height / 2) / view[1], (r.width / 2 + pad) / view[0], (r.height / 2 + pad) / view[1]]
   })
@@ -180,6 +238,7 @@ function tick(now) {
   requestAnimationFrame(tick)
   const dt = Math.min((now - before) / 1000, .05), raw = now - before
   before = now
+  whereabouts(); advance(dt)
   const goal = place()
   if (still) {
     if (stopAt(goal) !== stop) {
@@ -189,11 +248,12 @@ function tick(now) {
       else { canvas.classList.add('change'); setTimeout(() => { dirty = true }, 180) }
     }
     T = goal
-  } else if ((goal >= END) !== (T >= END)) T = goal
+  } else if (goal < END || T < END) T = goal
   else T = lerp(T, goal, 1 - Math.exp(-dt * 7.5))
   follow(goal)
   if (!ready) return
   const covered = paperTop <= scrollY && goal < END
+  if (covered && step === LAST) { second = STEPS[LAST]; speed = 0 }
   if (covered || document.hidden) { slow = frames = 0; count(1); return }
   if (still) { if (!dirty) return; dirty = false; film.intro = 1 } else film.intro = clamp(film.intro + dt / 2.6)
   const at = still ? stop : T, state = film.frame(at, dt, view, still)
@@ -203,7 +263,7 @@ function tick(now) {
     const r = el.getBoundingClientRect(), p = end ? span(at - END, .42, .72) : smooth(film.intro, .12, .9), leave = end ? 0 : at
     state.titles.push({ el, at: [r.left, r.top - leave * view[1] * .3], z: +el.dataset.gl, ink: PALE.map(v => v ** .4545), show: p, gone: end ? 0 : smooth(at, .34, .56) })
   }
-  world.render(state)
+  world.render(state); name()
   if (still) canvas.classList.remove('change')
   counter()
   // a slower computer gets a simpler picture, not a slower one, and stills where even that is too much
@@ -233,24 +293,41 @@ function count(left) {
 }
 
 // what the text does while the film goes on
-let tone = '', askedBy = false
+let tone = '', askedBy = false, shownStep = -1
+// a text comes while the film is still on its way to its picture
+const arriving = i => i === 0 ? T < .52 : Math.abs(STEPS[i] - second) < Math.min(2.6, (STEPS[i] - STEPS[i - 1]) * .7)
 function follow(goal) {
-  const at = still ? goal : T
-  for (const b of beats) {
-    const on = still ? stopBeat(b) : at >= b.from && at <= b.to
-    if (b.on !== on) { b.on = on; b.el.classList.toggle('on', on); b.el.classList.toggle('past', !on && at > b.to) }
-  }
+  const at = still ? goal : T, ended = goal >= END
+  beats.forEach((b, i) => {
+    const on = b.chapter > LAST ? goal > END + .04 : !ended && b.chapter === step && (still || arriving(i))
+    if (b.on !== on) { b.on = on; b.el.classList.toggle('on', on); b.el.classList.toggle('past', !on && step > b.chapter) }
+  })
+  // the text goes a little way with the finger, so that one feels the swipe
+  const pull = still ? 0 : clamp(step - position, -1, 1) * 80
+  stages[step].style.transform = pull && !ended ? `translate3d(0,${pull.toFixed(1)}px,0)` : ''
+  if (step !== shownStep) { if (shownStep >= 0) stages[shownStep].style.transform = ''; shownStep = step; dots.forEach((b, i) => b.setAttribute('aria-current', i === step ? 'step' : 'false')) }
+  root.classList.toggle('filming', scrollY < paperTop - view[1] * .35)
   // the bar takes the colour of what lies under it
-  const inPaper = paperTop - 40 <= scrollY && (tops[END]?.[0] ?? 1e9) - 40 > scrollY
-  const now = inPaper ? 'paper' : at < 2.34 ? 'night' : at < 4.12 ? 'day' : at < 6.95 ? 'vault' : at < END ? 'gold' : 'fir'
+  const inPaper = paperTop - 40 <= scrollY && tops.at(-1)[0] - 40 > scrollY
+  const now = inPaper ? 'paper' : at < 2.34 ? 'night' : at < 3.5 ? 'day' : at < 6.95 ? 'vault' : at < END ? 'gold' : 'fir'
   if (now !== tone) { tone = now; document.body.dataset.tone = now }
-  if (film) { typing(at); approval(at); if (at > 3.9 || at < 2.9) reset() }
+  if (film) { typing(at); if (step !== TIDY) reset() }
   tour()
 }
-const stopBeat = b => { const t = stopAt(place()); return t >= b.from && t <= b.to }
+// which of the two is the original and which the copy, said beside them
+const tags = [[$('#tag-original'), () => add(PLINTH, [0, .1, .8])], [$('#tag-copy'), () => add(film.hover, [0, 1, 0])]]
+function name() {
+  const on = step === HOME && T > 4.3 && T < 4.7
+  for (const [el, where] of tags) {
+    el.classList.toggle('on', on)
+    if (T < 4 || T > 5) continue
+    const [x, y] = project(world.vp, where())
+    el.style.left = (x + 1) / 2 * view[0] + 'px'; el.style.top = (1 - y) / 2 * view[1] + 'px'
+  }
+}
 
 // whoever gets into a text with the keyboard that is not on the picture yet is taken there
-for (const b of beats) b.el.addEventListener('focusin', () => { if (!b.on) scrollTo({ top: scrollFor(lerp(Math.max(b.from, b.chapter), Math.min(b.to, b.chapter + .98), .5)) }) })
+for (const b of beats) b.el.addEventListener('focusin', () => { if (!b.on && b.chapter <= LAST) goStep(b.chapter) })
 
 // --- taking a run back
 
@@ -301,19 +378,10 @@ $$('[data-try]').forEach(b => b.addEventListener('click', () => { askedBy = true
 function typing(at) {
   if (at < 5.6 || at > 7.2) { if (askedBy) { askedBy = false; field.value = '' } if (last && at < 5.6) { field.value = ''; look('') } return }
   if (askedBy) return
-  const n = still ? say.query.length : Math.round(span(at, 6.16, 6.36) * say.query.length), text = say.query.slice(0, n)
+  const n = still ? say.query.length : Math.round(span(at, 6.36, 6.62) * say.query.length), text = say.query.slice(0, n)
   if (field.value !== text) field.value = text
   look(text)
 }
-
-// --- the passkey
-
-let approved = false
-function approval(at) {
-  const yes = still ? at >= 7.64 : at > REPLY + .675 * PART
-  if (yes !== approved) { approved = yes; $('#ask').classList.toggle('yes', yes) }
-}
-$('#approve').addEventListener('click', () => film ? go(REPLY + .885 * PART, 5200) : $('#ask').classList.add('yes'))
 
 // --- the program itself
 
@@ -361,7 +429,7 @@ try {
   await Promise.all([document.fonts.load('600 40px "Atkinson Next"', 'Aä€'), document.fonts.load('400 40px "Atkinson Next"', 'Aä€')])
   world.print(lang, LETTER[lang], ANSWER[lang])
   fit()
-  T = place()
+  whereabouts(); step = clamp(Math.round(position), 0, LAST); second = STEPS[step]; T = place()
   if (T > .5) film.intro = 1
   // the first picture compiles the shaders; only then does the page give its headline to the film
   world.render(Object.assign(film.frame(still ? 0 : T, 0, view, still)))
