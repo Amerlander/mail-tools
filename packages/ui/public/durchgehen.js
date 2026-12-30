@@ -192,8 +192,7 @@ async function arbeite() {
   if (arbeitet) return
   arbeitet = true
   const summe = { moved: 0, gone: 0, starred: 0, folders: new Set(), runs: [], fehler: [] }
-  const seit = new Date().toISOString()
-  const uhr = setInterval(() => { const t = $('#vo-tresor'); if (t) t.textContent = tresorHinweis({ phase: 'passwort', startedAt: seit }) }, 1000)
+  const uhr = setInterval(() => { const t = $('#vo-tresor'); if (t) t.textContent = tresorHinweis({ phase: 'passwort' }) }, 1000)
   const erledigt = []
   while (schlange.length) {
     const auftraege = schlange

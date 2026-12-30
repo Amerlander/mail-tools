@@ -43,13 +43,13 @@ func (v *Vault) confirm(ks KeyStore, mode string) error {
 	return ks.Confirm(lang.T("die Passwörter deiner Postfächer entsperren"))
 }
 
-func (v *Vault) initKeychain(mode string) (string, error) {
+func (v *Vault) initKeychain(mode string) (string, []byte, error) {
 	ks, err := v.keys()
 	if err != nil {
-		return "", err
+		return "", nil, err
 	}
 	if err := v.confirm(ks, mode); err != nil {
-		return "", err
+		return "", nil, err
 	}
 	key, id := make([]byte, 32), make([]byte, 6)
 	rand.Read(key)
@@ -57,21 +57,20 @@ func (v *Vault) initKeychain(mode string) (string, error) {
 	name := "vault-" + hex.EncodeToString(id) // each vault its own: a second data folder does not take the key of the first
 	check, err := seal(key, "ok")
 	if err != nil {
-		return "", err
+		return "", nil, err
 	}
 	if err := ks.Save(name, key); err != nil {
-		return "", err
+		return "", nil, err
 	}
-	err = v.write(jsonx.NewObject().Set("version", 1.0).Set("mode", mode).Set("keyName", name).Set("check", check).Set("entries", jsonx.NewObject()))
+	err = v.create(jsonx.NewObject().Set("version", 1.0).Set("mode", mode).Set("keyName", name).Set("check", check).Set("entries", jsonx.NewObject()))
 	if err != nil {
 		ks.Delete(name)
-		return "", err
+		return "", nil, err
 	}
-	v.key = key
 	if mode == modeTouchID {
-		return lang.T("Tresor angelegt (Schutz: Touch ID oder Mac-Passwort)."), nil
+		return lang.T("Tresor angelegt (Schutz: Touch ID oder Mac-Passwort)."), key, nil
 	}
-	return lang.T("Tresor angelegt (Schutz: Schlüsselbund, ohne Abfrage)."), nil
+	return lang.T("Tresor angelegt (Schutz: Schlüsselbund, ohne Abfrage)."), key, nil
 }
 
 func (v *Vault) keychainKey(vault *jsonx.Object) ([]byte, error) {

@@ -33,6 +33,7 @@ import (
 	"runtime"
 	"strings"
 	"sync"
+	"time"
 	"unicode/utf16"
 
 	"golang.org/x/crypto/scrypt"
@@ -104,9 +105,78 @@ type Vault struct {
 	DPAPI func(encrypt bool, input string) (string, error)
 	// Keys keeps the key of the modes keychain and touchid. Default: the keychain of macOS.
 	Keys KeyStore
+	// Front brings the window of Windows Hello before all others; false: there is none, or Windows did not allow it. Default: frontPrompt.
+	Front func() bool
 
-	mu  sync.Mutex
-	key []byte // entsperrter Schluessel (hello, master), gilt bis zum Programmende
+	// Two locks, so that nobody who only wants to know which accounts there are waits for an answer of the owner:
+	// opening is held by whoever opens the vault, for as long as the question is on the screen; mu guards the file and what
+	// follows, and only ever for a moment. Take opening before mu.
+	opening  sync.Mutex
+	mu       sync.Mutex
+	key      []byte    // entsperrter Schluessel (hello, master), gilt bis zum Programmende
+	question *Question // the vault is being opened just now
+}
+
+// Question is what the owner is being asked, so that the vault can be opened.
+type Question struct {
+	Mode  string    // of the vault: hello, touchid, keychain, master
+	Since time.Time // when opening it began; the window comes a moment later, and in mode keychain mostly none does
+}
+
+// Question: the vault waits for an answer of the owner; nil if it does not. It never waits itself.
+func (v *Vault) Question() *Question {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	if v.question == nil {
+		return nil
+	}
+	q := *v.question
+	return &q
+}
+
+// ToFront brings the open question before all other windows, which only works with Windows Hello.
+func (v *Vault) ToFront() bool {
+	if q := v.Question(); q == nil || q.Mode != "hello" {
+		return false
+	}
+	if v.Front != nil {
+		return v.Front()
+	}
+	return frontPrompt()
+}
+
+// asks runs fn, which brings up a question and returns the key, and keeps that key. Call it with opening held.
+func (v *Vault) asks(mode string, fn func() ([]byte, error)) ([]byte, error) {
+	v.mu.Lock()
+	v.question = &Question{Mode: mode, Since: time.Now()}
+	v.mu.Unlock()
+	var key []byte
+	defer func() {
+		v.mu.Lock()
+		defer v.mu.Unlock()
+		v.question = nil
+		if key != nil {
+			v.key = key
+		}
+	}()
+	k, err := fn()
+	if err == nil {
+		key = k
+	}
+	return key, err
+}
+
+func (v *Vault) openKey() []byte {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	return v.key
+}
+
+// snapshot reads the file.
+func (v *Vault) snapshot() (*jsonx.Object, error) {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	return v.read()
 }
 
 // Open: <home>/vault.json, ueberschreibbar mit MAIL_CORE_VAULT.
@@ -224,16 +294,22 @@ func helloKey(sig string) ([]byte, error) {
 
 // --- Schluessel
 
+// masterKey: the key of the open vault; else it is opened, which may ask the owner. Whoever comes meanwhile waits for the same answer.
 func (v *Vault) masterKey(vault *jsonx.Object) ([]byte, error) {
-	if v.key != nil {
-		return v.key, nil
+	if key := v.openKey(); key != nil {
+		return key, nil
 	}
+	v.opening.Lock()
+	defer v.opening.Unlock()
+	if key := v.openKey(); key != nil {
+		return key, nil
+	}
+	return v.asks(vault.Str("mode"), func() ([]byte, error) { return v.unlock(vault) })
+}
+
+func (v *Vault) unlock(vault *jsonx.Object) ([]byte, error) {
 	if inKeychain(vault.Str("mode")) {
-		key, err := v.keychainKey(vault)
-		if err == nil {
-			v.key = key
-		}
-		return key, err
+		return v.keychainKey(vault)
 	}
 	if vault.Str("mode") == "hello" {
 		keyName := vault.Str("keyName")
@@ -251,7 +327,6 @@ func (v *Vault) masterKey(vault *jsonx.Object) ([]byte, error) {
 		if _, err := open(key, vault.Obj("check")); err != nil {
 			return nil, lang.Error("Hello-Schluessel passt nicht zum Tresor (neu angelegt?)")
 		}
-		v.key = key
 		return key, nil
 	}
 	master := os.Getenv("MAIL_SORTER_MASTER")
@@ -268,7 +343,6 @@ func (v *Vault) masterKey(vault *jsonx.Object) ([]byte, error) {
 	if _, err := open(key, vault.Obj("check")); err != nil {
 		return nil, lang.Error("Master-Passwort falsch")
 	}
-	v.key = key
 	return key, nil
 }
 
@@ -298,103 +372,122 @@ func (v *Vault) BestMode() string {
 // Init legt den Tresor an (mode: hello, dpapi, keychain, touchid, sonst master). Rueckgabe: Meldung fuer die Oberflaeche. The vault is open
 // after that: whoever just created it is not asked again for the first password.
 func (v *Vault) Init(mode string) (string, error) {
-	v.mu.Lock()
-	defer v.mu.Unlock()
-	existing, err := v.read()
+	v.opening.Lock()
+	defer v.opening.Unlock()
+	existing, err := v.snapshot()
 	if err != nil {
 		return "", err
 	}
 	if existing != nil {
 		return "", lang.Error("vault.json existiert schon (zum Neuanlegen die Datei loeschen)")
 	}
+	v.mu.Lock()
 	v.key = nil
+	v.mu.Unlock()
+	if mode == "dpapi" {
+		if runtime.GOOS != "windows" {
+			return "", lang.Error("DPAPI gibt es nur unter Windows (hier bleibt der Modus master)")
+		}
+		vault := jsonx.NewObject().Set("version", 1.0).Set("mode", mode).Set("entries", jsonx.NewObject())
+		return lang.T("Tresor angelegt (Modus dpapi, an dein Windows-Konto gebunden)."), v.create(vault)
+	}
+	if mode != "hello" && !inKeychain(mode) {
+		mode = "master"
+	}
+	msg := ""
+	_, err = v.asks(mode, func() (key []byte, err error) {
+		msg, key, err = v.init(mode)
+		return key, err
+	})
+	return msg, err
+}
+
+// create writes the new vault.
+func (v *Vault) create(vault *jsonx.Object) error {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	return v.write(vault)
+}
+
+// init makes a vault that has a key: the message for the interface, and the key.
+func (v *Vault) init(mode string) (string, []byte, error) {
 	switch mode {
 	case modeKeychain, modeTouchID:
 		return v.initKeychain(mode)
 	case "hello":
 		c := make([]byte, 32)
 		if _, err := rand.Read(c); err != nil {
-			return "", err
+			return "", nil, err
 		}
 		challenge := base64.StdEncoding.EncodeToString(c)
 		keyName, err := newKeyName()
 		if err != nil {
-			return "", err
+			return "", nil, err
 		}
 		first, err := v.helloSign(challenge, true, keyName) // legt den Hello-Schluessel an
 		if err != nil {
-			return "", err
+			return "", nil, err
 		}
 		second, err := v.helloSign(challenge, false, keyName)
 		if err != nil {
-			return "", err
+			return "", nil, err
 		}
 		if first != second {
-			return "", lang.Error("Hello-Signatur ist nicht deterministisch, Modus hello nicht nutzbar")
+			return "", nil, lang.Error("Hello-Signatur ist nicht deterministisch, Modus hello nicht nutzbar")
 		}
 		key, err := helloKey(first)
 		if err != nil {
-			return "", err
+			return "", nil, err
 		}
 		check, err := seal(key, "ok")
 		if err != nil {
-			return "", err
+			return "", nil, err
 		}
 		vault := jsonx.NewObject().Set("version", 1.0).Set("mode", mode).Set("keyName", keyName).
 			Set("challenge", challenge).Set("check", check).Set("entries", jsonx.NewObject())
-		if err := v.write(vault); err != nil {
-			return "", err
+		if err := v.create(vault); err != nil {
+			return "", nil, err
 		}
-		v.key = key
-		return lang.T("Tresor angelegt (Modus hello, Schluessel in Windows Hello)."), nil
-	case "dpapi":
-		if runtime.GOOS != "windows" {
-			return "", lang.Error("DPAPI gibt es nur unter Windows (hier bleibt der Modus master)")
-		}
-		vault := jsonx.NewObject().Set("version", 1.0).Set("mode", mode).Set("entries", jsonx.NewObject())
-		return lang.T("Tresor angelegt (Modus dpapi, an dein Windows-Konto gebunden)."), v.write(vault)
+		return lang.T("Tresor angelegt (Modus hello, Schluessel in Windows Hello)."), key, nil
 	}
 	master, err := v.ask(lang.T("Neues Master-Passwort: "))
 	if err != nil {
-		return "", err
+		return "", nil, err
 	}
 	if len(utf16.Encode([]rune(master))) < 8 { // Laenge wie in JavaScript (UTF-16-Einheiten)
-		return "", lang.Error("Master-Passwort mindestens 8 Zeichen")
+		return "", nil, lang.Error("Master-Passwort mindestens 8 Zeichen")
 	}
 	again, err := v.ask(lang.T("Wiederholen: "))
 	if err != nil {
-		return "", err
+		return "", nil, err
 	}
 	if master != again {
-		return "", lang.Error("Eingaben stimmen nicht ueberein")
+		return "", nil, lang.Error("Eingaben stimmen nicht ueberein")
 	}
 	s := make([]byte, 16)
 	if _, err := rand.Read(s); err != nil {
-		return "", err
+		return "", nil, err
 	}
 	salt := base64.StdEncoding.EncodeToString(s)
 	key, err := deriveKey(master, salt)
 	if err != nil {
-		return "", err
+		return "", nil, err
 	}
 	check, err := seal(key, "ok")
 	if err != nil {
-		return "", err
+		return "", nil, err
 	}
 	kdf := jsonx.NewObject().Set("salt", salt).Set("N", float64(scryptN)).Set("r", float64(scryptR)).Set("p", float64(scryptP))
 	vault := jsonx.NewObject().Set("version", 1.0).Set("mode", "master").Set("kdf", kdf).Set("check", check).Set("entries", jsonx.NewObject())
-	if err := v.write(vault); err != nil {
-		return "", err
+	if err := v.create(vault); err != nil {
+		return "", nil, err
 	}
-	v.key = key
-	return lang.T("Tresor angelegt (Modus master)."), nil
+	return lang.T("Tresor angelegt (Modus master)."), key, nil
 }
 
 // Set speichert das Passwort eines Kontos (ersetzt ein vorhandenes).
 func (v *Vault) Set(account, password string) error {
-	v.mu.Lock()
-	defer v.mu.Unlock()
-	vault, err := v.read()
+	vault, err := v.snapshot()
 	if err != nil {
 		return err
 	}
@@ -416,6 +509,14 @@ func (v *Vault) Set(account, password string) error {
 		if entry, err = seal(key, password); err != nil {
 			return err
 		}
+	}
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	if vault, err = v.read(); err != nil { // anew: while the owner was asked, another password may have been saved
+		return err
+	}
+	if vault == nil {
+		return lang.Error("Kein Tresor. Zuerst: node src/index.js vault init")
 	}
 	vault.Obj("entries").Set(account, entry)
 	return v.write(vault)
@@ -442,7 +543,8 @@ type Info struct {
 	Accounts []string `json:"accounts"`
 }
 
-// List: Modus und Konten mit Passwort, nil ohne Tresor. Entschluesselt nichts (keine Hello-Abfrage).
+// List: Modus und Konten mit Passwort, nil ohne Tresor. Entschluesselt nichts (keine Hello-Abfrage). It does not wait for an open question either:
+// nearly every page of the interface asks for this.
 func (v *Vault) List() (*Info, error) {
 	v.mu.Lock()
 	defer v.mu.Unlock()
@@ -461,10 +563,11 @@ func (v *Vault) List() (*Info, error) {
 // open, a question is on the screen already, or it is protected otherwise. It never waits. The keychain of the Mac counts as
 // none: it asks only once after an update, and nobody can know that before.
 func (v *Vault) WillAsk() string {
-	if !v.mu.TryLock() {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	if v.question != nil {
 		return ""
 	}
-	defer v.mu.Unlock()
 	vault, err := v.read()
 	if err != nil || vault == nil || v.key != nil {
 		return ""
@@ -481,10 +584,11 @@ func (v *Vault) WillAsk() string {
 // Locked: the next Get asks somebody for something, the system or for the master password, or a question is on the screen already. For what goes on by itself
 // in the background and must not bring up a question. It never waits.
 func (v *Vault) Locked() bool {
-	if !v.mu.TryLock() {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	if v.question != nil {
 		return true
 	}
-	defer v.mu.Unlock()
 	vault, err := v.read()
 	if err != nil || vault == nil || v.key != nil {
 		return false
@@ -501,9 +605,7 @@ func (v *Vault) Locked() bool {
 
 // Get liefert das Passwort aus dem Tresor; ok=false, wenn es keinen Tresor oder Eintrag gibt.
 func (v *Vault) Get(account string) (password string, ok bool, err error) {
-	v.mu.Lock()
-	defer v.mu.Unlock()
-	vault, err := v.read()
+	vault, err := v.snapshot()
 	if err != nil || vault == nil {
 		return "", false, err
 	}

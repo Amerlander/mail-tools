@@ -57,6 +57,12 @@
   </div>
 
   <main id="inhalt" tabindex="-1">
+    <!-- The vault waits for an answer of the owner (tresorfrage.js); it stays in sight -->
+    <div id="tresor-frage" class="fassung wartet" role="status" hidden>
+      <span data-symbol="schluessel"></span>
+      <p id="tresor-frage-text"></p>
+      <button type="button" id="tresor-vorn">Nach vorn holen</button>
+    </div>
     <div id="fassung" class="fassung" role="status" hidden>
       <p id="fassung-text"></p>
       <a id="fassung-neues" target="_blank" rel="noopener" hidden>Was ist neu</a>

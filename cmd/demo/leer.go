@@ -36,14 +36,37 @@ const (
 	helloDa         = "da"                 // --hello: set up
 	helloFehlt      = "fehlt"              // not set up
 	helloAbgebroche = "abbruch"            // the first dialog is cancelled, the next one is not
+	helloWartet     = "wartet"             // the first dialog lies behind the browser until it is brought forward
 )
 
 // demoHello puts an invented Windows Hello into the vault: the real one is never asked, and no key of it is made or replaced.
 func demoHello(v *vault.Vault, art string) error {
-	if art != helloDa && art != helloFehlt && art != helloAbgebroche {
-		return fmt.Errorf("--hello %s: %s, %s oder %s", art, helloDa, helloFehlt, helloAbgebroche)
+	switch art {
+	case helloDa, helloFehlt, helloAbgebroche, helloWartet:
+	default:
+		return fmt.Errorf("--hello %s: %s, %s, %s oder %s", art, helloDa, helloFehlt, helloAbgebroche, helloWartet)
 	}
 	v.HelloCheck = func() (bool, error) { return art != helloFehlt, nil }
+	if art == helloWartet {
+		var asked atomic.Bool
+		front := make(chan struct{}, 1)
+		v.Front = func() bool {
+			select {
+			case front <- struct{}{}:
+			default:
+			}
+			return true
+		}
+		v.HelloSign = func(string, bool, string) (string, error) {
+			if !asked.Swap(true) {
+				fmt.Fprintln(os.Stderr, "Das nachgestellte Windows Hello wartet: „Nach vorn holen“ im Hinweis der Oberfläche bestätigt es")
+				<-front
+				time.Sleep(1500 * time.Millisecond) // the finger
+			}
+			return demoSignature, nil
+		}
+		return nil
+	}
 	abgebrochen := false
 	v.HelloSign = func(string, bool, string) (string, error) {
 		time.Sleep(time.Second)
@@ -54,10 +77,12 @@ func demoHello(v *vault.Vault, art string) error {
 			abgebrochen = true
 			return "", vault.ErrHelloCanceled
 		}
-		return "ZGVtbw==", nil
+		return demoSignature, nil
 	}
 	return nil
 }
+
+const demoSignature = "ZGVtbw=="
 
 // leereAuskunft finds the test servers of --leer, and says of Outlook and Gmail what is known without the internet.
 func leereAuskunft(t *ohneTest, n int, store *accounts.Store, places *search.PlaceStore) (func(context.Context, string) (discover.Server, error), error) {

@@ -7,6 +7,7 @@ import { SYSTEM, setzeSystemTexte } from './system.js'
 import { ladeOrdnerBilder } from './bausteine.js'
 import { auftaktZeigen } from './auftakt.js'
 import { umzugAngebot, umzugFragen, umzugNachricht } from './umzug.js'
+import './tresorfrage.js' // before the pages: a question may be open already
 
 const BEREICHE = ['uebersicht', 'postfaecher', 'assistent', 'regeln', 'newsletter', 'archiv', 'einstellungen', 'agenten', 'einrichtung']
 

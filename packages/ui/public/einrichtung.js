@@ -330,11 +330,11 @@ function zeigeVerbinden() {
     if (!host.value.trim()) return falsch(host, 'Der Mailserver fehlt noch. Er steht in der Hilfe deines Anbieters, meist als „IMAP-Server“.')
     if (!passwort.value) return falsch(passwort, 'Bitte das Passwort eintragen.')
     await schutzDa
-    const wartet = setTimeout(() => {
-      lage.textContent = { hello: 'Windows Hello fragt vielleicht gerade. Das Fenster liegt evtl. hinter dem Browser (Alt+Tab).',
-        touchid: 'Der Mac fragt vielleicht gerade nach Touch ID oder dem Passwort. Das Fenster liegt evtl. hinter dem Browser.',
-        master: 'Das Master-Passwort legst du in einem eigenen Fenster fest. Es liegt evtl. hinter dem Browser (Alt+Tab).' }[modus] ?? 'Der Mailserver lässt sich Zeit …'
-    }, 3000)
+    let sek = 0
+    const uhr = setInterval(() => { // first the mail server, then the vault, for which the page says at the top who is asked
+      const text = stand.tresor || ++sek < 3 ? '' : 'Der Mailserver lässt sich Zeit …'
+      if (lage.textContent !== text) lage.textContent = text
+    }, 1000)
     try {
       st = await beschaeftigt(ok, 'Verbinde …', () => api('/api/einrichtung/verbinden', { method: 'POST',
         body: { user: user.value.trim(), host: host.value.trim(), port: port.value, password: passwort.value, mode: modus ?? SYSTEM.schutz, another: neuesKonto } }))
@@ -342,7 +342,7 @@ function zeigeVerbinden() {
       if (!e.status || e.status === 401 || e.status >= 500) throw e
       return zeigeFehler(e)
     } finally {
-      clearTimeout(wartet)
+      clearInterval(uhr)
       lage.textContent = ''
     }
     passwort.value = ''
