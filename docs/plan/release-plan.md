@@ -1,6 +1,6 @@
 # Plan: a public repository with releases, and updates from them
 
-As of 2026-12-30: W1 to W3 are done. The repository is public, with a new history; the releases and the product page are not yet. What is still missing is under “Before publishing”. Basis: a look through all files and the whole history of this repository, and
+As of 2026-12-30: the repository, the releases 1.0.0 and 1.0.1 and the product page are public. Still open is the update in an account that has never seen Mail-Tools (W4). Basis: a look through all files and the whole history of this repository, and
 Transcribe, which already updates itself from its releases.
 
 ## Goal
@@ -70,14 +70,14 @@ Release:
 - [x] Notes in both languages.
 - [x] A guide for the Mac, in German and English, in a package with the app. Written from the program and Apple's own pages; nobody has followed it on a Mac yet, which
   the first release built on GitHub makes possible (only that one is sealed).
-- [ ] **Open:** the workflow has run once on GitHub. Tried on a Windows computer on 2026-12-29: the notes, all programs, both packages
-  and the unsealed Mac app, and the release step against a stand-in for `gh`. The seal of the app and the release itself need GitHub.
-- [ ] **Owner:** still no Apple developer account? To be looked at again at the first release (“Decisions”).
+- [x] The workflow has run on GitHub. The first run stopped at four tests that took the owner's computer for granted (time zone, an autostart entry, long folder names); nothing was published by it.
+- [x] No Apple developer account for now (owner, 2026-12-30).
 
 Product page:
 
 - [x] Read once more against the program right before it goes online (2026-12-30): what goes out, the providers, the methods, the number of rules, the check every week and the deletion period are as it says.
-- [ ] **Owner:** GitHub Pages switched on, and the page announced after the first release (W4).
+- [x] GitHub Pages switched on, after the first release (W4).
+- [ ] **Owner:** the page announced.
 
 ## Order
 
@@ -114,8 +114,9 @@ W2 before W3, W3 before W4. W1 stands alone.
     to use Mail-Tools, with the download first; the description for whoever works on it is [`docs/program.md`](../program.md).
   - [x] **Landing:** work lands on the local `main` as before (`"land": "main"` in `.obeya/settings.json`; with a repository on GitHub it would otherwise become a pull request), and with `"push": true`
     Obeya then pushes `main`, never forced. The `post-merge` hook goes on installing into the program folder.
-  - **Product page:** in the repository's settings, Pages gets "GitHub Actions" as its source; `.github/workflows/pages.yml` then publishes `site/`
+  - [x] **Product page:** in the repository's settings, Pages gets "GitHub Actions" as its source; `.github/workflows/pages.yml` then publishes `site/`
     (`docs/program.md` "Product page"). Its download links lead to the newest release, for Windows to the package with the guide, so the page is announced only after the first one.
-  - **First release,** then a second one: a downloaded first version has to update itself to the second from the real GitHub.
+  - [x] **First release,** then a second one: a downloaded first version has to update itself to the second from the real GitHub. 1.0.0 did so on the owner's computer, in an empty
+    folder (2026-12-30): after „Jetzt suchen“ it downloaded and checked 1.0.1, which changes nothing else, restarted, and the open page went on with it.
 
   Done when: that second step has worked on a computer or in an account that has never seen Mail-Tools.
