@@ -27,7 +27,8 @@ Never bring names, addresses, customers or projects of real people into this rep
   true: a change to what it describes changes the page, in English (`index.html`) and German (`js/words.js`).
   Its texts are direct and personal, never in the style of an AI: the reader is “you” („du“), we are “we” („wir“), instead of impersonal sentences about “it” or the program.
   When a view changes that a picture there or in the guide (`docs/guide`) shows, take that picture anew with `go run ./cmd/shots <name>` (`-list` shows the names;
-  one of the guide is taken in both languages). The guide exists in German (`anleitung.html`) and English (`guide.html`): change both.
+  one of the guide is taken in both languages). For the film at the top of the page it is `go run ./cmd/shots -film` (the pictures that stand for it, when a scene changes) and
+  `go run ./cmd/shots -film -check` (whether a swipe is still one step). The guide exists in German (`anleitung.html`) and English (`guide.html`): change both.
   Each is the guide for Windows and for the Mac: where they differ, `<!--windows-->PC<!--mac Mac-->` (`docs/program.md` “Handing it on”).
 - The interface speaks German and English (`docs/program.md` "Languages"). Texts are written in German in the source, as ever; every new or changed one also gets its line in
   `packages/ui/en.json` (pages) or `internal/lang/en.json` (Go, said through `lang.T`, `lang.Errorf`, `lang.Error` or `lang.Word`). `go run ./cmd/texts` names what is missing. Look at a changed

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -58,12 +59,12 @@ type browser struct {
 	address string // of its WebSocket
 }
 
-// startBrowser: in the language of the pictures, for what the browser itself writes into a page (an empty date field).
-func startBrowser(ctx context.Context, exe, profile string, l lang.Language) (*browser, error) {
-	p, err := start(exec.Command(exe, "--headless=new", "--remote-debugging-port=0", "--remote-allow-origins="+origin, "--user-data-dir="+profile,
+// startBrowser: in the language of the pictures, for what the browser itself writes into a page (an empty date field). flags: more of its switches.
+func startBrowser(ctx context.Context, exe, profile string, l lang.Language, flags ...string) (*browser, error) {
+	p, err := start(exec.Command(exe, append(flags, "--headless=new", "--remote-debugging-port=0", "--remote-allow-origins="+origin, "--user-data-dir="+profile,
 		"--no-first-run", "--no-default-browser-check", "--disable-extensions", "--disable-sync", "--disable-background-networking", "--disable-component-update",
 		"--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows", // several pages at once
-		"--hide-scrollbars", "--mute-audio", "--force-color-profile=srgb", "--lang="+string(l), "about:blank"))
+		"--hide-scrollbars", "--mute-audio", "--force-color-profile=srgb", "--lang="+string(l), "about:blank")...))
 	if err != nil {
 		return nil, fmt.Errorf("%s does not start: %w", exe, err)
 	}
@@ -79,6 +80,26 @@ func startBrowser(ctx context.Context, exe, profile string, l lang.Language) (*b
 		return nil, err
 	}
 	return nil, fmt.Errorf("%s does not answer", exe)
+}
+
+// quit asks the browser to close, and ends it if it does not. On a busy computer one that has drawn the film takes up to a minute to vanish when it is ended
+// at once, and its folder cannot be deleted until then.
+func (b *browser) quit() {
+	if ws, err := websocket.Dial(b.address, "", origin); err == nil {
+		websocket.JSON.Send(ws, map[string]any{"id": 1, "method": "Browser.close"})
+		defer ws.Close()
+	}
+	gone := make(chan struct{})
+	go func() { b.cmd.Wait(); close(gone) }()
+	wait := func() {
+		select {
+		case <-gone:
+		case <-time.After(10 * time.Second):
+		}
+	}
+	wait()
+	b.tree.End() // also what it has left behind
+	wait()
 }
 
 // page is a tab with cookies and storage of its own, over a connection of its own: commands go one after the other.
@@ -97,10 +118,18 @@ type window struct {
 	scale         float64
 }
 
+// view is how the browser shows a page.
+type view struct {
+	window
+	mac    bool   // it says that it runs on a Mac
+	phone  bool   // it is one, with a finger instead of a mouse
+	motion bool   // things may move; else the page is asked to keep still
+	script string // runs in the page before its own ones, after page.js
+}
+
 const cdpTimeout = 30 * time.Second // for one command
 
-// open: mac makes the browser say that it runs on a Mac.
-func (b *browser) open(ctx context.Context, url string, w window, mac bool) (p *page, err error) {
+func (b *browser) open(ctx context.Context, url string, l view) (p *page, err error) {
 	ws, err := websocket.Dial(b.address, "", origin)
 	if err != nil {
 		return nil, fmt.Errorf("the browser does not answer: %w", err)
@@ -123,23 +152,29 @@ func (b *browser) open(ctx context.Context, url string, w window, mac bool) (p *
 		return nil, err
 	}
 	p.session = r.SessionID
-	if mac {
+	if l.mac {
 		if err = p.call("Emulation.setUserAgentOverride", map[string]any{
 			"userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36", "platform": "MacIntel",
 			"userAgentMetadata": map[string]any{"platform": "macOS", "platformVersion": "15.0.0", "architecture": "arm", "model": "", "mobile": false}}, nil); err != nil {
 			return nil, err
 		}
 	}
+	motion := "reduce"
+	if l.motion {
+		motion = "no-preference"
+	}
 	for _, c := range []struct {
 		method string
 		params map[string]any
 	}{
-		{"Emulation.setDeviceMetricsOverride", map[string]any{"width": w.width, "height": w.height, "deviceScaleFactor": w.scale, "mobile": false}},
+		{"Emulation.setDeviceMetricsOverride", map[string]any{"width": l.width, "height": l.height, "screenWidth": l.width, "screenHeight": l.height,
+			"deviceScaleFactor": l.scale, "mobile": l.phone}},
+		{"Emulation.setTouchEmulationEnabled", map[string]any{"enabled": l.phone}},
 		{"Emulation.setEmulatedMedia", map[string]any{"features": []any{
-			map[string]any{"name": "prefers-color-scheme", "value": "light"}, map[string]any{"name": "prefers-reduced-motion", "value": "reduce"}}}},
+			map[string]any{"name": "prefers-color-scheme", "value": "light"}, map[string]any{"name": "prefers-reduced-motion", "value": motion}}}},
 		{"Emulation.setFocusEmulationEnabled", map[string]any{"enabled": true}},
 		{"Page.enable", map[string]any{}}, // else the next one does nothing
-		{"Page.addScriptToEvaluateOnNewDocument", map[string]any{"source": helpers}},
+		{"Page.addScriptToEvaluateOnNewDocument", map[string]any{"source": helpers + l.script}},
 		{"Page.navigate", map[string]any{"url": url}},
 	} {
 		if err = p.call(c.method, c.params, nil); err != nil {
@@ -160,13 +195,7 @@ func (p *page) close() {
 
 // call sends one command and waits for its answer. Events in between do not matter here.
 func (p *page) call(method string, params map[string]any, result any) error {
-	p.id++
-	p.ws.SetDeadline(time.Now().Add(cdpTimeout))
-	msg := map[string]any{"id": p.id, "method": method, "params": params}
-	if p.session != "" {
-		msg["sessionId"] = p.session
-	}
-	err := websocket.JSON.Send(p.ws, msg)
+	err := p.send(method, params)
 	for err == nil {
 		var a struct {
 			ID     int
@@ -188,6 +217,17 @@ func (p *page) call(method string, params map[string]any, result any) error {
 		return p.ctx.Err()
 	}
 	return fmt.Errorf("%s: %w", method, err)
+}
+
+// send sends one command without waiting for its answer, which the next call passes over.
+func (p *page) send(method string, params map[string]any) error {
+	p.id++
+	p.ws.SetDeadline(time.Now().Add(cdpTimeout))
+	msg := map[string]any{"id": p.id, "method": method, "params": params}
+	if p.session != "" {
+		msg["sessionId"] = p.session
+	}
+	return websocket.JSON.Send(p.ws, msg)
 }
 
 // eval runs an expression in the page, waits for its promise and reads its value.
@@ -249,9 +289,18 @@ func (p *page) picture(s shot) ([]byte, error) {
 	if clip == nil {
 		return nil, fmt.Errorf("the part to cut out, %s to %s, is not there", s.cut.from, s.cut.to)
 	}
-	params := map[string]any{"format": "png", "clip": map[string]any{"x": clip.X, "y": clip.Y, "width": clip.Width, "height": clip.Height, "scale": 1}}
-	if filepath.Ext(s.file) == ".webp" {
-		params["format"], params["quality"] = "webp", webpQuality
+	return p.capture(s.file, map[string]any{"clip": map[string]any{"x": clip.X, "y": clip.Y, "width": clip.Width, "height": clip.Height, "scale": 1}})
+}
+
+// capture: as the ending of the file says, the window or what params cut out of it.
+func (p *page) capture(file string, params map[string]any) ([]byte, error) {
+	switch path.Ext(file) {
+	case ".webp":
+		params["format"], params["quality"] = "webp", quality
+	case ".jpg":
+		params["format"], params["quality"] = "jpeg", quality
+	default:
+		params["format"] = "png"
 	}
 	var r struct{ Data []byte }
 	err := p.call("Page.captureScreenshot", params, &r)

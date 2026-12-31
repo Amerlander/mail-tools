@@ -181,6 +181,22 @@ computer. With reduced motion, after the pause button, or on a computer that is 
 `img/top.jpg` and following stand for it, one for each step and `download.jpg` for the end (`-tall` for phones). They are screenshots of the film without its texts, in English, 1600 × 1000 and
 720 × 1410, and need taking again when a scene changes. `share.jpg` (1200 × 630) is the picture that others see when they get a link to the page.
 
+`?film=1` keeps the film moving where the page would show stills because the processor draws alone or the picture is too slow, as in a browser without a window; reduced motion and the
+pause button still count. It needs WebGL2 all the same: a device without a suitable one, such as the Android emulator, shows only the pictures, with `?film=1` and with `?level` too.
+
+Two commands are for whoever works on the film. They serve `site/` themselves, without a demo, and need only Chrome or Edge:
+
+```
+go run ./cmd/shots -film            the pictures of all steps and of the end, in both sizes
+go run ./cmd/shots -film copy find  only these; the names are the ids of the chapters in index.html
+go run ./cmd/shots -film -out <f>   into another folder, to look at them
+go run ./cmd/shots -film -check     swipes through the film and checks that each swipe is one step
+```
+
+The pictures are stills, as with reduced motion. If the browser cannot draw the film, the command says so and leaves the old pictures. `-check` uses the wheel in a desktop window and
+a finger on a phone-sized page: once forwards through the six steps to the page below, once back, and two swipes in a hurry, which are one step. It prints for each swipe where it
+led and ends with an error when that is not the next step. That takes about a minute, without a graphics card ten or more. It says nothing about Safari, whose engine (WebKit) it cannot drive: try that by hand.
+
 The screens of the program (`img/*.webp`) stand in `index.html` in both languages, the English ones as `*-en.webp`. `style.css` displays those in the language of the page, and the browser
 only loads what is displayed; so the script in the head sets the language before the first picture is there, and changing it loads each picture once at most.
 

@@ -203,11 +203,13 @@ function stillButton() {
   b.setAttribute('aria-pressed', still); b.setAttribute('aria-label', say.still); root.classList.toggle('still', still)
 }
 $('#still').addEventListener('click', () => { still = !still; store.set('mt-still', still ? '1' : '0'); stillButton(); stop = null; second = STEPS[step]; T = place() })
+// ?film=1 keeps the film moving however slowly it is drawn, to look at it and to check it (docs/program.md)
+const forced = new URLSearchParams(location.search).get('film') === '1'
 const hold = () => { still = true; stop = null; stillButton() }
 // a picture that the processor has to draw alone is far too slow to move
 const drawn = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true })
 const drawer = drawn && drawn.getParameter(drawn.getExtension('WEBGL_debug_renderer_info')?.UNMASKED_RENDERER_WEBGL ?? drawn.RENDERER)
-if (!drawn || /swiftshader|llvmpipe|softpipe|basic render/i.test(drawer)) still = true
+if (!forced && (!drawn || /swiftshader|llvmpipe|softpipe|basic render/i.test(drawer))) still = true
 drawn?.getExtension('WEBGL_lose_context')?.loseContext()
 calm.addEventListener('change', () => { still = calm.matches; stillButton(); stop = null })
 // when nothing may move, the steps are pictures
@@ -282,7 +284,7 @@ function tick(now) {
       strain = slow / frames > 27 ? strain + 1 : 0
       if (strain === 2 && !fixed) {
         strain = 0
-        if (slow / frames > (level > 1 ? 120 : 250)) hold()
+        if (!forced && slow / frames > (level > 1 ? 120 : 250)) hold()
         else if (level < LEVELS.length - 1) { level = slow / frames > 60 ? 3 : level + 1; world.q = LEVELS[level]; fit() }
       }
       slow = frames = 0

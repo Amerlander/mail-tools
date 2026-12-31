@@ -51,7 +51,7 @@ var (
 	wide  = window{1120, 1600, 1.5}
 )
 
-const webpQuality = 82
+const quality = 82 // of a .webp or .jpg
 
 // The product page and the guide each show the same pictures in both languages, so whoever renews one after a change of the program renews the other
 // as well.

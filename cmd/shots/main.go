@@ -11,6 +11,12 @@
 //	go run ./cmd/shots -list            their names
 //	go run ./cmd/shots -out <folder>    into another folder
 //
+// The film of the product page is no view of the program and needs no demo; -film is for it (film.go):
+//
+//	go run ./cmd/shots -film            the pictures that stand for it where it cannot be drawn (site/img/*.jpg)
+//	go run ./cmd/shots -film copy find  only these
+//	go run ./cmd/shots -film -check     swipes through it and says whether each swipe is one step
+//
 // If a view does not come up, its old picture stays, the others are still taken, and the command ends with an error.
 package main
 
@@ -41,12 +47,15 @@ func main() {
 	list := flag.Bool("list", false, "only show the names")
 	in := flag.String("lang", "", "only the pictures in this language: de or en")
 	out := flag.String("out", "", "write the pictures into this folder instead of replacing those in the repository")
+	film := flag.Bool("film", false, "the film of the product page: take the pictures that stand for it, those with these names or all")
+	check := flag.Bool("check", false, "with -film: swipe through it instead, in Chrome or Edge (not in Safari), and check that each swipe is one step")
 	flag.Usage = func() {
-		fmt.Fprintln(os.Stderr, "go run ./cmd/shots [-lang de|en] [-out <folder>] [<name> ...]\ngo run ./cmd/shots -list")
+		fmt.Fprintln(os.Stderr, "go run ./cmd/shots [-lang de|en] [-out <folder>] [<name> ...]\ngo run ./cmd/shots -list\n"+
+			"go run ./cmd/shots -film [-out <folder>] [<name> ...]\ngo run ./cmd/shots -film -list\ngo run ./cmd/shots -film -check")
 		flag.PrintDefaults()
 	}
 	flag.Parse()
-	if *list {
+	if *list && !*film {
 		for _, s := range shots {
 			fmt.Printf("%-12s %-27s go run ./cmd/demo %s\n", s.name(), s.file, s.demo)
 		}
@@ -54,7 +63,11 @@ func main() {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	if err := run(ctx, *in, *out, flag.Args()); err != nil {
+	work := func() error { return run(ctx, *in, *out, flag.Args()) }
+	if *film || *check {
+		work = func() error { return runFilm(ctx, filmTask{*film, *check, *list, *in, *out, flag.Args()}) }
+	}
+	if err := work(); err != nil {
 		stop()
 		fmt.Fprintln(os.Stderr, "Error:", err)
 		os.Exit(1)
@@ -202,7 +215,7 @@ func takeGroup(ctx context.Context, b *browser, exe, dir string, group []shot, d
 }
 
 func take(ctx context.Context, b *browser, url string, s shot) ([]byte, error) {
-	p, err := b.open(ctx, url+s.hash, s.window, s.mac)
+	p, err := b.open(ctx, url+s.hash, view{window: s.window, mac: s.mac})
 	if err != nil {
 		return nil, err
 	}
