@@ -172,20 +172,6 @@ func (s *server) vorschlaegeLassen(w http.ResponseWriter, r *http.Request) {
 	sendJSON(w, 200, map[string]any{"ok": true})
 }
 
-// vorschlagMail: where the preview finds a mail: its ID in the search index, for /api/suche/mail/{id}. Without one it is not backed up yet.
-func (s *server) vorschlagMail(w http.ResponseWriter, r *http.Request) {
-	q := r.URL.Query()
-	var id int64
-	if s.Search != nil {
-		var err error
-		if id, err = s.Search.MailID(q.Get("account"), q.Get("messageId")); err != nil {
-			sucheFehler(w, err)
-			return
-		}
-	}
-	sendJSON(w, 200, map[string]any{"id": id})
-}
-
 // vorgeschlagen: the mails to go through as offeneMails gives them, to load one from the mail server.
 func (s *server) vorgeschlagen() ([]sorter.AsideMail, error) {
 	all, err := sorter.Suggestions(s.StateDir, time.Now())

@@ -27,6 +27,8 @@ func (s *server) agentenRouten(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/passkeys/signatur/{id}", s.signatur)
 	mux.HandleFunc("GET /api/agenten/protokoll", s.agentenProtokoll)
 	mux.HandleFunc("POST /api/agenten/protokoll/{id}/zurueck", s.protokollZurueck)
+	mux.HandleFunc("GET /api/agenten/entwuerfe/{key}", s.entwurfAnsicht)
+	mux.HandleFunc("POST /api/agenten/entwuerfe/{key}/postfach", s.entwurfPostfach)
 	mux.HandleFunc("GET /api/anfragen", s.anfragenGet)
 	mux.HandleFunc("GET /api/anfragen/{id}/inhalt", s.anfrageInhalt)
 	mux.HandleFunc("POST /api/anfragen/{id}", s.anfrageAntwort)

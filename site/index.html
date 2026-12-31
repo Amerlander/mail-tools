@@ -46,66 +46,48 @@
 </header>
 
 <main>
-  <section class="chapter" id="top" style="--h:150" data-tone="night">
+  <section class="chapter" id="top" data-tone="night">
     <div class="stage hero">
-      <div class="beat" data-out=".52">
+      <div class="beat">
         <h1 data-gl="17.2" data-w="h1">1,683 mails.
 One of them matters.</h1>
-        <p data-w="lead">We built Mail-Tools to keep your inbox clean and all your mail backed up. It runs on your own computer, by rules you can read. You don’t need an account with us, or an AI.</p>
+        <p data-w="lead">Mail-Tools keeps your inbox clean and brings a copy of every mail to your own computer. You don’t need an account with us, or an AI.</p>
         <p class="doors"><a class="main" data-download href="https://github.com/Amerlander/mail-tools/releases/latest" data-w="dl">Download</a> <span data-w="works">Free and open source. For Windows and Mac, with the mailbox you have.</span></p>
       </div>
     </div>
   </section>
 
-  <section class="chapter" id="look" style="--h:190" data-tone="night">
+  <section class="chapter" id="look" data-tone="night">
     <div class="stage middle">
-      <div class="beat hole" data-in=".2" data-out=".93">
-        <h2 data-w="look">First, have a look.</h2>
-        <p data-w="lookp">You start with a dry run. Every mail gets a stamp with the folder it would go to, and nothing moves until you say so.</p>
+      <div class="beat hole">
+        <h2 data-w="look">Bring order to the flood.</h2>
+        <p data-w="lookp">You start with a dry run. Every mail gets a stamp with the folder it would go to. Nothing moves until you say so.</p>
       </div>
     </div>
   </section>
 
-  <section class="chapter" id="sort" style="--h:260" data-tone="day">
+  <section class="chapter" id="sort" data-tone="day">
     <div class="stage left">
-      <div class="beat" data-in=".34" data-out="1.02">
+      <div class="beat">
         <h2 data-w="sort">Then you get your inbox back.</h2>
-        <p data-w="sortp">Rules put newsletters into Reading, receipts into Orders and statements into Money. Bills you still have to pay and people you know stay where you see them, and so do login codes while you need them.</p>
-      </div>
-    </div>
-  </section>
-
-  <section class="chapter" id="undo" style="--h:170" data-tone="day">
-    <div class="stage right">
-      <div class="beat" data-in=".18" data-out=".86">
-        <h2 data-w="undo">Changed your mind? Take it back.</h2>
-        <p data-w="undop">You can undo every run, and your mails go back to where they were. If just one landed in the wrong place, move it with a click and make a rule for the next one.</p>
+        <p data-w="sortp">Rules did the sorting, and you can read and change every one of them. Nina’s letter stays in front. Not what you wanted? Take it all back.</p>
         <p class="doors"><button class="main" id="undo-run" type="button" data-w="undob">Undo this run</button> <span id="undo-state" role="status"></span></p>
       </div>
     </div>
   </section>
 
-  <section class="chapter" id="copy" style="--h:210" data-tone="vault">
+  <section class="chapter" id="copy" data-tone="vault">
     <div class="stage top">
-      <div class="beat" data-in=".34" data-out=".97">
-        <h2 data-w="copy">Your backup is on your own disk.</h2>
-        <p data-w="copyp">You get every mail as a plain file with its attachments, in folders you can open without Mail-Tools. Pick a second drive or a network folder, and each backup goes there too.</p>
+      <div class="beat">
+        <h2 data-w="copy">Bring your mails home.</h2>
+        <p data-w="copyp">There’s a copy of every mail on your own disk, year by year. The original stays in your mailbox.</p>
       </div>
     </div>
   </section>
 
-  <section class="chapter" id="check" style="--h:190" data-tone="vault">
-    <div class="stage top">
-      <div class="beat" data-in=".1" data-out=".86">
-        <h2 data-w="check">Your backup gets a check-up every week.</h2>
-        <p data-w="checkp">Files go bad, and usually you find out on the day you need them. So Mail-Tools compares each one with the day it was saved. If one is broken, you can bring the good version back from your second copy.</p>
-      </div>
-    </div>
-  </section>
-
-  <section class="chapter" id="find" style="--h:260" data-tone="vault">
+  <section class="chapter" id="find" data-tone="vault">
     <div class="stage find">
-      <div class="beat" data-in=".08" data-out=".8">
+      <div class="beat">
         <h2 data-w="find">Now find Nina’s letter.</h2>
         <div class="search">
           <label for="q" data-w="findl">Search the archive below you</label>
@@ -118,29 +100,50 @@ One of them matters.</h1>
     </div>
   </section>
 
-  <section class="chapter" id="reply" style="--h:600" data-tone="gold">
-    <div class="stage left reply">
-      <div class="beat" data-in=".165" data-out=".355">
-        <h2 data-w="open">There it is.</h2>
-        <p data-w="openp">You search all your mailboxes while you type, attachments too, by file name and by what is written in them. Typos are fine, and it works without internet, because your mails are right there on your disk.</p>
-      </div>
-      <div class="beat" data-in=".39" data-out=".63">
-        <h2 data-w="agent">Need a hand with the reply?</h2>
-        <p data-w="agentp">So far you haven’t needed an AI for anything. If you’d like one, let Claude Code or another agent search your mails and write the draft. You switch that on yourself and approve it with your passkey.</p>
-        <div class="ask" id="ask">
-          <p><b>Claude Code</b> <span data-w="wants">wants to save a draft to Nina Albers.</span></p>
-          <button type="button" class="main" id="approve"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 11.5a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM11 12.5L19.5 4M16 7.5l3 3"/></svg><span data-w="approve">Approve with passkey</span></button>
-          <p class="done" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5.5 12.5l4.3 4.3 8.7-9.3"/></svg><span data-w="approved">Approved. The draft is in your mail program.</span></p>
-        </div>
-      </div>
-      <div class="beat" data-in=".645" data-out="1.1">
-        <h2 data-w="send">Only you can send it.</h2>
-        <p data-w="sendp">You’ll find the draft in your own mail program. No agent can send a mail or delete one, and whatever else it changes, you can take back.</p>
+  <section class="chapter" id="file" data-tone="gold">
+    <div class="stage left file">
+      <div class="beat">
+        <h2 data-w="open">There it is. As a file that belongs to you.</h2>
+        <ul class="papers">
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8.5L19 7.5V21H6zM14 3v5h5M8.5 12.5h8v5h-8zM8.5 12.5l4 3 4-3"/></svg><b>Nina.eml</b><span data-w="eml">The original, for any mail program</span></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8.5L19 7.5V21H6zM14 3v5h5M9 12h7M9 15h7M9 18h4"/></svg><b>Nina.md</b><span data-w="md">The text, to read and search</span></li>
+        </ul>
       </div>
     </div>
   </section>
 
+  <div class="rest">
   <div class="paper" id="program">
+    <section class="each" aria-labelledby="each-h">
+      <h2 id="each-h" data-w="each">This happens to every new mail.</h2>
+      <div class="route">
+        <ol class="stations">
+          <li><h3 data-w="e1">It arrives.</h3><p data-w="e1p">As always, in the mailbox you have.</p></li>
+          <li><h3 data-w="e2">A copy comes to you.</h3><p data-w="e2p">As a file on your own disk.</p></li>
+          <li id="third"><h3>A rule files the original.</h3><p>What matters stays in your inbox.</p></li>
+        </ol>
+        <fieldset class="choice">
+          <legend data-w="choose">You choose for each mailbox</legend>
+          <label><input type="radio" name="method" value="0"><span data-w="m1">Only back it up</span></label>
+          <label><input type="radio" name="method" value="1"><span data-w="m2">Sort only the copies</span></label>
+          <label><input type="radio" name="method" value="2" checked><span data-w="m3">Sort the mailbox too</span></label>
+          <p id="moves" role="status"></p>
+        </fieldset>
+      </div>
+    </section>
+
+    <section class="plain" aria-labelledby="check-h">
+      <h2 id="check-h" data-w="check">Your backup gets a check-up every week.</h2>
+      <p class="intro" data-w="checkp">Files go bad, and usually you find out on the day you need them. So Mail-Tools compares each one with the day it was saved. If you like, each backup also goes to a second drive or a network folder. If a file is broken, you get the good version back from there.</p>
+    </section>
+
+    <section class="plain" aria-labelledby="agent-h">
+      <h2 id="agent-h" data-w="agent">You don’t need an AI. If you’d like one, it can help.</h2>
+      <div class="sides">
+        <div><h3 data-w="ai1">The assistant suggests rules</h3><p data-w="ai1p">It looks at who writes to you, asks when it isn’t sure and suggests rules. You try them out and decide. After that they work without it.</p></div>
+        <div><h3 data-w="ai2">Your agent can search and draft</h3><p data-w="ai2p">Let Claude Code or another agent search your mails and write drafts. You switch that on yourself and approve it with your passkey. Only you can send a mail.</p></div>
+      </div>
+    </section>
     <section class="ledger" aria-labelledby="ledger-h">
       <h2 id="ledger-h" data-w="led">Your mail is yours.
 We never get to see it.</h2>
@@ -218,17 +221,17 @@ We never get to see it.</h2>
         <details><summary data-w="q6">Does it replace my mail program?</summary><p data-w="a6">No, keep the one you like. You go on reading and writing there, and Mail-Tools looks after the rest: a clean inbox, the backup, finding old mails, moving to another mailbox.</p></details>
         <details><summary data-w="q1">Does it work with my mailbox?</summary><p data-w="a1">Yes, if it offers IMAP. Gmail, iCloud, Yahoo and T-Online want an app password, and with GMX and WEB.DE you have to switch IMAP on first; we show you how. Outlook.com, Hotmail and Microsoft 365 don’t work yet, because they only let programs in through a sign-in that we haven’t built.</p></details>
         <details><summary data-w="q7">Can my mailbox stay the way it is?</summary><p data-w="a7">Yes. You choose for each mailbox: we only back it up, we sort just the copies on your computer, or we sort the mailbox too, so you see the folders in your mail program and on your phone. In the first two, Mail-Tools can’t move a single mail on your server. You can change your mind at any time.</p></details>
-        <details><summary data-w="q2">Will it delete anything?</summary><p data-w="a2">Not on its own. Sorting moves mails between folders, and a backup leaves your server as it is. If you want to free space there, you can keep only the last 1, 2, 3 or 5 years on the server. Older mails then stay in your backup. We tell you how many that is and ask you before it happens.</p></details>
-        <details><summary data-w="q8">Can I read the archive without Mail-Tools?</summary><p data-w="a8">Yes. Every mail has a folder of its own, with the original (.eml) for a mail program, its text (.md) and its attachments as a ZIP. Open the archive in Obsidian or a text editor, and you can read and search it there. Just don’t change the files: they are your backup, and our weekly check would report it.</p></details>
+        <details><summary data-w="q2">Will it delete anything?</summary><p data-w="a2">Not on its own. Sorting moves mails between folders, and a backup leaves your server as it is. If you want to free space there, you can keep only the last 1, 2, 3 or 5 years on the server, just not with Gmail. Older mails then stay in your backup. We tell you how many that is and ask you before it happens. The backup keeps everything too, unless you set a limit there. Even then we show you the old mails first and delete them only when you confirm it.</p></details>
+        <details><summary data-w="q8">Can I read the archive without Mail-Tools?</summary><p data-w="a8">Yes. Every mail has a folder of its own, with the original (.eml) for a mail program, its text (.md) and its attachments. Open the archive in Obsidian: you see sender, date and folder as properties, can filter by them, and open the attachments from the text. Any text editor works too. Write your own notes into the texts if you like; we never overwrite them. Just leave the originals as they are: they are your backup, and our weekly check would report a change.</p></details>
         <details><summary data-w="q3">Why does my computer warn me at the first start?</summary><p data-w="a3">Because we haven’t signed the program; a certificate costs money every year. On Windows choose “More info”, then “Run anyway”. On a Mac allow it once under System Settings, Privacy &amp; Security. If you’d rather look first, the source is on GitHub.</p></details>
         <details><summary data-w="q4">What if my computer is off?</summary><p data-w="a4">Then nothing runs. If you missed a run, it comes shortly after the next start.</p></details>
       </div>
     </section>
   </div>
 
-  <section class="chapter end" id="download" style="--h:240" data-tone="fir">
+  <section class="chapter end" id="download" data-tone="fir">
     <div class="stage left">
-      <div class="beat" data-in=".04" data-out="2">
+      <div class="beat">
         <h2 data-gl="30" data-w="end">One mail left.
 Go and answer Nina.</h2>
         <p class="doors"><a class="main" data-download href="https://github.com/Amerlander/mail-tools/releases/latest" data-w="dl">Download</a></p>
@@ -237,6 +240,8 @@ Go and answer Nina.</h2>
     </div>
     <footer><p data-w="foot">People, senders and mails on this page are invented. The film is drawn live in your browser by code written for it, without a library, a video or a tracker.</p></footer>
   </section>
+  </div>
 </main>
+<nav class="steps" id="steps" data-w-label="steps" aria-label="Steps of the film"></nav>
 </body>
 </html>

@@ -121,20 +121,18 @@
   <div class="bk-schutz">
     <div role="group" aria-labelledby="t-kopie">
       <h3 id="t-kopie">Zweite Kopie</h3>
+      <div id="kp-ort"></div>
+      <div id="kp-lauf" class="fortschritt" hidden>
+        <div class="fortschritt-kopf">
+          <p id="kp-titel" aria-live="polite"></p>
+          <button type="button" id="kp-anhalten">Anhalten</button>
+        </div>
+        <progress id="kp-balken" max="1" aria-labelledby="kp-titel"></progress>
+        <p class="laufzeit" id="kp-zahl"></p>
+        <p class="laufzeit" id="kp-rest"></p>
+      </div>
       <div id="kp-stand"></div>
       <div id="kp-frist" class="kp-frist" hidden>
-        <label>Auf diesem Rechner behalten
-          <select id="kp-monate" aria-describedby="kp-monate-hinweis">
-            <option value="0">alle Mails</option>
-            <option value="1">Mails des letzten Monats</option>
-            <option value="3">Mails der letzten 3 Monate</option>
-            <option value="6">Mails der letzten 6 Monate</option>
-            <option value="12">Mails der letzten 12 Monate</option>
-            <option value="24">Mails der letzten 2 Jahre</option>
-            <option value="60">Mails der letzten 5 Jahre</option>
-          </select>
-        </label>
-        <p id="kp-monate-hinweis" class="hinweis"></p>
         <label>Dateien der Kopie prüfen
           <select id="kp-abstand" aria-describedby="kp-abstand-hinweis">
             <option value="week">wöchentlich</option>
@@ -148,7 +146,7 @@
         <label>Ordner auf einem anderen Laufwerk oder im Netz
           <input id="kp-ordner" type="text" autocomplete="off" spellcheck="false" placeholder="E:\Mail-Kopie oder \\server\ordner" data-mac-placeholder="/Volumes/Festplatte/Mail-Kopie" aria-describedby="kp-hinweis">
         </label>
-        <p id="kp-hinweis" class="hinweis">Jede Sicherung kommt danach auch dorthin. In der Kopie wird nie etwas gelöscht, und beschädigte Dateien kommen nicht hinein.</p>
+        <p id="kp-hinweis" class="hinweis">Jede Sicherung kommt danach auch dorthin. Gelöscht wird dort nur, was du ausdrücklich bestätigst, und beschädigte Dateien kommen nicht hinein.</p>
         <div class="knopf-zeile">
           <button type="submit" id="kp-ok">Kopie einrichten</button>
           <button type="button" id="kp-abbrechen" hidden>Abbrechen</button>
@@ -156,6 +154,7 @@
         </div>
       </form>
       <div id="kp-knoepfe" class="knopf-zeile" hidden>
+        <button type="button" id="kp-weiter" hidden>Fortsetzen</button>
         <button type="button" id="kp-nochmal" hidden>Jetzt erneut versuchen</button>
         <button type="button" id="kp-pruefen" class="leise">Kopie jetzt prüfen</button>
         <button type="button" id="kp-aendern" class="leise">Ordner ändern</button>
@@ -166,6 +165,30 @@
       <div id="dp-stand"><p class="hinweis">Lade Stand …</p></div>
       <p class="hinweis">Findet im Backup auf diesem Rechner Mails, die fehlen, beschädigt oder verändert sind. Läuft einmal in der Woche von selbst.</p>
       <button type="button" id="dp-pruefen">Jetzt prüfen</button>
+    </div>
+    <!-- fristen.js: beside the other two, below them on a narrow page -->
+    <div id="bk-fristen" class="bk-fristen" role="group" aria-labelledby="t-fristen" data-teil="fristen" hidden>
+      <h3 id="t-fristen">Wie lange Mails bleiben</h3>
+      <p class="hinweis">Gezählt ab dem Datum der Mail.</p>
+      <h4>Auf dem Server</h4>
+      <div id="fr-server"></div>
+      <h4 class="fr-alle">Für alle Postfächer</h4>
+      <div id="fr-backup"></div>
+      <p class="hinweis fr-ende">Was noch auf dem Server liegt, bleibt auch im Backup. Ältere Mails löschen wir erst, wenn du es bestätigst.</p>
+      <div id="fr-stand"></div>
+    </div>
+  </div>
+
+  <!-- alter.js -->
+  <div id="bk-alter" class="blatt" role="group" aria-labelledby="t-alter" hidden>
+    <h3 id="t-alter">Alter und Speicherplatz</h3>
+    <p id="al-summe"></p>
+    <div class="al-teile">
+      <div id="al-bild"></div>
+      <div>
+        <div id="al-grenzen"></div>
+        <p class="hinweis">Höchstens so viel Platz wird frei, wenn Mails nur so lange bleiben.</p>
+      </div>
     </div>
   </div>
 

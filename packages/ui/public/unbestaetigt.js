@@ -1,19 +1,31 @@
 // „Ansehen“ beside a new sender on the overview: a dialog with the mails of one new sender as the backup has them, and the decision
 // below, so that nobody has to look for the mail in the archive and then come back. One that is not backed up yet comes from the mail server.
-// The same dialog leafs through the mails of „Zum Durchgehen“ (durchgehen.js).
-import { $, el, api, beschaeftigt, fokusRetten, guard, knopf, kontoName, mails as mailsText, tresorFrage, zahl } from './gemeinsam.js'
-import { anhaenge, darstellung, ersteDarstellung, inhalt, kopfzeilen } from './mailvorschau.js'
+// The same dialog leafs through the mails of „Zum Durchgehen“ (durchgehen.js). It is the mail window (mailfenster.js) with something to decide.
+import { $, api, beschaeftigt, fokusRetten, guard, knopf, mails as mailsText } from './gemeinsam.js'
 import { ordnerMarke } from './bausteine.js'
+import { blaettern, mailLeser, oeffneVonAbsender, seitenliste } from './mailfenster.js'
 import { suchen } from './suche.js'
 
 const dlg = $('#unbestaetigt-dialog')
 let absender = null // as the overview has it
 let mails = [] // GET /api/unbestaetigt/mails of each account, the newest first there, with their account
 let stelle = 0 // the one shown
-let dran = 0 // an answer for another mail than the one wanted by now is dropped
+let dran = 0 // the mails of a sender that is no longer the one here are dropped
 let laufend = false // the decision is under way
 let entschieden = null
 let durchgehen = null // instead of absender: { weg, lassen } for the mails of „Zum Durchgehen“
+
+const leser = mailLeser({
+  box: $('#un-mail'), titel: $('#un-titel'),
+  hole: async (m) => {
+    // The overview does not know whether a mail to go through is backed up
+    if (durchgehen) m.id ??= (await api(`/api/suche/stelle?${new URLSearchParams({ account: m.account, messageId: m.messageId })}`)).id
+    return m.id ? api(`/api/suche/mail/${m.id}`) : null
+  },
+  vomServer: m => () => api('/api/unbestaetigt/mail', { method: 'POST', body: { account: m.account, messageId: m.messageId, ...(durchgehen ? { suggested: true } : { spam: !!absender.spam }) } }),
+})
+const liste = seitenliste(i => zeigeMail(i))
+$('#un-flaeche').prepend(liste.element)
 
 /** What the button for „genuine“ is called: one's own address makes no rule, so there is no sender to vouch for */
 export const echtText = a => (a.spam ? 'Ist echt' : a.own ? 'In den Posteingang' : 'Absender ist echt')
@@ -28,31 +40,45 @@ export async function oeffneUnbestaetigt(a, beiWort) {
   stelle = 0
   fehler('')
   zeigeFuss()
+  setzeListe()
   $('#un-titel').textContent = a.subject || '(ohne Betreff)'
-  warte()
+  leser.warte()
   dlg.showModal()
   $('#un-titel').focus()
   const nr = ++dran
+  const wer = { from: a.name ? `${a.name} <${a.address}>` : a.address, konten: a.accounts }
   try {
     const listen = await Promise.all(a.accounts.map(async account =>
-      (await api(`/api/unbestaetigt/mails?${new URLSearchParams({ account, address: a.address, ...(a.spam ? { spam: 1 } : {}) })}`)).map(m => ({ ...m, account }))))
+      (await api(`/api/unbestaetigt/mails?${new URLSearchParams({ account, address: a.address, ...(a.spam ? { spam: 1 } : {}) })}`)).map(m => ({ from: wer.from, ...m, account }))))
     if (nr !== dran) return
     mails = listen.flat()
     zeigeFuss()
-    if (mails.length) await zeigeMail(0)
-    else hinweis('Von diesem Absender ist nichts mehr offen.')
+    setzeListe()
+    if (mails.length) zeigeMail(0)
+    else leser.hinweis(wer, 'Von diesem Absender ist nichts mehr offen.')
   } catch (e) {
-    if (nr === dran) hinweis(e.message, true)
+    if (nr === dran) leser.hinweis(wer, e.message, true)
   }
+}
+
+/** The mails at the side; one alone needs no list */
+function setzeListe() {
+  dlg.classList.toggle('einzeln', mails.length < 2)
+  if (mails.length < 2) return
+  const oben = liste.element.scrollTop
+  liste.setze([{ titel: durchgehen ? 'Zum Durchgehen' : absender.name || absender.address, mails: mails.map(m => ({ ...m, date: m.date ?? m.at })) }], stelle)
+  liste.element.scrollTop = oben // without the mail that was dealt with, it stays where it was
 }
 
 /** The mails of a group of „Zum Durchgehen“ (durchgehen.js), from the one at i on. Each word on a mail goes on to the next; weg(mail) and
     lassen(mail) carry it out meanwhile and throw if that fails. */
-export function oeffneDurchgehen(liste, i, { weg, lassen }) {
+export function oeffneDurchgehen(dort, i, { weg, lassen }) {
   absender = null
   durchgehen = { weg, lassen }
-  mails = liste.map(m => ({ ...m, von: m }))
+  mails = dort.map(m => ({ ...m, von: m }))
+  stelle = i
   fehler('')
+  setzeListe()
   dlg.showModal()
   zeigeMail(i)
   $('#un-titel').focus()
@@ -64,19 +90,10 @@ function weiter(tun, nr) {
   fehler('')
   tun(m.von).catch((e) => { if (dlg.open && durchgehen) fehler(`${m.subject || '(ohne Betreff)'}: ${e.message}`) })
   if (!mails.length) return dlg.close()
-  zeigeMail(Math.min(stelle, mails.length - 1))
+  stelle = Math.min(stelle, mails.length - 1)
+  setzeListe()
+  zeigeMail(stelle)
   $('#un-knoepfe').children[nr].focus()
-}
-
-const warte = () => $('#un-mail').replaceChildren(el('p', { className: 'hinweis', attrs: { role: 'status' } }, 'Lade Mail …'))
-
-/** What stands where the mail would, mehr below the text */
-function hinweis(text, istFehler = false, ...mehr) {
-  const wer = durchgehen ? mails[stelle].from : absender.name ? `${absender.name} <${absender.address}>` : absender.address
-  const konten = mails.length ? [mails[stelle].account] : absender.accounts
-  $('#un-mail').replaceChildren(
-    el('dl', { className: 'su-kopfzeilen' }, el('dt', {}, 'Von'), el('dd', {}, wer), el('dt', {}, 'Postfach'), el('dd', {}, konten.map(kontoName).join(', '))),
-    el('p', { className: `ergebnis ${istFehler ? 'fehler' : 'teil'}`, attrs: { role: istFehler ? 'alert' : 'status' } }, text), ...mehr)
 }
 
 function fehler(text) {
@@ -84,69 +101,16 @@ function fehler(text) {
   $('#un-fehler').hidden = !text
 }
 
-async function zeigeMail(i) {
-  const nr = ++dran
+function zeigeMail(i) {
   stelle = i
   if (durchgehen) zeigeFuss() // it names the folder of this one
   else zeigeBlaettern()
-  const mail = mails[i]
-  $('#un-titel').textContent = mail.subject || '(ohne Betreff)'
-  if (mail.geladen) return zeichneMail(mail.geladen)
-  warte()
-  try {
-    // The overview does not know whether a mail to go through is backed up
-    if (durchgehen) mail.id ??= (await api(`/api/vorschlaege/mail?${new URLSearchParams({ account: mail.account, messageId: mail.messageId })}`)).id
-    if (nr !== dran) return
-    if (!mail.id) return bieteLaden(mail, 'Diese Mail ist noch nicht im Backup. Mail-Tools kann sie vom Mailserver holen, dort bleibt sie ungelesen.')
-    const m = await api(`/api/suche/mail/${mail.id}`)
-    if (nr === dran) zeichneMail(m)
-  } catch (e) {
-    if (nr === dran) hinweis(e.message, true)
-  }
+  if (mails.length > 1) liste.markiere(i)
+  return leser.zeige(mails[i])
 }
 
-function zeichneMail(m) {
-  const st = ersteDarstellung(m)
-  const zeichne = () => $('#un-mail').replaceChildren(...[
-    kopfzeilen(m, { ordner: false }), darstellung(m, st, () => { zeichne(); fokusRetten($('#un-mail .su-umschalter [aria-pressed="true"]')) }), inhalt(m, st), anhaenge(m, 'un-anhaenge'),
-  ].filter(Boolean))
-  zeichne()
-  $('#un-mail').scrollTop = 0
-}
-
-/** A mail that is not backed up yet: from the mail server, but only on a click, because the vault may ask for Windows Hello */
-function bieteLaden(mail, text, istFehler = false) {
-  const nr = dran
-  const tresor = el('p', { className: 'hinweis', attrs: { role: 'status' } })
-  const k = knopf('Vom Mailserver laden', async () => {
-    const uhr = setInterval(() => { tresor.textContent = tresorFrage() }, 1000)
-    $('#un-mail').focus() // the button loses it
-    try {
-      mail.geladen = await beschaeftigt(k, 'Lade Mail …', () => api('/api/unbestaetigt/mail', { method: 'POST', body: { account: mail.account, messageId: mail.messageId, ...(durchgehen ? { suggested: true } : { spam: !!absender.spam }) } }))
-      if (dlg.open && mails[stelle] === mail) zeichneMail(mail.geladen) // also if the owner leafed on and came back meanwhile
-    } catch (e) {
-      if (nr !== dran) return
-      bieteLaden(mail, e.message, true)
-      if (document.activeElement === $('#un-mail')) $('#un-mail .un-laden button').focus()
-    } finally {
-      clearInterval(uhr)
-    }
-  }, '')
-  hinweis(text, istFehler, el('div', { className: 'un-laden' }, k, tresor))
-}
-
-/** Several mails: one after the other */
-function zeigeBlaettern() {
-  const box = $('#un-blaettern')
-  box.hidden = mails.length < 2
-  if (box.hidden) return box.replaceChildren()
-  const zu = (text, i) => {
-    const k = knopf(text, () => { zeigeMail(i); fokusRetten([...box.querySelectorAll('button')].find(x => !x.disabled)) })
-    k.disabled = !mails[i]
-    return k
-  }
-  box.replaceChildren(el('span', { className: 'zahl', attrs: { role: 'status' } }, `Mail ${zahl(stelle + 1)} von ${zahl(mails.length)}`), zu('Vorige', stelle - 1), zu('Nächste', stelle + 1))
-}
+/** Without room for the list at the side */
+const zeigeBlaettern = () => blaettern($('#un-blaettern'), stelle, mails.length, zeigeMail)
 
 function zeigeFuss() {
   zeigeBlaettern()
@@ -168,7 +132,7 @@ function zeigeFuss() {
     return k
   }
   $('#un-knoepfe').replaceChildren(
-    knopf('Im Archiv suchen', () => { dlg.close(); suchen(absender.address) }),
+    knopf('Alle Mails des Absenders', guard(() => oeffneVonAbsender(absender.address, (address) => { dlg.close(); suchen(address) }))),
     knopf('Schließen', () => dlg.close()),
     wort(echtText(absender), true), wort(spamText(absender), false))
 }
@@ -197,6 +161,6 @@ async function entscheide(genuine, k) {
 dlg.addEventListener('cancel', (e) => { if (laufend) e.preventDefault() })
 dlg.addEventListener('close', () => {
   dran++
-  $('#un-mail').replaceChildren() // the frame of the mail goes too
+  leser.leere()
   if (durchgehen) fokusRetten($('#vo-titel') ?? $('#ue-titel')) // the row it was opened from may be gone
 })

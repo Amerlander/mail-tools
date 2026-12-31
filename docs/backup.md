@@ -10,7 +10,7 @@ Konten kommen aus `accounts.json` im Datenordner von Mail-Tools (alle außer den
 2. `backup.config.json` im Datenordner von Mail-Tools mit `{ "dataDir": "..." }` (relativer Pfad gilt relativ zum Datenordner; die Datei ist nicht im Git und wird nicht automatisch angelegt)
 3. `MAIL` im Datenordner von Mail-Tools
 
-Darin pro Konto: `<konto>/<IMAP-Ordnerpfad>/<Mail-Ordner>/` mit `<name>.eml`, `<name>.md`, `assets/` und bei Anhängen `<name>.zip`,
+Darin pro Konto: `<konto>/<IMAP-Ordnerpfad>/<Mail-Ordner>/` mit `<name>.eml`, `<name>.md`, `assets/` und bei Anhängen `attachments/` (“The text and the attachments”),
 dazu `<konto>_state.json` (Zustand), `<konto>_index.jsonl` (Duplikat-Index) und die Dateien des Nachsortierens.
 Ein IMAP-Ordnername, der aus dem Kontoordner herausführen würde (`..`), wird nicht gesichert.
 
@@ -86,9 +86,26 @@ Ordner ohne `.eml` (sehr alte Sicherungen nur mit `.md`) kennt der Index nicht; 
 **When a mail counts as saved:** if it was written in this run, or its index entry points to a folder that still exists and holds an `.eml`. A draft or a version in the trash does not vouch for the mail that was sent, nor a version in the trash for the current draft or for another version in the trash (see “Drafts”).
 If the folder is missing, the mail is saved anew and the entry updated. If saving or the entry fails, a folder begun is removed and the mail counts as not saved.
 
-**Markdown** (`markdown.go`): Die `.md` ist nur zum Anschauen, kein Code liest sie. Kopf mit Mailbox, From, To, Subject, Date und Anhängen (`[Dateiname](cid)`), darunter der Text.
-HTML-Mails gehen durch html-to-markdown (vorher fallen `<style>` und Stylesheet-Links weg), Mails ohne HTML bekommen den Text unverändert; scheitert die Umwandlung, steht der Text da.
-Alte `.md` bleiben unangetastet.
+**The text and the attachments** (`markdown.go`, `texts.go`): the `.eml` is the mail. The `.md` and the files beside it are made from it, to be read in Obsidian or any editor; the program itself reads only the `.eml`.
+
+- **Properties:** the `.md` begins with a YAML head: `subject`, `from`, `to` and `cc` (lists), `date` (`2026-10-31T08:15:00`, the time on this computer; left out if the mail has no valid one), `folder` (in the backup, with `/`),
+  `account` (the name of its folder) and, if the provider noted one, `spam`. The names are English in every language, so that a search in Obsidian does not depend on it. Every text is quoted, so nothing in a mail can add a property.
+- **Attachments** are files in `attachments/`, and the line `**Attachments:**` under the head links them (`./attachments/<name>`). Names are made safe for Windows, Mac and links; the same name twice gets a number. An image that stands in the
+  text lies there too, without a link. An attachment without a name, such as a forwarded mail, gets one (`attachment.eml`) and is linked.
+- **What stays in a ZIP** (`<name>.zip`, linked as “name (ZIP)”): files that run something when they are opened (`staysPacked`: programs, scripts, web pages, SVG, Office files with macros …), so that a click in a note never starts what a stranger
+  sent, and those the system does not let be written, as a virus scanner does.
+- **Body:** HTML goes through html-to-markdown (`<style>` and stylesheet links are dropped before), a mail without HTML keeps its text as it is, also if the conversion fails.
+
+**Mails saved before** (`reformTexts` in `texts.go`) had a list instead of the properties, links without a target, and all attachments in the ZIP. The upkeep brings them into the present form by itself, before it copies: three mails at a
+time, three minutes in a row, and the next run follows at once while something is left. A backup or re-sorting pauses it, and after a restart it goes on where it was.
+
+- The `.eml` is only read, and has to match its record; a damaged one is left to the check. The body of the `.md` stays word for word, also with images loaded then.
+- The ZIP goes only if it is as recorded and each of its files lies in `attachments/` with the same content. Otherwise it stays.
+- Until then a mail is backed up, checked, copied and searched like every other, so a backup may be converted in part, or not at all. A mail that is only in the second copy keeps the former form until it comes back.
+- When a mail moves, the next upkeep corrects the property `folder`, and nothing else.
+
+**Changes of the owner in a `.md`** stay for good: a text that was changed is never written anew, neither by the conversion nor after a move (its `folder` then names the former one, and the attachments of a mail from before stay in the ZIP). For mails from before there were records, a `.md` later than its `.eml` counts as changed unless it says exactly what
+the program would write. What the check makes of it is under “File check”.
 
 **Images on the internet and `assets/`** (`images.go`): the backup loads none unless the owner has switched on „Bilder aus dem Internet laden“ („Einstellungen › Programm“), because whoever loads one
 tells the sender that the address exists and the mail arrived. Off is the default, also for installations from before the switch, whose backup had always loaded them. The choice is `backup-images.json` in
@@ -101,8 +118,6 @@ Switched on, the images (`http`/`https` only) of newly saved mails go into the m
 - **anything on this computer or in the home network** (`internal/publicnet`, also used for unsubscribing): what counts is the address the connection really goes to, also after a redirect. There is no way through a proxy.
 
 Switching it off stops a running backup from loading more. `data:` images (also `cid:` images, which are put in when the mail is parsed) stay in the `.md` either way. Local paths in a mail are never read. `assets/` is always created.
-
-**ZIP:** `<name>.zip` enthält alle Anhänge mit Dateinamen (Namen bereinigt wie die Ordnernamen). Ohne solche Anhänge entsteht keine ZIP.
 
 ## The rules at the backup (`byrules.go`, `filing.go`, `resort.go`)
 
@@ -251,7 +266,7 @@ account says (`backup.stay`). Both are written down in `<konto>_vanished.jsonl`,
 
 ### The deletion period
 
-„Auf dem Server behalten“ at the method of a mailbox (`backup.serverMonths` in `accounts.json`, `internal/backup/clear.go`): all mails, or those of the last 1, 2, 3 or 5 years. What is older goes from the server for good, to free space there, and stays
+„Auf dem Server“ on the sheet „Wie lange Mails bleiben“ of the page „Backup“, for each mailbox (`backup.serverMonths` in `accounts.json`, `internal/backup/clear.go`): all mails, or those of the last 1, 2, 3 or 5 years. What is older goes from the server for good, to free space there, and stays
 in the backup where it lies. It is off until the owner switches it on, for each mailbox by itself, and goes with every method. Agents cannot set it.
 
 - **The question:** switching it on or shortening it asks the server first (`GET /api/konten/{name}/alte?months=`, only reading) and says how many mails go at once and before which date. `PATCH /api/konten/{name}` refuses it without `confirmDelete: true`.
@@ -309,7 +324,9 @@ line `mail-tools match` (`cmd/mail-tools/match.go`) says the same in words and w
 - `<konto>_unfiled.jsonl`: new mails still to be filed: `{"key"}`, before the mail itself is written (“The rules at the backup”). It goes when nothing is left, or when the account has another method.
 - `<konto>_deleted.jsonl`: mails Mail-Tools deleted on the server: `{"key","at","folder"}`, `folder` on the server, on the drive before the deletion begins (“A line before every deletion”).
 - `<konto>_vanished.jsonl`: mails that vanished from the server: `{"key","at","folder"[,"to"][,"before":true]}`, `folder` in the backup until then, `to` where it went (without it the mail stayed), `before` if it was gone before the first match.
-  In both `{"key","at","back":true}` takes the line back, because the mail was seen on the server again. If one of the two cannot be read, nothing is matched.
+- `<konto>_expired.jsonl`: mails deleted for good in the backup: `{"key","at","folder","path"}`, on the drive before the deletion begins (“The period of the last place”).
+- `<konto>_there.jsonl`: the mails that are on the server: `{"server","user","at","n"}`, then `n` times `{"key"}` as the last complete pass saw them, then those every sync saw since. Written anew by the next pass. The second copy leaves it out.
+  In the first three `{"key","at","back":true}` takes the line back, because the mail was seen on the server again. If one of these cannot be read, nothing is matched.
 
 Four files here are written anew instead of growing: `<konto>_sync.json` (“The fast sync”), `<konto>_folders.json` (“One path per folder”), `<konto>_match.json` (“The full match”:
 `{"server","user"[,"moves"][,"baseline"][,"matchedAt"][,"triedAt","error"][,"preview":{"at","moves","resorted"}][,"missing":{"at","n","of"[,"accepted"]}]}`) and `<konto>_follow.json`, up to where the backup followed the runs on the server:
@@ -320,7 +337,7 @@ numbers as well: a copy that takes the place of the backup may lack the newest m
 ## File check and second copy (`upkeep.go`, `filestate.go`, `check.go`, `copy.go`, `copycheck.go`, `repair.go`)
 
 Both work in the background after every backup, re-sorting and undo, one minute after the program starts and every ten minutes when
-something is due. One run at a time: first record what is not recorded yet, then the copy, then the check, last a portion of the
+something is due. One run at a time: first record what is not recorded yet, then bring texts into the present form (“Mails saved before”), then the copy, then the check, last a portion of the
 check of the second copy; a check started by hand comes first. They never hold up a backup or re-sorting: those pause them (within one file) and let them go on afterwards. A restart of the
 program does not wait for them either; they go on where they were.
 
@@ -329,7 +346,8 @@ backup writes the line when it saves the mail, with the checksum of the `.eml` t
 from before there were records are taken down once as they are; that run is the first check. Only appended to:
 `{"path","id","at","files":[{"n","s","h","m"}]}`, `{"path","from","at"}` (moved by re-sorting), `{"path","gone":true,"at"}` (accepted as
 missing), `{"path","cold":true|false,"at"}` (only in the second copy, or here again; with `id` and `files`
-the mail is recorded anew at the same time).
+the mail is recorded anew at the same time). The first kind may also say of the `.md` that it has the present form (`"form":2`), which folder it names (`"in"`) and that the owner changed it (`"own":true`);
+`"since"` is the first `at` of a mail that was recorded anew only for its text. Earlier versions of the program pass over these.
 
 **Check:** reads every recorded file and compares. By itself once a week, or with „Jetzt prüfen“. It repairs nothing by itself. Kinds:
 
@@ -337,6 +355,8 @@ the mail is recorded anew at the same time).
   sent under its Message-ID do not stand in for each other.
 - *damaged*: unreadable, empty, no longer the same mail, or other content although the modification time is as before.
 - *changed*: other content, written later.
+
+**A `.md` the owner changed is no finding:** other content, written later, and not only zeros. The check records it as it is now, marked as the owner's, and the second copy takes it over. A `.md` that is gone, or has other content under its former time, is reported like every other file, and so is any change to the `.eml` or an attachment.
 
 A folder moved by hand is recognised by its key. An `.eml` that is empty or only zeros is never recorded as intact. Findings are in
 `<konto>_check.json` (at most 500 per account, the rest is counted), on the overview and under „Backup“, with the place of the
@@ -359,11 +379,11 @@ as they are, and the second copy is only read.
 
 **Second copy:** a folder outside the backup folder (another drive, `\\server\folder`), chosen under „Backup“. Same layout as the
 backup folder, with its own `<konto>_files.jsonl` that says what is in it, so it can take the place of the backup. Settings and state are
-in `copy.json` in the data folder of Mail-Tools. Nothing in it is deleted or overwritten:
+in `copy.json` in the data folder of Mail-Tools. Nothing in it is overwritten, and nothing is deleted except what the owner confirmed (“The period of the last place”):
 
 - A file is copied only if it still has its recorded checksum. A mail with a damaged file is held back and reported at once.
 - A mail moved by re-sorting, or when folders were brought together, is moved in the copy too. A mail gone from the backup stays in the copy.
-- If a file with other content is in the way (an accepted change), it is set aside as `<name>.frueher-<time>`.
+- If a file with other content is in the way (an accepted change), it is set aside as `<name>.frueher-<time>`. Only a text the program made itself gives way to the converted one, and its ZIP goes as it did in the backup; every version of the owner is set aside.
 - A file gets its name only once it is complete and on the drive (`<name>.mt-tmp` until then).
 - Index and logs (re-sorting, restored mails, mails found on the server) only grow; if the one in the backup is not a continuation, the former one is set aside. Only
   `<konto>_state.json` and `<konto>_folders.json` are replaced.
@@ -371,6 +391,11 @@ in `copy.json` in the data folder of Mail-Tools. Nothing in it is deleted or ove
 The folder is recognised by `mail-tools-kopie.json`; without it nothing is written, because the drive letter may belong to another stick
 today. If the folder is out of reach, the backup succeeds as usual, and the overview says how many mails the copy lacks, as soon as it
 lacks any. A copy made by hand before is taken over: equal files are not written again.
+
+- **Progress:** first every account is compared with the copy, then the missing mails are copied. `running` in `GET /api/backup/files` counts all accounts together: `done` of `total` mails and `bytes` of `bytesTotal` are in the
+  copy, those of earlier runs included, and `left` says how many seconds it still takes at the pace so far (a sleep of the computer does not count). So the bar never starts anew after an interruption.
+- **Stopping:** „Anhalten“ stops all that is done with the copy (copying, mails that leave or come back, the check) until „Fortsetzen“, also after a restart: `stopped` in `copy.json`, `PUT /api/backup/copy` with `{stopped}`.
+  What is there stays, and so do the periods, but nothing leaves this computer meanwhile. The backup goes on, and the overview says how many mails the copy lacks. Only what the owner confirms on the overview is still deleted there.
 
 **Check of the second copy** (`copycheck.go`): compares the files in the copy with the copy's own records. „Dateien der Kopie prüfen“ under
 the folder of the copy says how often: weekly, monthly (the default) or quarterly (`checkEvery` in `copy.json`: `week`, `month`, `quarter`),
@@ -395,8 +420,11 @@ counted from the beginning of the last round. „Kopie jetzt prüfen“ starts a
   folder, valid only for this folder and this copy. API: `PUT /api/backup/copy` with `{checkEvery}`, `POST /api/backup/copy/check`, and
   `copy.check` in `GET /api/backup/files`.
 
-**Hot and cold** (`cold.go`): „Auf diesem Rechner behalten“ limits the backup folder (hot) to the mails of the last months; older ones are
-then only in the second copy (cold), which always has everything. `keepMonths` in `copy.json`, 0 (the default) keeps everything. A mail's
+**Age and space** (`ages.go`, `alter.js`): `GET /api/backup/ages` counts the mails and the size of their files by year, and what is older than each period one can choose, all of it and what of it is on this computer
+(`here`, `hereBytes`). It comes from the records alone, so no folder is walked and the copy is not asked, and is counted anew only when they change (while mails move, every 20 seconds at most). The date is the one the periods go by.
+
+**Hot and cold** (`cold.go`): „Auf diesem Rechner“ on the sheet „Wie lange Mails bleiben“ limits the backup folder (hot) to the mails of the last months; older ones are
+then only in the second copy (cold), which has everything that is in the backup. `keepMonths` in `copy.json`, 0 (the default) keeps everything. A mail's
 age goes by the date in the name of its folder, that is the date of the mail; without one, by the time it was recorded.
 
 - **Leaving** is a step of its own after the copy. A mail goes only if the records of the copy have it, every file of it was read from the
@@ -404,11 +432,12 @@ age goes by the date in the name of its folder, that is the date of the mail; wi
   nothing goes, however long that lasts. If a file in the copy is damaged, the mail stays, is copied again, and goes on a later run.
 - **Order:** the line `{"path","cold":true,"at"}` is on the drive first, then the folder is renamed to `MAIL/.mt-umzug/<n>` and removed. After a
   crash in between, the next run finishes it.
-- **Coming back:** with a longer period or „alle Mails“, mails are read from the copy, checked, and put back with their modification times
+- **Coming back:** with a longer period or „immer“, mails are read from the copy, checked, and put back with their modification times
   (`"cold":false`). One that is damaged in the copy stays there and is counted.
 - **How often:** once a day per account, and whenever its records or the period changed.
 - **API:** `PUT /api/backup/copy` with `{dir}` and/or `{keepMonths}`; `GET /api/backup/copy/keep?months=` says beforehand how many mails
   would leave.
+- **While the copy is unfinished** a period may be chosen, but every mail stays until the copying is through. The question before says how many mails are missing there, and the sheet of the copy what leaves afterwards.
 - **Changing the folder of the copy** is refused while mails are only there, unless the new folder has all of them. Not copying any more is
   refused too; bring them back first.
 
@@ -419,6 +448,39 @@ What the others do with a mail that is only in the copy:
 - *File check:* covers the backup folder only and does not miss it; the check of the second copy reads it there.
 - *Re-sorting* and its undo leave it in the folder it is in, and say how many.
 - *Search and restoring* read it from the copy. Out of reach, they say so within seconds (HTTP 409); the hits stay ([`suche.md`](suche.md)).
+
+### The period of the last place
+
+(`expire.go`, `expiredelete.go`, `there.go`) The last place is the second copy, without one the backup folder. How long mails stay there is `lastMonths` in `copy.json`: 0 (for good, the default) or 12, 24, 36, 60 or 120, one setting for all mailboxes. This is the only way
+a mail is ever deleted in the backup, and never by itself: the owner confirms the very list.
+
+**The setting:** in the copy never shorter than on this computer. A longer `keepMonths` takes it along, „immer“ there means „immer“ here. With another last place (a copy is set up or given up) it is off again. Setting it deletes nothing.
+
+**Which mails** are on the list. All of this has to hold:
+
+- The `Date` line is valid, from 1970 or later, and before the day the period begins. It counts, not the name of the folder and not when the mail came or moved. If the mail set out more than a week after its date (`mailparse.Dating`), it stays, and so does one without a valid date.
+- It is not on the server, wherever: `<konto>_there.jsonl` does not have its key. That also protects mails with a star and restored ones. The file is written by every complete pass, that of the full match or of the first backup, and every sync adds what it sees. A mail deleted there meanwhile stays in it
+  until the next pass, so the question comes after that one.
+- The pass is at most 62 days old and of the same mailbox (server and user). Where nothing is matched („Backup sortieren“, or the match switched off), a sync makes a pass of its own once a month while there is a period. Everything of a mailbox that is paused, removed, or was not read as a whole
+  for so long stays, and the sheet says of which. If the match asks whether too many mails are gone, its pass does not count until the answer.
+- Without a Message-ID the key comes from the content, and some servers write that anew each time. Such a mail is only on the list if it was recognised on the server once (`<konto>_known.jsonl`).
+- The records of the backup have it. What only the records of the copy know, because somebody deleted it in the backup folder by hand, is not asked about.
+- The owner did not change its `.md`: what they wrote there exists nowhere else.
+
+**The question** (`expired.json` beside `copy.json`, with its list in `expired-<id>.jsonl`; on this computer only) is on the overview, one for all mailboxes. „Später“ and a confirmation both put the next one off for a month, unless the period changes. One that waits for a month gets a new list. It is worked out by the upkeep
+after every backup, at most once a day unless a pass or the setting changed.
+
+**Deleting** is the first step of an upkeep run. Each mail is looked at again: still the same `.eml`, still not on the server, nothing but its own files in its folder, and a `.md` the owner never changed: a mail with notes is not even on the list. If not, it stays, and the next question decides. Then, in this order:
+
+1. Its line goes into `<konto>_expired.jsonl` and onto the drive.
+2. Its folder here is renamed to `MAIL/.mt-umzug/<n>` and removed, and its record becomes `gone`.
+3. The same in the second copy, also if the mail still lies in another folder there. What was set aside there as `.frueher-…` goes along, a file of somebody else keeps the folder.
+
+So after a crash the next run sees by the line and the records what is left. With a copy nothing begins while it is out of reach or behind; if it goes away midway, the rest waits. If the drive of the copy does not let go of a mail for a week, it stays there and the sheet says so. Another period or folder stops what has not begun.
+By the records neither the file check, the check of the copy nor restoring misses the mail, by the line the full match does not, and the search is brought up to date right after. If the mail is on the server again later, it is saved anew and the line is taken back.
+
+**API:** `PUT /api/backup/copy` with `{lastMonths}`; `expiry` in `GET /api/backup/files` and `GET /api/uebersicht` (`question`, `deleting`, `last`, `unknown`); `GET /api/backup/expired?id=…&account=…` is the list; `POST /api/backup/expired` answers, with `{id, answer: "later"}` or `{id, answer: "delete", accounts, confirm: true}`.
+There is no tool for agents.
 
 ## Restore to the server (`restore.go`)
 

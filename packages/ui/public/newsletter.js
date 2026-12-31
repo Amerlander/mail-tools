@@ -5,6 +5,7 @@ import { kontoKopf, mehrMenue, menueOffen, ordnerMarke, POSTEINGANG } from './ba
 import { beimZeigen, sichtbar } from './navigation.js'
 import { oeffneRegel } from './regeleditor.js'
 import { suchen } from './suche.js'
+import { oeffneVonAbsender } from './mailfenster.js'
 
 const FILTER_AB = 10 // no filter for fewer senders
 const SPAM = 'spamWerbung' // folder key for „Als Spam einsortieren“ (rules.SpamKey), in every set of rules
@@ -143,7 +144,7 @@ const seite = n => `/api/newsletter/seite?${new URLSearchParams({ account: n.acc
 function aktionen(n) {
   const regel = knopf('Regel anlegen', aktion(() => regelFuer(n)), n.state === 'weiter' ? '' : 'leise')
   const behalten = knopf('Behalten', aktion(() => merke(n, 'behalten')))
-  const mehr = (...punkte) => mehrMenue(`Mehr zu ${name(n)}`, () => [...punkte, { text: 'Mails ansehen', tun: () => suchen(n.address) }])
+  const mehr = (...punkte) => mehrMenue(`Mehr zu ${name(n)}`, () => [...punkte, { text: 'Mails ansehen', tun: guard(() => oeffneVonAbsender(n.address, suchen)) }])
   const ordnen = [{ text: 'Immer in einen Ordner …', hinweis: 'Legt eine eigene Regel an.', tun: aktion(() => regelFuer(n)) },
     { text: 'Als Spam einsortieren …', hinweis: 'Legt eine eigene Regel an.', tun: aktion(() => regelFuer(n, SPAM)) }]
   const selbst = n.confirmed && n.way !== 'github' && { text: 'Schon abgemeldet', hinweis: 'Wenn du es selbst erledigt hast.', tun: aktion(() => merke(n, 'abgemeldet')) }

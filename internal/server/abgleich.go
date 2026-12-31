@@ -107,7 +107,7 @@ const abgleichFrist = 2 * time.Minute
 // abgleichen is the last step of a sync: the full match of the mailboxes that are due. A mailbox whose mails could not be saved is not matched either.
 func (a *ablauf) abgleichen() {
 	s := a.s
-	names, err := s.kurzBackupKonten()
+	names, err := a.backupKonten()
 	if err != nil {
 		return // sichern said so already
 	}

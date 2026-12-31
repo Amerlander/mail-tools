@@ -2,7 +2,9 @@ package server
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"os"
 	"slices"
 	"strings"
 	"testing"
@@ -10,6 +12,8 @@ import (
 
 	"github.com/emersion/go-imap/v2"
 
+	"mail-tools/internal/accounts"
+	"mail-tools/internal/backup"
 	"mail-tools/internal/imapx"
 	"mail-tools/internal/imapx/imaptest"
 	"mail-tools/internal/vault"
@@ -30,7 +34,7 @@ func between(t *testing.T, h *Server, looks time.Duration) {
 }
 
 func runBetween(h *Server, looks, retry time.Duration) (stop func()) {
-	h.s.between.pace = betweenPace{minutes: looks, hourly: time.Hour, tend: 20 * time.Millisecond, settle: 10 * time.Millisecond, busy: 10 * time.Millisecond, retry: retry}
+	h.s.between.pace = betweenPace{minutes: looks, tend: 20 * time.Millisecond, settle: 10 * time.Millisecond, busy: 10 * time.Millisecond, retry: retry}
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
 	go func() {
@@ -129,7 +133,7 @@ func TestBetweenAtOnce(t *testing.T) {
 	ruleHere(t, h)
 	looks(t, h, name, "INBOX", books)
 	listens(t, h, s, name)
-	if z := hol[zeitplanAusgabe](t, h, "GET", "/api/zeitplan", "", 200); z.Between != betweenNow || !z.Sorts || len(z.Notes) != 0 {
+	if z := hol[zeitplanAusgabe](t, h, "GET", "/api/zeitplan", "", 200); z.Between != betweenNow || len(z.Notes) != 0 {
 		t.Errorf("the setting: %+v", z)
 	}
 
@@ -181,7 +185,7 @@ func TestBetweenInbox(t *testing.T) {
 	}
 }
 
-// „Alle paar Minuten nachsehen“ holds no connection, „Erst beim nächsten Lauf“ leaves the mail there, and a change counts at once.
+// „alle paar Minuten“ holds no connection, „gar nicht“ leaves the mail there, and a change counts at once.
 func TestBetweenSettings(t *testing.T) {
 	h, s, name := betweenServer(t, imaptest.Options{}, `{"intervalHours":24}`)
 	between(t, h, 50*time.Millisecond)
@@ -318,6 +322,128 @@ func TestBetweenBackup(t *testing.T) {
 	drag(t, s, "INBOX", books)
 	holds(t, s, to, 4)
 	findet(t, h, to)
+}
+
+// A new mail is saved before it moves, and the search finds it in its folder. What the owner sent is saved too.
+func TestBetweenSaves(t *testing.T) {
+	h, _, s, name := gesichert(t)
+	s.CreateMarked(t, "Sent", imap.MailboxAttrSent)
+	zeitplanDatei(t, h, `{"intervalHours":24}`)
+	regelAnlegen(t, h, `{"folder":"lesen","conditions":[{"field":"from","value":"druckerei.example"}]}`)
+	to := target(t, h, s)
+	between(t, h, 50*time.Millisecond)
+	looks(t, h, name, "INBOX", "Sent")
+	listens(t, h, s, name)
+	found := func(subject, folder string) {
+		t.Helper()
+		warteBis(t, subject+" in "+folder, func() (any, bool) {
+			got := treffer(t, h, subject)
+			return got, slices.Equal(got, []string{folder})
+		})
+	}
+	s.Add(t, "INBOX", mailRaw(20, shop, "Kalenderdruck"))
+	holds(t, s, to, 1)
+	found("Kalenderdruck", to)
+	warteBis(t, "the search is not busy with it any more", func() (any, bool) { b := h.s.comesIn(); return b, !b })
+	h.s.mu.Lock()
+	if h.s.index.between == "" || h.s.index.between != h.s.index.auto {
+		t.Errorf("the index update does not count as one for a mail that came in: %+v", h.s.index)
+	}
+	h.s.mu.Unlock()
+	var in *cameIn
+	warteBis(t, "the mail at its account", func() (any, bool) {
+		in = holeUebersicht(t, h).States[0].CameIn
+		return in, in != nil
+	})
+	if in.Saved != 1 || in.Moved != 1 {
+		t.Errorf("came in: %+v", in)
+	}
+	s.Add(t, "Sent", mailRaw(21, "Ich <"+imaptest.User+">", "Zusage"))
+	found("Zusage", "Sent")
+	if z := h.s.zeitplanLesen(); z.LastRun != nil {
+		t.Errorf("it counts as a run of the schedule: %+v", z.LastRun)
+	}
+}
+
+// Where nothing is sorted new mails are saved at once as well, and stay where they are.
+func TestBetweenBackupOnly(t *testing.T) {
+	for _, m := range []accounts.Method{accounts.BackupOnly, accounts.SortBackup} {
+		t.Run(string(m), func(t *testing.T) {
+			h, _, s, name := gesichert(t)
+			methode(t, h, name, m)
+			regelAnlegen(t, h, `{"folder":"lesen","conditions":[{"field":"from","value":"druckerei.example"}]}`)
+			folder := "INBOX"
+			if m == accounts.SortBackup {
+				folder = strings.ReplaceAll(rulesName(t, h, "lesen"), " / ", "/")
+			}
+			zeitplanDatei(t, h, `{"intervalHours":24}`)
+			between(t, h, 0)
+			looks(t, h, name, "INBOX")
+			listens(t, h, s, name)
+			s.Add(t, "INBOX", mailRaw(20, shop, "Kalenderdruck"))
+			warteBis(t, "the search", func() (any, bool) {
+				got := treffer(t, h, "Kalenderdruck")
+				return got, slices.Equal(got, []string{folder})
+			})
+			if n := s.Count(t, "INBOX"); n != 5 {
+				t.Errorf("%d mails in the inbox", n)
+			}
+		})
+	}
+}
+
+// A mail that cannot be saved does not move, until it can.
+func TestBetweenNotSaved(t *testing.T) {
+	h, data, s, name := gesichert(t)
+	zeitplanDatei(t, h, `{"intervalHours":24}`)
+	regelAnlegen(t, h, `{"folder":"lesen","conditions":[{"field":"from","value":"druckerei.example"}]}`)
+	to := target(t, h, s)
+	index := backup.IndexFileFor(data, name)
+	if err := errors.Join(os.Rename(index, index+".away"), os.Mkdir(index, 0o755)); err != nil {
+		t.Fatal(err)
+	}
+	between(t, h, 0)
+	looks(t, h, name, "INBOX")
+	listens(t, h, s, name)
+	s.Add(t, "INBOX", mailRaw(20, shop, "Kalenderdruck"))
+	warteBis(t, "the note", func() (any, bool) {
+		z := hol[zeitplanAusgabe](t, h, "GET", "/api/zeitplan", "", 200)
+		return z.Notes, len(z.Notes) == 1
+	})
+	if n := s.Count(t, to); n != 0 {
+		t.Errorf("%d mails moved without being saved", n)
+	}
+	warteBis(t, "the backup whole again", func() (any, bool) {
+		err := errors.Join(os.Remove(index), os.Rename(index+".away", index))
+		return err, err == nil
+	})
+	holds(t, s, to, 1)
+}
+
+// An earlier version could look every hour, and only sorted then.
+func TestBetweenHourly(t *testing.T) {
+	h, _, _ := betweenServer(t, imaptest.Options{}, `{"intervalHours":24,"between":"hourly"}`)
+	if z := hol[zeitplanAusgabe](t, h, "GET", "/api/zeitplan", "", 200); z.IntervalHours != 1 || z.Between != betweenNever {
+		t.Errorf("%+v", z.Zeitplan)
+	}
+}
+
+// A schedule of an earlier version with a whole run every few hours beside the new mails: at the start it becomes the one choice there is now. Hours alone stay.
+func TestBetweenOnceADay(t *testing.T) {
+	h, _ := backupServer(t)
+	for file, want := range map[string]int{
+		`{"intervalHours":2}`:                     24,
+		`{"intervalHours":6,"between":"minutes"}`: 24,
+		`{"intervalHours":2,"between":"never"}`:   2,
+		`{"intervalHours":24,"between":"hourly"}`: 1,
+		`{"intervalHours":0}`:                     0,
+	} {
+		zeitplanDatei(t, h, file)
+		h.s.onceADay()
+		if z := h.s.zeitplanLesen(); z.IntervalHours != want {
+			t.Errorf("%s: %+v", file, z)
+		}
+	}
 }
 
 // Two accounts begin at the same time with a vault whose master password is known but not used yet: neither takes the other's reading for a locked vault.

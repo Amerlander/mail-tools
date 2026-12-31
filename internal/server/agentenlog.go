@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"mail-tools/internal/agents"
+	"mail-tools/internal/drafts"
 	"mail-tools/internal/lang"
 	"mail-tools/internal/rules"
 	"mail-tools/internal/search"
@@ -134,6 +135,10 @@ func (s *server) antragGilt(antrag any) error {
 	case *verschiebeAntrag:
 		if s.agentProbelauf(x.agent, x.id) == nil {
 			return antragFehler(lang.T("Der Probelauf ist abgelaufen. Der Agent muss einen neuen machen."), errProbelauf.Error())
+		}
+	case *entwurfAntrag:
+		if x.bisher != nil {
+			return s.entwurfNoch(x.bisher)
 		}
 	case *zurueckAntrag:
 		_, err := s.zurueckLauf(x.lauf)
@@ -266,6 +271,14 @@ type protokollEintrag struct {
 	Ordner  string `json:"ordner,omitempty"` // with a folder the agent made: what taking the change back does with it
 
 	Laeufe []agents.Run `json:"laeufe,omitempty"` // with zurueckRueckgang: the runs still to undo
+
+	Entwurf *protokollEntwurf `json:"entwurf,omitempty"` // with a draft that can be brought into another mailbox
+}
+
+// protokollEntwurf: where the draft of a change lies now. Only its newest change in the list has it.
+type protokollEntwurf struct {
+	Key   string `json:"key"`
+	Konto string `json:"konto"`
 }
 
 // The values of protokollEintrag.Ordner.
@@ -300,6 +313,7 @@ func (s *server) protokollStand(list []agents.Entry) ([]protokollEintrag, error)
 	var now map[string]string
 	var undone map[string]bool
 	var made func(rules.FolderEdit, string) (there, used bool)
+	var entwuerfe map[string]drafts.Known
 	for i, e := range list {
 		out[i].Entry = e
 		if e.Change == nil {
@@ -342,6 +356,17 @@ func (s *server) protokollStand(list []agents.Entry) ([]protokollEintrag, error)
 					}
 				}
 				out[i].mitOrdner(*c, made)
+			}
+		} else if d := e.Change.Draft; d != nil && d.Key != "" {
+			if entwuerfe == nil {
+				var err error
+				if entwuerfe, err = s.drafts.Known(); err != nil {
+					return nil, err
+				}
+			}
+			if k, ok := entwuerfe[d.Key]; ok {
+				out[i].Entwurf = &protokollEntwurf{Key: k.Key, Konto: k.Account}
+				delete(entwuerfe, d.Key)
 			}
 		} else if !e.Change.Undone && len(e.Change.Runs) > 0 {
 			if undone == nil {

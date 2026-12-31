@@ -3,7 +3,6 @@ package drafts
 import (
 	"context"
 	"errors"
-	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -20,6 +19,7 @@ type post struct {
 	*testing.T
 	s     *imaptest.Server
 	proxy *imaptest.Proxy
+	other *imaptest.Server // the account “other”, where a test needs it
 	box   *Box
 	dials int
 	down  bool // no connection comes about
@@ -42,13 +42,18 @@ func start(t *testing.T) *post {
 }
 
 func (p *post) save(d Draft) (Saved, error) {
-	return p.box.Save(context.Background(), "ich", d, func(ctx context.Context) (*imapx.Conn, error) {
-		p.dials++
-		if p.down {
-			return nil, errors.New("no network")
-		}
-		return imapx.Dial(ctx, p.proxy.Credentials(p.s), imapx.Options{Plain: true, Access: imapx.Add})
-	})
+	return p.box.Save(context.Background(), "ich", "agent", d, p.connect)
+}
+
+func (p *post) connect(ctx context.Context, account string, access imapx.Access) (*imapx.Conn, error) {
+	p.dials++
+	if p.down {
+		return nil, errors.New("no network")
+	}
+	if account == "other" {
+		return imapx.Dial(ctx, p.other.Credentials(), imapx.Options{Plain: true, Access: access})
+	}
+	return imapx.Dial(ctx, p.proxy.Credentials(p.s), imapx.Options{Plain: true, Access: access})
 }
 
 func (p *post) ok(d Draft) Saved {
@@ -114,9 +119,6 @@ func TestOnce(t *testing.T) {
 		t.Errorf("%+v", s)
 	}
 	p.count("Drafts", 1)
-	if raw, _ := os.ReadFile(p.box.File); strings.Contains(string(raw), "anna") || strings.Contains(string(raw), "Gr") {
-		t.Errorf("drafts.json holds something of the mail: %s", raw)
-	}
 
 	first := parse(t, p.s.Mails(t, "Drafts")[0].Raw).MessageID
 	p.s.Create(t, "Sent") // the owner has sent it

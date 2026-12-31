@@ -3,31 +3,18 @@
     <div>
       <h2 id="t-postfaecher">Postfächer</h2>
       <!-- zeitplan.js -->
-      <div data-sicht="liste">
+      <div class="pf-takte" data-sicht="liste">
         <div class="pf-takt">
-          <label for="zp-abstand">Von selbst</label>
+          <label for="zp-abstand">Automatisch synchronisieren</label>
           <select id="zp-abstand" aria-describedby="zp-stand">
-            <option value="0">nie</option>
+            <option value="now">sofort</option>
+            <option value="minutes">alle paar Minuten</option>
             <option value="1">jede Stunde</option>
-            <option value="2">alle 2 Stunden</option>
-            <option value="3">alle 3 Stunden</option>
             <option value="4">alle 4 Stunden</option>
-            <option value="6">alle 6 Stunden</option>
-            <option value="8">alle 8 Stunden</option>
-            <option value="12">alle 12 Stunden</option>
             <option value="24">einmal am Tag</option>
+            <option value="0">nie</option>
           </select>
           <span id="zp-stand" class="hinweis"></span>
-        </div>
-        <div class="pf-takt" id="zp-neu" hidden>
-          <label for="zp-zwischen">Neue Mails sortieren</label>
-          <select id="zp-zwischen" aria-describedby="zp-zwischen-stand">
-            <option value="now">sofort</option>
-            <option value="minutes">alle paar Minuten nachsehen</option>
-            <option value="hourly">stündlich nachsehen</option>
-            <option value="never">erst beim nächsten Lauf</option>
-          </select>
-          <span id="zp-zwischen-stand" class="hinweis"></span>
         </div>
         <div id="zp-zwischen-notiz" class="hinweis pf-notiz" hidden></div>
       </div>
@@ -309,6 +296,8 @@
   <form id="me-form" novalidate>
     <h2 id="me-titel" tabindex="-1"></h2>
     <div id="me-wahl" role="radiogroup" aria-labelledby="me-titel"></div>
+    <p class="me-frist hinweis">Wie lange Mails auf dem Server bleiben, stellst du auf der Seite <a id="me-fristen" href="#archiv/backup?fristen">Backup</a> ein.</p>
+    <p id="me-frist-aus" class="warnung" role="status"></p>
     <p id="me-fehler" class="gefahr-text" role="alert" hidden></p>
     <div class="dialog-knoepfe">
       <button type="button" id="me-abbrechen">Abbrechen</button>

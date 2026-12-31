@@ -2,7 +2,6 @@ package server
 
 import (
 	"context"
-	"crypto/rand"
 	"encoding/json"
 	"errors"
 	"io/fs"
@@ -280,31 +279,10 @@ func (s *server) unbestaetigtLaden(w http.ResponseWriter, r *http.Request) {
 		sendJSON(w, 502, apiError{Error: fehlertext(err)})
 		return
 	}
-	msg, frames, files, err := s.Search.Preview(b.Account, raw)
-	if err != nil {
-		sendJSON(w, 500, apiError{Error: fehlertext(err)})
-		return
-	}
-	g := geladeneMail{rand.Text(), frames, files}
-	s.unbestaetigt.mu.Lock()
-	s.unbestaetigt.geladen = append(s.unbestaetigt.geladen, g)
-	if n := len(s.unbestaetigt.geladen); n > geladenMax {
-		s.unbestaetigt.geladen = slices.Delete(s.unbestaetigt.geladen, 0, n-geladenMax)
-	}
-	s.unbestaetigt.mu.Unlock()
-	regeln, err := s.mailRegeln(b.Account, "", raw)
-	if err != nil {
-		regeln = nil // the mail is worth seeing without them
-	}
-	sendJSON(w, 200, struct {
-		*search.Message
-		Frame string      `json:"frame"`
-		Files string      `json:"files"`
-		Rules *mailRegeln `json:"rules,omitempty"`
-	}{msg, "/api/unbestaetigt/mail/" + g.key + "/koerper", "/api/unbestaetigt/mail/" + g.key + "/anhang", regeln})
+	s.sendeGeladen(w, b.Account, raw, true)
 }
 
-// geladeneMail: one of those unbestaetigtLaden has fetched, by the key in the address
+// geladeneMail: one of those sendeGeladen has sent, by the key in the address
 func (s *server) geladeneMail(r *http.Request) (geladeneMail, error) {
 	s.unbestaetigt.mu.Lock()
 	defer s.unbestaetigt.mu.Unlock()
@@ -315,7 +293,7 @@ func (s *server) geladeneMail(r *http.Request) (geladeneMail, error) {
 	return s.unbestaetigt.geladen[i], nil
 }
 
-// unbestaetigtKoerper: the body of a mail unbestaetigtLaden has fetched, sent like sucheKoerper.
+// unbestaetigtKoerper: the body of such a mail, sent like sucheKoerper.
 func (s *server) unbestaetigtKoerper(w http.ResponseWriter, r *http.Request) {
 	g, err := s.geladeneMail(r)
 	if r.URL.Query().Get("images") == "1" {

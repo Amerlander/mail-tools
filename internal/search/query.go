@@ -123,6 +123,32 @@ func BuildMatch(p Parsed) string {
 	return expr
 }
 
+// oneOf is one of the searches of parseAny.
+type oneOf struct {
+	Parsed
+	similar bool // long enough to look for similar words as well
+}
+
+// parseAny parses several searches, of which a mail has to fit one: each that has words to find, all their terms together (for the
+// highlighting) and the FTS5 expression. One search alone gives what ParseQuery and BuildMatch give.
+func parseAny(queries []string) (each []oneOf, all Parsed, match string) {
+	var exprs []string
+	for _, q := range queries {
+		p := ParseQuery(q)
+		if m := BuildMatch(p); m != "" {
+			each, exprs = append(each, oneOf{p, jsLen(jsTrim(q)) >= 3}), append(exprs, m)
+			all.Terms = append(all.Terms, p.Terms...)
+		}
+	}
+	if len(exprs) == 1 {
+		return each, all, exprs[0]
+	}
+	for i, m := range exprs {
+		exprs[i] = "(" + m + ")"
+	}
+	return each, all, strings.Join(exprs, " OR ")
+}
+
 // Matcher prueft ein Wort des Originaltexts (Hervorhebung); nil = keine Hervorhebung.
 type Matcher func(word string) bool
 

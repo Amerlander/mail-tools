@@ -9,7 +9,7 @@ import {
 import { beimZeigen, geheZu, merkeAngaben, sichtbar } from './navigation.js'
 import { KENNST_DU, absender, ausgeschaltet, avatar, inboxBalken, ladeOrdnerBilder, laufBalken, ordnerMarke, ordnerSymbol, vorgeschlagen, wartet, wartetNoch } from './bausteine.js'
 import { mailListen, nachOrdner } from './mailliste.js'
-import { korrekturFeld } from './korrektur.js'
+import { korrekturFeld, korrekturImFenster } from './korrektur.js'
 import { oeffneOrdnerwahl } from './ordnerwahl.js'
 import { ladeKonten } from './konten.js'
 import { METHODEN } from './methode.js'
@@ -858,7 +858,7 @@ async function zeigeVorschau() {
     el('div', { className: 'blatt' },
       listen.filter(r.mails.length + r.stay.length) || '',
       nachOrdner(r.mails).map(([o, m]) => listen.gruppe({ titel: o, ordner: o, konto: st.account.name, mails: m, hinweis: m[0].newFolder ? 'neuer Ordner' : '', waehlbar: !imBackup })),
-      r.stay.length ? listen.gruppe({ titel: 'Bleibt im Posteingang', ordner: 'INBOX', mails: r.stay.map(m => ({ ...m, hinweis: wartetNoch(m) ? wartet(m, m.group && name(m.group)) : m.suggest ? vorgeschlagen(m) : m.known ? KENNST_DU : m.group ? ausgeschaltet(name(m.group)) : m.gone ? `Ordner „${m.gone}“ fehlt` : undefined })) }) : ''),
+      r.stay.length ? listen.gruppe({ titel: 'Bleibt im Posteingang', ordner: 'INBOX', konto: st.account.name, mails: r.stay.map(m => ({ ...m, hinweis: wartetNoch(m) ? wartet(m, m.group && name(m.group)) : m.suggest ? vorgeschlagen(m) : m.known ? KENNST_DU : m.group ? ausgeschaltet(name(m.group)) : m.gone ? `Ordner „${m.gone}“ fehlt` : undefined })) }) : ''),
     el('div', { className: 'aktion-block unten', id: 'er-aktion' }, stand,
       knopf('Zurück', aktion(async () => { await merke({ step: 'suggest' }); await mitZahlen('suggest') }), ''), imBackup ? naechstes('primaer') : verschieben),
   ], { breit: true })
@@ -877,7 +877,7 @@ async function zeigeVerschoben(hinweis = '') {
   const ansehen = knopf('Ansehen', () => {
     if (!mailBox.hasChildNodes()) {
       const listen = mailListen()
-      mailBox.append(listen.filter(liste.length) || '', ...nachOrdner(liste).map(([o, m]) => listen.gruppe({ titel: o, ordner: o, konto, mails: m, feld: korrekturFeld })))
+      mailBox.append(listen.filter(liste.length) || '', ...nachOrdner(liste).map(([o, m]) => listen.gruppe({ titel: o, ordner: o, konto, mails: m, feld: korrekturFeld, imFenster: korrekturImFenster })))
     }
     mailBox.hidden = !mailBox.hidden
     ansehen.textContent = mailBox.hidden ? 'Ansehen' : 'Zuklappen'

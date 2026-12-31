@@ -53,6 +53,7 @@ Not part of this plan: that the interface itself asks for the passkey before mov
 | Rules | create, change, delete own rules | changes | passkey, then free for 1 hour |
 | Sort | move the mails of a dry run, undo a run | changes | passkey, then free for 1 hour |
 
+- **Since then: listing the accounts never asks** (`list_accounts`), so that an agent can choose where to search before it asks for anything.
 - **The default is the owner's choice,** for reading as well as for changes. Asking every time was the alternative for changes: more
   control, more requests. It can still be set.
 - **Each toolset is set per agent** to *off*, *no passkey*, *passkey for a while* (15 minutes, 1 hour, 4 hours, until Mail-Tools closes) or
@@ -62,6 +63,7 @@ Not part of this plan: that the interface itself asks for the passkey before mov
   which the next point rules out for levels set one by one: the owner chooses it knowingly, it needs the passkey, and the approval page names all that it opens.
 - **Two separate unlocks per agent,** one for reading and drafts, one for changes. Otherwise a passkey given for a search would also allow
   an hour of moving mails. The first change therefore asks again and shows its content.
+- **Since then: an unlock is for the mailboxes of the request,** no longer for all of the agent (`docs/program.md` “Agents”). The page offers no choice between these and all (owner).
 - **Different times within one unlock:** each toolset counts its own time from the approval. A toolset set to *every time* neither opens
   the others nor is opened by them. The approval page names what it opens and for how long.
 - **Without a passkey:** none has to be set up (owner). A switch per agent, „Ohne Passkey“, turns it off for all its toolsets. The page
@@ -114,7 +116,9 @@ Not part of this plan: that the interface itself asks for the passkey before mov
 
 - **Drafts are never sent.** They land in the account's drafts folder; the owner checks and sends them in Mailbird.
 - Plain text, no attachments: an attachment would let an agent take any file from this PC into a mail.
-- An agent cannot change or delete a draft. A better version is a second draft.
+- An agent cannot delete a draft. At first it could not change one either, a better version was a second draft. **Since 2026-12-30** it changes its own as long as the owner has not,
+  and the owner brings a draft into another mailbox from the log (`docs/program.md` “Agents”).
+- **Since 2026-12-30** a draft is text and HTML: a mail program that edits drafts as HTML made one paragraph of the plain text.
 
 ### Technology
 

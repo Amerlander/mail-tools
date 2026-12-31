@@ -120,6 +120,16 @@ body { display: grid; grid-template-columns: 14.5rem minmax(0, 1fr); min-height:
 body:has(#ansicht-suche:not([hidden])) #leiste-suche { visibility: hidden; } /* the page has the field, and the entries below stay in place */
 .leiste .postfach.ok .symbol { color: var(--ok); }
 .leiste .postfach.warn .symbol, .postfach.warn .postfach-stand { color: var(--warn); }
+.leiste-konten-kopf { display: flex; justify-content: space-between; align-items: flex-end; margin: 10px 0 2px; }
+.leiste-konten-kopf .leiste-titel { margin: 0 0 6px; }
+#leiste-konten button.sync-knopf { width: 30px; min-height: 30px; }
+#leiste-konten .sync-knopf .symbol { width: 16px; height: 16px; }
+/* The one of a mailbox shows where one points or tabs to, and as long as it turns; without a mouse always */
+#leiste-liste > li { position: relative; }
+#leiste-liste .sync-knopf { position: absolute; right: 0; top: 50%; transform: translateY(-50%); }
+@media (hover: hover) { #leiste-liste > li:not(:hover, :focus-within) .sync-knopf:not(.dreht) { opacity: 0; } }
+#leiste-liste > li:is(:hover, :focus-within, :has(.dreht)):has(.sync-knopf) > a { padding-right: 34px; }
+@media (hover: none) { #leiste-liste > li:has(.sync-knopf) > a { padding-right: 48px; } }
 .postfach-name, .postfach-stand { display: block; }
 .postfach-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .postfach-stand { font-size: var(--t-klein); color: var(--muted); overflow-wrap: anywhere; }
@@ -283,6 +293,12 @@ button.mehr-knopf { width: var(--h); min-height: var(--h); padding: 0; border: 0
 .mehr-knopf .symbol { width: 20px; height: 20px; stroke-width: 2.6; }
 .kopf .symbol, .leiste-kopf .mehr-knopf .symbol { stroke-width: 1.7; }
 button.mehr-knopf:hover:not(:disabled), button.mehr-knopf[aria-expanded="true"] { background: var(--auswahl); color: var(--text); }
+/* Synchronise one mailbox or all (syncknopf.js); the arrows turn while it happens */
+.sync-knopf .symbol { width: 18px; height: 18px; stroke-width: 1.8; }
+.sync-knopf[aria-disabled="true"]:not(.dreht) { opacity: .45; cursor: default; }
+.sync-knopf.dreht .symbol { color: var(--aktiv); animation: drehen 1.4s linear infinite; }
+@keyframes drehen { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .sync-knopf.dreht .symbol { animation: none; } }
 .menue { position: fixed; inset: auto; margin: 0; width: max-content; min-width: 13rem; max-width: min(21rem, calc(100vw - 16px)); padding: 4px; background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: var(--r-schwebend); box-shadow: var(--schatten); overflow: visible; }
 .menue .menue-punkt { display: block; width: 100%; min-height: var(--h); padding: 5px 12px; border: 0; border-radius: var(--r-knopf); background: none; color: inherit; font: inherit; text-align: left; text-decoration: none; white-space: normal; cursor: pointer; }
 .menue .menue-punkt:is(:hover, :focus) { background: var(--auswahl); color: inherit; }
@@ -353,7 +369,7 @@ label.haken { flex-direction: row; align-items: center; gap: 8px; min-height: 30
 .pille.neutral { background: var(--weich); color: var(--muted); }
 .pille.lauf { background: var(--aktiv); color: var(--on-aktiv); }
 .pille + .unterzeile { margin-top: 4px; }
-.inhalt-pille { line-height: 19px; }
+.inhalt-pille { position: relative; line-height: 19px; } /* relative: its .sr-only text is placed in it, or it would make the page wider where a cell cuts the pill off */
 
 /* What happened or needs attention: a sheet of its own, tinted where it is about a state */
 #meldung, .fassung, .ergebnis, .fortschritt, #chk-ergebnis, .ue-probleme { border: 1px solid var(--line); border-radius: var(--r-blatt); padding: 11px 16px; background: var(--card); }
@@ -721,6 +737,7 @@ dialog.regel-dialog { width: min(50rem, calc(100% - 32px)); max-height: calc(100
 .re-beispiele li { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 4fr) max-content; gap: 12px; color: var(--muted); }
 .re-beispiele span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .re-betreff { color: var(--text); }
+.re-beispiele .ml-oeffnen { padding: 0; vertical-align: top; }
 @media (max-width: 620px) {
   .re-bedingung, .re-bedingung:has(> .leise[hidden]) { grid-template-columns: 3.2em minmax(0, 1fr) max-content; row-gap: 8px; }
   .re-bedingung .re-wert { grid-column: 2 / -1; grid-row: 2; }
@@ -806,6 +823,50 @@ dialog.mail-dialog[open] { display: flex; flex-direction: column; }
 .mail-dialog-fuss .dialog-knoepfe > :first-child { margin-right: auto; }
 @media (max-width: 620px) { dialog.mail-dialog { padding: 18px 16px; } .mail-dialog-fuss { margin-inline: -16px; padding-inline: 16px; } }
 
+/* The mail window (mailfenster.js): the mails of the list at the side of the one that is open. One mail alone has no list, and in a narrow window the list
+   and the mail take turns */
+dialog.mail-fenster { width: min(80rem, calc(100% - 32px)); height: min(56rem, calc(100dvh - 32px)); }
+dialog.mail-fenster.einzeln { width: min(56rem, calc(100% - 32px)); height: min(50rem, calc(100dvh - 32px)); }
+.mf-flaeche { flex: 1 1 0; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(17rem, 22rem) minmax(0, 1fr); }
+.mf-offen { min-width: 0; min-height: 0; display: flex; flex-direction: column; padding-left: 20px; }
+.mf-offen > h2 { flex: none; margin-bottom: 10px; max-height: 5.2em; overflow-y: auto; overflow-wrap: anywhere; }
+.mf-liste { min-width: 0; margin: -20px 0 -14px -24px; padding: 16px 8px; border-right: 1px solid var(--line); overflow-y: auto; scrollbar-width: thin; }
+.mf-liste ul { list-style: none; margin: 0; padding: 0; }
+.mf-liste > :is(.mf-titel, .hinweis) { margin: 0; padding: 2px 10px 6px; font-size: var(--t-neben); }
+.mf-titel { font-weight: 600; }
+.mf-liste > .hinweis { padding-top: 0; }
+.mf-liste > .leise { margin: 8px 10px; }
+.mf-gruppe { display: grid; grid-template-columns: minmax(0, 1fr) max-content; align-items: center; gap: 0 8px; padding: 10px 10px 6px; }
+.mf-gruppe h3 { display: flex; align-items: center; gap: 8px; min-width: 0; margin: 0; font-size: var(--t-neben); overflow-wrap: anywhere; }
+.mf-gruppe .zahl { color: var(--muted); font-size: var(--t-klein); }
+.mf-gruppe .unterzeile { grid-column: 1 / -1; }
+button.mf-zeile { display: grid; grid-template-columns: 32px minmax(0, 1fr) max-content; gap: 0 10px; justify-content: stretch; width: 100%; padding: 7px 10px; border: 0; background: none; font-size: var(--t-neben); font-weight: 400; text-align: left; }
+button.mf-zeile > .avatar { grid-row: 1 / 3; width: 32px; height: 32px; font-size: var(--t-klein); }
+.mf-von, .mf-betreff { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mf-von { font-weight: 600; }
+.mf-datum { color: var(--muted); font-size: var(--t-klein); font-variant-numeric: tabular-nums; }
+.mf-betreff { grid-column: 2 / -1; color: var(--muted); }
+/* Mails with a tick: what the owner took out or added */
+.mf-wahl { color: var(--ok); font-size: var(--t-klein); text-align: right; }
+.mf-betreff:has(+ .mf-wahl:not(:empty)) { grid-column: 2; }
+.mf-zeile.abgewaehlt { color: var(--muted); }
+.mf-zeile.abgewaehlt .avatar { --f: var(--muted); }
+.mf-zeile.abgewaehlt .mf-wahl { color: var(--warn); }
+.mf-haken { margin-right: 12px; }
+button.mf-zeile[aria-current] { background: var(--gewaehlt); }
+button.mf-zeile[aria-current] :is(.mf-betreff, .mf-datum) { color: var(--text); }
+@media (min-width: 901px) { .mail-fenster .un-blaettern { display: none; } }
+.einzeln > .mf-flaeche { grid-template-columns: minmax(0, 1fr); }
+.einzeln .mf-liste { display: none; }
+.einzeln .mf-offen { padding-left: 0; }
+@media (max-width: 900px) {
+  .mf-flaeche { grid-template-columns: minmax(0, 1fr); }
+  .mf-offen { padding-left: 0; }
+  .mf-liste { margin-right: -24px; border: 0; }
+  .mail-fenster:not(.zeigt-liste) .mf-liste, .zeigt-liste .mf-offen { display: none; }
+}
+@media (max-width: 620px) { .mf-liste { margin: -18px -16px -14px; } }
+
 /* The folders of an account (ordnerwahl.js) */
 dialog.ordner-dialog { width: min(46rem, calc(100% - 32px)); max-height: calc(100dvh - 32px); overflow-y: auto; }
 .ow-zeile { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 4px 20px; align-items: start; padding: 10px 0; border-top: 1px solid var(--line); }
@@ -843,6 +904,7 @@ dialog.standard-dialog { width: min(34rem, calc(100% - 32px)); max-height: calc(
 .ue-probleme li > a { flex: none; }
 .ue-plan { margin: 0 0 16px; max-width: 95ch; }
 #ue-ergebnis:empty { display: none; }
+#ue-ergebnis :is(p, ul) + p { margin-top: 4px; }
 /* Nächste Schritte: what the assistant moved, below it the steps */
 .ue-sortiert { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
 .ue-sortiert + .abschnitt-kopf, .ue-sortiert + .ue-sortiert { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
@@ -934,7 +996,7 @@ dialog.standard-dialog { width: min(34rem, calc(100% - 32px)); max-height: calc(
 /* The chart of the last 30 days (diagramm.js): the bars' heights are shares of .dg-tage */
 .dg-flaeche { --oben: 26px; position: relative; height: calc(162px + var(--oben)); margin-top: 6px; padding: var(--oben) 0 26px; }
 .dg-flaeche.mit-strichen { --oben: 36px; }
-.dg-tage { position: relative; display: flex; list-style: none; margin: 0 0 0 40px; padding: 0; height: 100%; border-bottom: 1px solid var(--rand); }
+.dg-tage { position: relative; display: flex; list-style: none; margin: 0 0 0 var(--achse, 40px); padding: 0; height: 100%; border-bottom: 1px solid var(--rand); }
 .dg-tag { flex: 1 1 0; min-width: 0; position: relative; height: 100%; display: flex; align-items: flex-end; justify-content: center; }
 .dg-tag.an { background: var(--weich); }
 .dg-saeule { position: relative; display: flex; flex-direction: column-reverse; width: min(68%, 22px); border-radius: 2px 2px 0 0; overflow: hidden; transform-origin: bottom; animation: wachsen .4s ease-out backwards; animation-delay: calc(var(--i) * 8ms); }
@@ -958,7 +1020,7 @@ dialog.standard-dialog { width: min(34rem, calc(100% - 32px)); max-height: calc(
 .dg-datum { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); padding-top: 4px; font-size: var(--t-klein); color: var(--muted); white-space: nowrap; }
 .dg-tag:last-child :is(.dg-datum, .dg-wert), .dg-tag:nth-last-child(2) .dg-wert { left: auto; right: 0; transform: none; }
 .heute .dg-datum { color: var(--text); font-weight: 600; }
-.dg-linien { position: absolute; inset: var(--oben) 0 26px 40px; }
+.dg-linien { position: absolute; inset: var(--oben) 0 26px var(--achse, 40px); }
 .dg-linie { position: absolute; left: 0; right: 0; border-top: 1px solid var(--line); }
 .dg-linie > span { position: absolute; right: 100%; top: 0; transform: translateY(-50%); padding-right: 8px; font-size: var(--t-klein); color: var(--muted); font-variant-numeric: tabular-nums; }
 .dg-tipp { position: absolute; top: -8px; margin: 0; padding: 3px 9px; border-radius: var(--r-marke); background: var(--balken); color: var(--papier); font-size: var(--t-klein); font-weight: 500; white-space: nowrap; pointer-events: none; z-index: 1; }
@@ -1002,6 +1064,12 @@ label.ml-zeile:hover { background: linear-gradient(var(--weich), var(--weich)) 0
 .ohne-datum .ml-datum { display: none; }
 .ml-zeile > span:not(.avatar) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .ml-von { font-weight: 600; }
+/* The subject opens the mail (mailfenster.js), and so does the row where it has no tick */
+button.ml-oeffnen { display: inline; max-width: 100%; min-height: 0; padding: 2px 0; border: 0; border-radius: 3px; background: none; font-size: inherit; font-weight: inherit; line-height: inherit; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+button.ml-oeffnen:hover:not(:disabled) { background: none; }
+:is(.ml-oeffnen:hover, .ml-zeile.geht:hover .ml-oeffnen) { text-decoration: underline; text-underline-offset: .2em; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); }
+.ml-zeile.geht { cursor: pointer; }
+.ml-zeile.geht:hover { background: linear-gradient(var(--weich), var(--weich)) 0 0 / 100% 100%; box-shadow: -8px 0 var(--weich), 8px 0 var(--weich); }
 .ml-weg { display: block; white-space: normal; overflow-wrap: anywhere; color: var(--muted); font-size: var(--t-klein); } /* the folders a mail passes: the last one counts, so it wraps */
 .ml-weg strong { color: var(--text); }
 .ml-adresse { margin-left: 8px; }
@@ -1067,15 +1135,63 @@ label.ml-zeile:hover { background: linear-gradient(var(--weich), var(--weich)) 0
 #chk-ergebnis.kein-treffer { color: var(--muted); }
 #chk-ergebnis .ordner { font-weight: 600; }
 
+/* --- Mails too old for the last place of the backup (abgelaufen.js) */
+#abl-hinweis { flex: none; margin: 0 0 10px; }
+#abl-hinweis:empty { display: none; }
+#abgelaufen-dialog { height: auto; max-height: min(50rem, calc(100dvh - 32px)); } /* grows with the mails shown */
+.abl-liste { flex: 0 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+.abl-postfach { padding: 10px 0; border-top: 1px solid var(--line); }
+.abl-kopf { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
+.abl-kopf > label { font-size: var(--t-text); overflow-wrap: anywhere; }
+.abl-kopf > button { margin-left: auto; }
+.abl-postfach .ml-gruppe { margin-top: 14px; }
+.abl-postfach .ml-zeile { grid-template-columns: 32px minmax(0, 4fr) minmax(0, 6fr) 5em 5.6em; }
+.abl-postfach .ml-regel { text-align: right; }
+@media (max-width: 760px) {
+  .abl-postfach .ml-zeile { grid-template-columns: 32px minmax(0, 1fr) 5.6em; }
+  .abl-postfach .ml-regel { display: none; }
+  .abl-postfach .ml-betreff { grid-row: 2; grid-column: 2 / -1; }
+}
+
 /* --- Backup */
 #backup-ordner { overflow-wrap: anywhere; }
-.bk-schutz { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 0 20px; }
+.bk-schutz { display: grid; align-items: start; gap: 0 20px; }
 .bk-schutz h3, :is(#dp-befunde, #kp-befunde) h3 { margin: 0 0 8px; }
 .bk-schutz p { margin: 8px 0 12px; }
 .bk-schutz :is(input, select) { width: 100%; }
 .kp-frist { margin: 16px 0; }
 .kp-frist .hinweis { margin: 6px 0 0; }
-.kp-frist label + .hinweis + label { margin-top: 16px; }
+#kp-lauf { margin: 12px 0; }
+#kp-lauf p { margin: 0; }
+#kp-lauf .fortschritt-kopf { flex-wrap: nowrap; }
+#kp-lauf .laufzeit { margin-top: 8px; }
+#kp-lauf .laufzeit + .laufzeit { margin-top: 2px; }
+/* How old the mails are and what space they take (alter.js): neutral, the colours belong to the folders */
+#bk-alter h3 { margin: 0 0 8px; }
+#al-summe { margin: 0 0 14px; }
+.al-teile { display: grid; gap: 20px 36px; align-items: start; }
+@container seite (min-width: 760px) { .al-teile { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); } }
+.al-flaeche { --achse: 62px; }
+.al-flaeche .dg-linie { white-space: nowrap; }
+.al-hier { --f: var(--muted); }
+.al-kopie { --f: color-mix(in srgb, var(--muted) 42%, var(--card)); }
+.al-legende { display: flex; flex-wrap: wrap; gap: 4px 18px; list-style: none; margin: 10px 0 0; padding: 0; font-size: var(--t-neben); }
+.al-legende li { display: flex; align-items: center; gap: 7px; }
+.al-legende span { width: 11px; height: 11px; border-radius: 2px; background: var(--f); }
+#al-grenzen + .hinweis { margin: 10px 0 0; }
+/* The periods beside the other two, as long as they are */
+@container seite (min-width: 760px) {
+  .bk-schutz:has(> .bk-fristen:not([hidden])) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); grid-template-rows: auto 1fr; }
+  .bk-schutz:not(:has(> .bk-fristen:not([hidden]))) { grid-template-columns: 1fr 1fr; }
+  .bk-fristen { grid-column: 2; grid-row: 1 / span 2; }
+}
+.bk-fristen h4 { margin: 16px 0 4px; font-size: var(--t-neben); color: var(--muted); }
+.bk-fristen .fr-alle { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+.fr-zeile { display: grid; grid-template-columns: minmax(0, 1fr) 8.5rem; gap: 2px 14px; align-items: center; min-height: 40px; padding: 4px 0; }
+.fr-zeile > :is(label, span:first-child) { font-size: var(--t-text); font-weight: 400; overflow-wrap: anywhere; }
+.fr-fest { padding-left: 11px; } /* below the words in the fields */
+.bk-fristen .hinweis { grid-column: 1 / -1; margin: 0 0 4px; }
+.bk-fristen .fr-ende { margin-top: 10px; }
 .bk-schutz code, :is(#dp-befunde, #kp-befunde) code { overflow-wrap: anywhere; }
 :is(#dp-befunde, #kp-befunde) ul { list-style: none; padding: 0; }
 :is(#dp-befunde, #kp-befunde) .knopf-zeile { margin-top: 10px; }
@@ -1203,11 +1319,19 @@ button.ob-klapp[aria-expanded="true"]::before { transform: translateY(-2px) rota
 .programm .blatt > h4 { margin-bottom: 8px; }
 
 /* --- „Postfächer“ (postfaecher.js): one row for each mailbox, its method, how it stands and „⋯“, below that what needs the owner */
-.pf-takt { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 8px; font-size: var(--t-neben); }
+.pf-takte { display: grid; grid-template-columns: max-content max-content minmax(0, 1fr); gap: 8px 10px; margin-top: 8px; }
+.pf-takt { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: center; font-size: var(--t-neben); }
 .pf-takt label { font-size: inherit; }
 .seitenkopf[data-teil="automatik"] > div { flex: 1 1 26rem; min-width: 0; } /* the button stays beside it */
-.pf-notiz { margin-top: 6px; max-width: 75ch; font-size: var(--t-neben); }
+.pf-notiz { grid-column: 1 / -1; max-width: 75ch; font-size: var(--t-neben); }
 .pf-notiz p { margin: 0 0 4px; }
+@container seite (max-width: 900px) { /* no room beside it: what it does stands below */
+  .pf-takte { grid-template-columns: max-content minmax(0, 1fr); }
+  .pf-takt select { justify-self: start; }
+  .pf-takt .hinweis { grid-column: 1 / -1; }
+  .pf-takt { row-gap: 4px; }
+}
+@container seite (max-width: 480px) { .pf-takte { grid-template-columns: minmax(0, 1fr); } }
 .pf-zurueck { margin: 0 0 12px; }
 .pf-zurueck:not(:hover) { background: none; } /* it lies on the mist */
 .pf-hinweise > p { margin: 0 0 12px; max-width: 75ch; }
@@ -1229,6 +1353,7 @@ button.pf-wahl { width: 100%; max-width: 15rem; justify-content: flex-start; pad
 .pf-stand .ok .symbol { color: var(--ok); }
 .pf-stand .warn, .pf-stand .warn .symbol { color: var(--warn); }
 .pf-stand > .zuletzt { padding-left: 24px; color: var(--muted); }
+.pf-knoepfe { display: flex; justify-content: flex-end; }
 .pf-dazu { grid-column: 1 / -1; padding-left: 44px; }
 .pf-dazu > * { margin: 6px 0 0; }
 .pf-dazu .aktion-liste { justify-content: flex-start; margin-top: 10px; }
@@ -1278,14 +1403,14 @@ button.pf-wahl { width: 100%; max-width: 15rem; justify-content: flex-start; pad
 .lauf-wohin > div > * + .lauf-backup { margin-top: 8px; }
 @container seite (max-width: 620px) {
   .pf { grid-template-columns: minmax(0, 1fr) max-content; gap: 8px 12px; padding: 14px 0; }
-  .pf > .mehr-knopf { grid-area: 1 / 2; }
+  .pf > .pf-knoepfe { grid-area: 1 / 2; }
   .pf > :is(.pf-methode, .pf-stand) { grid-column: 1 / -1; }
   .pf-stand { padding-top: 0; }
   .pf-dazu { padding-left: 0; }
   button.pf-wahl { max-width: none; }
   #pf-sync { width: 100%; }
   .vg-tabelle :is(th, td):first-child { width: 100%; min-width: 0; }
-  .vg-tabelle th:first-child { white-space: normal; }
+  .vg-tabelle th:first-child { max-width: 0; white-space: normal; } /* max-width: takes what the numbers leave, a longer folder name ends in “…” */
   .vg-tabelle .vg-rest { display: none; }
   .vg-tabelle :is(th, td).zahl { min-width: 3.4rem; padding-left: 8px; }
   .vg-mails > td { padding-left: 0; }
@@ -1347,9 +1472,15 @@ label.haken:has(.schalter) { width: fit-content; gap: 12px; font-size: var(--t-t
 .freigabe .blatt h3 { margin: 2px 0 0; overflow-wrap: anywhere; }
 .freigabe .blatt h3:focus { outline: none; }
 .fg-wer { margin: 0; }
-.fg-angaben { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 20px; margin: 14px 0; padding: 12px 14px; border-radius: var(--r-knopf); background: var(--weich); }
+.fg-angaben { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: baseline; gap: 6px 20px; margin: 14px 0; padding: 12px 14px; border-radius: var(--r-knopf); background: var(--weich); }
 .fg-angaben dt { color: var(--muted); }
 .fg-angaben dd { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.fg-werte { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.fg-werte li { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.fg-werte .hinweis { flex: none; }
+.fg-wert { min-width: 0; padding: 0 7px; border: 1px solid var(--line); border-radius: var(--r-marke); background: var(--card); font-weight: 500; }
+.fg-werte.gesperrt .fg-wert { border-style: dashed; background: none; color: var(--muted); font-weight: 400; }
+.fg-wert > .symbol { width: 14px; height: 14px; margin-right: 5px; vertical-align: -2px; }
 .freigabe .knopf-zeile { margin-top: 16px; }
 .fg-grund { margin: 6px 0 0; overflow-wrap: anywhere; }
 .fg-nein { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
@@ -1575,7 +1706,8 @@ button.su-zurueck { display: none; align-self: flex-start; margin: 0 0 12px; }
 /* Fingers: 44 px for everything one presses, stated here once because it beats the sizes above */
 @media (pointer: coarse) {
   button, a.knopf, a.leise, button.leise, .leiste a, button.mehr-knopf, button.su-f-knoten, .su-umschalter button, button.ob-klapp, label.haken, details > summary, .regel summary, .menue .menue-punkt { min-height: 44px; }
-  button.mehr-knopf { width: 44px; }
+  button.mehr-knopf, #leiste-konten button.sync-knopf { width: 44px; min-height: 44px; }
+  .leiste a.postfach { min-height: 44px; } /* two things to press in one line */
   .zo-wahl label { width: 44px; height: 44px; }
   input:not([type="checkbox"], [type="radio"]), select, .su-kompakt :is(input, select) { height: 44px; font-size: 1rem; }
   .schalter::after { content: ""; position: absolute; inset: -11px 0; }

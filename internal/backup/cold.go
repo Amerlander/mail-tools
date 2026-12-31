@@ -16,7 +16,7 @@ import (
 )
 
 // Hot and cold: the owner may keep only the mails of the last months in the backup folder (hot). Older ones are then
-// only in the second copy (cold), which always has everything.
+// only in the second copy (cold), which has everything that the owner did not have deleted for good (expire.go).
 //
 // A mail leaves the backup folder only after its files were read from the second copy, just then, and matched their
 // recorded checksums, and only if nothing but these files is in its folder here. So nothing goes while the copy is out of
@@ -249,7 +249,7 @@ func mailTime(m MailState, now time.Time) time.Time {
 			return t
 		}
 	}
-	if t, ok := parseISO(m.At); ok {
+	if t, ok := parseISO(m.since()); ok {
 		return t
 	}
 	return now
@@ -272,6 +272,9 @@ func (u *Upkeep) SetKeep(months int) error {
 		return &StatusError{400, lang.T("Dafür braucht es zuerst eine zweite Kopie.")}
 	}
 	u.copy.KeepMonths = months
+	if last := u.copy.LastMonths; last > 0 && (months == 0 || last < months) { // the copy keeps at least as long as this computer
+		u.copy.LastMonths = longEnough(months)
+	}
 	err := writeJSON(u.c.CopyFile, u.copy)
 	u.copyMu.Unlock()
 	if err != nil {
@@ -413,10 +416,11 @@ type placing struct {
 // for an account in which nothing changed.
 func (u *Upkeep) place(ctx context.Context, dataDir string, names []string) {
 	c := u.copySettings()
-	if c.Dir == "" || ctx.Err() != nil {
+	if c.Dir == "" || c.Stopped || ctx.Err() != nil {
 		return
 	}
 	u.touch(ctx, func() { os.RemoveAll(filepath.Join(dataDir, placeDir)) }) // from a run that was cut off
+	all := u.placeTotal(ctx, dataDir, names, c)
 	for _, n := range names {
 		cold, err := u.coldMails(dataDir, n)
 		if err != nil || ctx.Err() != nil {
@@ -430,7 +434,7 @@ func (u *Upkeep) place(ctx context.Context, dataDir string, names []string) {
 		if err != nil || a.Mark != mark.ID { // out of reach: everything stays where it is
 			return
 		}
-		if err := u.placeAccount(ctx, dataDir, n, c); err != nil {
+		if err := u.placeAccount(ctx, dataDir, n, c, all); err != nil {
 			if _, e := readMark(c.Dir); e != nil { // the drive went away
 				err = e
 			}
@@ -447,7 +451,29 @@ func (u *Upkeep) placedKey(dataDir, account string, months int) string {
 	return fmt.Sprintf("%s %d %s", ymd(u.c.Now()), months, stampOf(dataDir, account))
 }
 
-func (u *Upkeep) placeAccount(ctx context.Context, dataDir, account string, c copyConfig) error {
+// placeTotal: how many mails of all accounts are to leave or come back, by step.
+func (u *Upkeep) placeTotal(ctx context.Context, dataDir string, names []string, c copyConfig) map[string]*UpkeepProgress {
+	away, back, now := &UpkeepProgress{Step: stepAway}, &UpkeepProgress{Step: stepBack}, u.c.Now()
+	for _, n := range names {
+		if cold, err := u.coldMails(dataDir, n); err == nil {
+			for _, m := range cold {
+				if keepsHot(m, c.KeepMonths, now) {
+					back.Total++
+				}
+			}
+		}
+		if a := c.Accounts[n]; c.KeepMonths > 0 && a != nil && a.Placed != u.placedKey(dataDir, n, c.KeepMonths) {
+			u.touch(ctx, func() {
+				if a, err := u.agesOf(dataDir, n); err == nil {
+					away.Total += a.older[c.KeepMonths].Here
+				}
+			})
+		}
+	}
+	return map[string]*UpkeepProgress{stepAway: away, stepBack: back}
+}
+
+func (u *Upkeep) placeAccount(ctx context.Context, dataDir, account string, c copyConfig, all map[string]*UpkeepProgress) error {
 	root, err := AccountRoot(dataDir, account)
 	if err != nil {
 		return err
@@ -483,19 +509,20 @@ func (u *Upkeep) placeAccount(ctx context.Context, dataDir, account string, c co
 		if len(list) == 0 || failed != nil {
 			return
 		}
-		u.progress(step, account, 0, len(list))
+		sofar := all[step]
+		sofar.Account, sofar.Total = account, max(sofar.Total, sofar.Done+len(list))
+		u.say(*sofar)
 		var mu sync.Mutex
-		done := 0
 		inParallel(inner, workers, list, func(m MailState) {
 			if inner.Err() != nil {
 				return
 			}
+			u.slow(inner)
 			err := fn(inner, m)
 			mu.Lock()
 			defer mu.Unlock()
-			if done++; done%10 == 0 {
-				u.progress(step, account, done, len(list))
-			}
+			sofar.Done++
+			u.say(*sofar)
 			if err != nil && failed == nil && ctx.Err() == nil {
 				failed = err
 				cancel()
@@ -578,6 +605,12 @@ func (p *placing) away(ctx context.Context, m MailState) error {
 		}
 		is, err := mailStateOf(local, m.Path, m.ID)
 		if err != nil || !sameFiles(m, is) || len(is.Files) != len(m.Files) { // changed, or something of the owner's in it
+			if kind, _, own := verifyText(local, m); err == nil && kind == "" && own != nil { // the copy gets their text first
+				p.states.Saved(m.ownedText(*own))
+				p.mu.Lock()
+				p.again = true
+				p.mu.Unlock()
+			}
 			return
 		}
 		tmp := p.tmp()
@@ -600,19 +633,27 @@ func (p *placing) away(ctx context.Context, m MailState) error {
 func (p *placing) back(ctx context.Context, m MailState) error {
 	folder, local := SafeJoin(p.coldRoot, m.Path), SafeJoin(p.root, m.Path)
 	files := map[string][]byte{}
+	var own *FileState
 	stuck := folder == "" || local == ""
 	for _, want := range m.Files {
 		if ctx.Err() != nil || stuck {
 			break
 		}
 		b, is, err := readState(folder, want.Name)
-		if err != nil || is.Size != want.Size || is.Sum != want.Sum {
+		switch {
+		case err == nil && is.Size == want.Size && is.Sum == want.Sum:
+		case err == nil && isText(want.Name) && ownText(want, is, b): // the owner wrote into it there
+			own = &is
+		default:
 			if _, err := readMark(p.dir); err != nil {
 				return err
 			}
 			stuck = true
 		}
 		files[want.Name] = b
+	}
+	if own != nil {
+		m = m.ownedText(*own)
 	}
 	var failed error
 	p.u.touch(ctx, func() {
@@ -627,6 +668,12 @@ func (p *placing) back(ctx context.Context, m MailState) error {
 		}
 		if failed == nil && !stuck {
 			failed = p.u.setCold(p.dataDir, p.account, p.states, m, false)
+			if failed == nil && own != nil {
+				failed = p.states.Saved(m)
+				p.mu.Lock()
+				p.again = true // for the records of the copy
+				p.mu.Unlock()
+			}
 		}
 		if stuck {
 			p.mu.Lock()

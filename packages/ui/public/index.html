@@ -51,7 +51,7 @@
     </nav>
     <!-- The mailboxes, each leads to its mails (leiste.js) -->
     <div id="leiste-konten" hidden>
-      <p class="leiste-titel" id="l-konten">Deine Postfächer</p>
+      <div class="leiste-konten-kopf"><p class="leiste-titel" id="l-konten">Deine Postfächer</p></div>
       <ul id="leiste-liste" aria-labelledby="l-konten"></ul>
     </div>
   </div>
@@ -192,15 +192,27 @@
   </dialog>
 
   <!-- The mails of a new sender, and whether that sender is genuine; also those of „Zum Durchgehen“ (unbestaetigt.js) -->
-  <dialog id="unbestaetigt-dialog" class="mail-dialog" aria-labelledby="un-titel">
-    <h2 id="un-titel" tabindex="-1"></h2>
-    <div id="un-blaettern" class="un-blaettern" hidden></div>
-    <div id="un-mail" class="mail-ansicht" role="region" aria-labelledby="un-titel" tabindex="0"></div>
+  <dialog id="unbestaetigt-dialog" class="mail-dialog mail-fenster" aria-labelledby="un-titel">
+    <div id="un-flaeche" class="mf-flaeche">
+      <div class="mf-offen">
+        <h2 id="un-titel" tabindex="-1"></h2>
+        <div id="un-blaettern" class="un-blaettern" hidden></div>
+        <div id="un-mail" class="mail-ansicht" role="region" aria-labelledby="un-titel" tabindex="0"></div>
+      </div>
+    </div>
     <div class="mail-dialog-fuss">
       <p id="un-fehler" class="gefahr-text" role="alert" hidden></p>
       <p id="un-frage" class="hinweis"></p>
       <div id="un-knoepfe" class="dialog-knoepfe"></div>
     </div>
+  </dialog>
+
+  <!-- The mails too old for the last place of the backup, by mailbox (abgelaufen.js) -->
+  <dialog id="abgelaufen-dialog" class="mail-dialog" aria-labelledby="abl-titel">
+    <h2 id="abl-titel" tabindex="-1"></h2>
+    <p id="abl-hinweis" class="hinweis"></p>
+    <div id="abl-liste" class="abl-liste"></div>
+    <div class="mail-dialog-fuss"><div id="abl-knoepfe" class="dialog-knoepfe"></div></div>
   </dialog>
 
   <!-- The folders an account sorts into, opened from the assistant and from „Postfächer“ (ordnerwahl.js) -->

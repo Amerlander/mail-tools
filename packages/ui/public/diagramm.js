@@ -18,7 +18,7 @@ const tagKurz = d => d.toLocaleDateString('de-DE', { day: 'numeric', month: 'sho
 const tagGenau = d => d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })
 
 /** The next round number at or above n: 1, 2, 5, 10, 20, 50 … */
-function rund(n) {
+export function rund(n) {
   const p = 10 ** Math.floor(Math.log10(Math.max(1, n)))
   return [1, 2, 5, 10].map(x => x * p).find(x => x >= n)
 }
@@ -167,16 +167,28 @@ function saeulenBild(tage, alle, nur, zeigeZahlen) {
     for (const e of [liste, ...liste.querySelectorAll('.dg-wert')]) beobachter.observe(e)
   }
 
+  zeigeTipp(flaeche, liste, tipp, (i) => {
+    zeigeZahlen(i)
+    if (i < 0) return
+    const [wann, was] = saeulen[i].querySelector('.sr-only').textContent.split(', davon ')
+    tipp.replaceChildren(wann, was ? el('span', { className: 'sr-only' }, `, davon ${was}`) : '') // to see, they stand in the legend
+  })
+
+  return [flaeche,
+    gekuerzt ? el('p', { className: 'hinweis dg-hinweis' }, 'Säulen mit Lücke sind gekürzt, damit die übrigen Tage lesbar bleiben.') : '']
+}
+
+/** The tip over the bar one points at or goes to with the arrows. sage is told its number (-1: none) and fills the tip. Also for the years of the backup (alter.js) */
+export function zeigeTipp(flaeche, liste, tipp, sage) {
+  const saeulen = [...liste.children]
   let an = -1
   const zeige = (i) => {
     saeulen[an]?.classList.remove('an')
     an = i
     tipp.hidden = i < 0
-    zeigeZahlen(i)
+    sage(i)
     if (i < 0) return
     saeulen[i].classList.add('an')
-    const [wann, was] = saeulen[i].querySelector('.sr-only').textContent.split(', davon ')
-    tipp.replaceChildren(wann, was ? el('span', { className: 'sr-only' }, `, davon ${was}`) : '') // to see, they stand in the legend
     const mitte = saeulen[i].offsetLeft + saeulen[i].offsetWidth / 2
     tipp.style.left = `${Math.max(0, Math.min(mitte - tipp.offsetWidth / 2, liste.offsetLeft + liste.offsetWidth - tipp.offsetWidth))}px`
   }
@@ -192,7 +204,4 @@ function saeulenBild(tage, alle, nur, zeigeZahlen) {
     e.preventDefault()
     zeige(i)
   })
-
-  return [flaeche,
-    gekuerzt ? el('p', { className: 'hinweis dg-hinweis' }, 'Säulen mit Lücke sind gekürzt, damit die übrigen Tage lesbar bleiben.') : '']
 }

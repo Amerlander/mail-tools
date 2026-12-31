@@ -424,6 +424,11 @@ func (l *look) conclude(r *Reconciliation, o ReconcileOptions, was MatchState) e
 	if err := l.loadAbsent(o.Account); err != nil {
 		return err
 	}
+	if there := l.whole(o.Account.Imap.Host); there != nil && r.TooMany == nil {
+		if err := writeThere(l.dataDir, l.account, o.Account.Imap, r.CreatedAt, there); err != nil {
+			return err
+		}
+	}
 	baseline := was.Baseline == "" && l.settled && !l.hidesArchive(o.Account.Imap.Host)
 	if baseline {
 		if err := writeGone(VanishedFileFor(l.dataDir, l.account), r.left); err != nil {

@@ -85,6 +85,8 @@ type dryRun struct {
 	stand map[string]serverStand // by account, for the comparison (vergleich.go); without where nobody looks at one
 
 	imBackup map[string]*neuImBackup // with neu: what would move in the backup, by account. An account sorted only there has an empty plan
+
+	rules map[string]string // with neu: the fingerprint of the rules it was made with, by account (sorterGilt)
 }
 
 func newID() string {
@@ -445,6 +447,10 @@ func (s *server) startDryRun(a auftrag) (*job, string) {
 	j := &job{Kind: "dryrun", Account: account, Accounts: a.gewaehlt, Since: &since, Agent: a.wer, Again: a.neu, Kurz: a.kurz}
 	return j, s.startJob(j, func(ctx context.Context, j *job) error {
 		plans, stand, imBackup := map[string]*sorter.Plan{}, map[string]serverStand{}, map[string]*neuImBackup{}
+		var regeln map[string]string
+		if a.neu != nil {
+			regeln = s.regelStand(names) // before: rules that change meanwhile make it out of date
+		}
 		for _, name := range names {
 			if ctx.Err() != nil {
 				s.logf(j, "Abgebrochen, nichts verschoben.")
@@ -614,7 +620,7 @@ func (s *server) startDryRun(a auftrag) (*job, string) {
 		defer s.mu.Unlock()
 		s.aufraeumen()
 		now := time.Now()
-		d := &dryRun{id: newID(), expiresAt: now.Add(planTTL), account: account, since: since, names: names, plans: plans, konten: j.konten, agent: a.agent, neu: a.neu, stand: stand, imBackup: imBackup}
+		d := &dryRun{id: newID(), expiresAt: now.Add(planTTL), account: account, since: since, names: names, plans: plans, konten: j.konten, agent: a.agent, neu: a.neu, stand: stand, imBackup: imBackup, rules: regeln}
 		s.nurLetzte(a.agent)
 		s.dryRuns[d.id] = d
 		j.DryRunID = d.id

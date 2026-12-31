@@ -6,6 +6,7 @@ import {
 } from './gemeinsam.js'
 import { avatar, imEingang, mehrMenue, menueOffen } from './bausteine.js'
 import { symbol } from './symbole.js'
+import { syncKnopf } from './syncknopf.js'
 import { beimZeigen, geheZu, merkeAngaben, sichtbar } from './navigation.js'
 import { nachKurz, starteKurz } from './kurz.js'
 import { WENIG_FREI, backupStand, beiBackup, gleicheAb, ladeBackup } from './sichern.js'
@@ -60,7 +61,7 @@ function standZeilen(k, gestoert) {
     el('li', {}, merke(knopf('Fortsetzen', aktion(() => pausiere(k, false)), ''), 'weiter'))]
   const job = laeuft('sichern') ? stand.sichern.accounts?.find(a => a.name === k.name)?.status : ''
   if (job === 'läuft') return [standZeile('ruhig', 'Wird gerade gesichert …')]
-  if (laeuft('sortieren') && stand.kurz?.status === 'running' && k.sorter.enabled) return [standZeile('ruhig', 'Wird gerade sortiert …')]
+  if (laeuft('sortieren') && laeuft('kurz') && k.sorter.enabled && [undefined, k.name].includes(stand.kurz.account)) return [standZeile('ruhig', 'Wird gerade sortiert …')]
   const s = sicherung(k.name)
   if (!s) return []
   const m = k.method !== 'sort-backup' && s.match
@@ -76,14 +77,17 @@ function standZeilen(k, gestoert) {
 }
 const fristZeile = ([art, text, dazu]) => standZeile(art, text, dazu ? el('span', { className: 'unterzeile' }, dazu) : '')
 
-/** What the last run did in this mailbox, as the run history knows it (internal/server/laeufe.go) */
+/** What was done last in this mailbox: by the last run, as the run history knows it (internal/server/laeufe.go), or with the mails that came in since (between.go) */
 function zuletzt(k) {
   const l = postfachStaende()?.runs.find(x => x.backup?.some(b => b.account === k.name && b.status === 'ok') || [...x.sort ?? [], ...x.resort ?? []].some(b => b.account === k.name && b.moved))
-  if (!l || k.paused) return ''
-  const b = l.backup?.find(x => x.account === k.name) ?? {}
-  const moved = (l.sort ?? []).filter(x => x.account === k.name).reduce((n, x) => n + x.moved, 0)
-  const zurueck = (l.sort ?? []).some(x => x.account === k.name && x.moved && x.undone)
-  const imBackup = (l.resort ?? []).filter(x => x.account === k.name).reduce((n, x) => n + x.moved, 0)
+  const da = postfachStaende()?.states.find(x => x.account === k.name)?.cameIn
+  const seither = da && !(l && new Date(l.at) > new Date(da.at))
+  if (!l && !seither || k.paused) return ''
+  const b = seither ? da : l.backup?.find(x => x.account === k.name) ?? {}
+  const sort = seither ? [] : (l.sort ?? []).filter(x => x.account === k.name)
+  const moved = seither ? da.moved : sort.reduce((n, x) => n + x.moved, 0)
+  const zurueck = sort.some(x => x.moved && x.undone)
+  const imBackup = seither ? 0 : (l.resort ?? []).filter(x => x.account === k.name).reduce((n, x) => n + x.moved, 0)
   const teile = [
     b.saved && `${zahl(b.saved)} ${b.saved === 1 ? 'neue Mail' : 'neue Mails'} gesichert`,
     b.filed && `${mails(b.filed)} im Backup einsortiert`,
@@ -100,7 +104,7 @@ function eigenheiten(k) {
   return [
     k.sorter.enabled && k.since && `Nur Mails ab ${datum(k.since)}`,
     k.sorter.enabled && k.sorter.folder && `Sortiert wird ${imEingang([k.name])}`,
-    k.backup.serverMonths && `Auf dem Server ${letzte(k.backup.serverMonths)}`,
+    k.backup.serverMonths && el('a', { href: '#archiv/backup?fristen' }, `Auf dem Server ${letzte(k.backup.serverMonths)}`),
     neu && `Wird seit ${datum(k.savedFrom)} auch gesichert, das war vorher aus`,
   ].filter(Boolean).map(t => el('span', { className: 'unterzeile' }, t))
 }
@@ -170,7 +174,7 @@ function zeile(k) {
       el('div', {}, el('h3', { id, tabIndex: -1 }, k.display), k.display.includes(k.imap.user) ? '' : el('span', { className: 'unterzeile' }, k.imap.user))),
     el('div', { className: 'pf-methode' }, wahl, eigenheiten(k)),
     el('ul', { className: 'pf-stand' }, standZeilen(k, falsch.length > 0), zuletzt(k)),
-    menue(k),
+    el('div', { className: 'pf-knoepfe' }, k.inVault && !k.paused ? merke(syncKnopf(k.name, `${k.display} synchronisieren`), 'sync') : '', menue(k)),
     dazu.length ? el('div', { className: 'pf-dazu' }, dazu) : '')
 }
 
@@ -179,7 +183,7 @@ function zeige() {
   if (!stand.konten || menueOffen() && $('#pf-liste').contains(document.activeElement)) return // the next look comes soon
   const konten = stand.konten.accounts
   const s = postfachStaende()
-  const neu = JSON.stringify([stand.konten, s && [s.problems, s.matches, s.runs], backupStand()?.accounts, konten.map(k => [testErgebnis(k.name), gewechselt(k), antwortVon(k.name)]),
+  const neu = JSON.stringify([stand.konten, s && [s.problems, s.matches, s.runs, s.states], backupStand()?.accounts, konten.map(k => [testErgebnis(k.name), gewechselt(k), antwortVon(k.name)]),
     laeuft('sichern') && stand.sichern.accounts?.map(a => a.status), laeuft('sortieren') && laeuft('kurz'), new Date().toDateString()])
   if (neu === gezeigt) return
   gezeigt = neu
@@ -220,7 +224,7 @@ function aktualisiere() {
   const neu = $('#konto-neu').open
   $('#pf-sync').classList.toggle('primaer', !neu && !!stand.konten?.vault)
   $('#konto-form [data-test]').classList.toggle('primaer', !!stand.konten?.vault)
-  $('#pf-sync').textContent = laeuft('kurz') ? 'Läuft …' : 'Jetzt synchronisieren'
+  $('#pf-sync').textContent = laeuft('kurz') && !stand.kurz.account ? 'Läuft …' : 'Jetzt synchronisieren'
   $('#pf-sync').disabled = belegt() || !stand.konten?.accounts.some(k => k.inVault && !k.paused)
   zeigeHinweise()
 }

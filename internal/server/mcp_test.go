@@ -35,6 +35,7 @@ type agentTest struct {
 	key           *agentstest.Key
 	info, privat  string // account names
 	infoIMAP      *imaptest.Server
+	privatIMAP    *imaptest.Server
 	letzteAntwort string
 }
 
@@ -57,15 +58,14 @@ func agentServer(t *testing.T) *agentTest {
 		}
 		return name, s
 	}
-	var privat *imaptest.Server
 	f.info, f.infoIMAP = account("info@beispiel.de")
-	f.privat, privat = account("privat@beispiel.de")
+	f.privat, f.privatIMAP = account("privat@beispiel.de")
 	f.infoIMAP.Add(t, "INBOX", mailRaw(1, "REWE eBon <ebon@rewe.de>", "Dein REWE eBon vom 12.10."))
 	f.infoIMAP.Add(t, "INBOX", mailRaw(2, "Oma <oma@example.org>", "Kuchen am Sonntag"))
 	f.infoIMAP.Add(t, "Kunden", mailRaw(3, "Berger <berger@example.org>", "Angebot Kuchen"))
 	f.infoIMAP.Add(t, "Spam", mailRaw(4, "GEHEIM Spam <x@spam.example>", "Kuchen GEHEIM gewonnen"))
 	f.infoIMAP.Add(t, "Papierkorb", mailRaw(5, "GEHEIM Weg <y@example.org>", "Kuchen GEHEIM weg"))
-	privat.Add(t, "INBOX", mailRaw(6, "GEHEIM Arzt <arzt@example.org>", "Kuchen GEHEIM Befund"))
+	f.privatIMAP.Add(t, "INBOX", mailRaw(6, "GEHEIM Arzt <arzt@example.org>", "Kuchen GEHEIM Befund"))
 	start(t, h, "/api/backup/run", `{}`)
 	warteAuf(t, h, "/api/backup/job")
 	warteIndex(t, h)
@@ -172,6 +172,11 @@ func (f *agentTest) ok(cs *mcp.ClientSession, tool string, args map[string]any) 
 	return m
 }
 
+// nach: what search_mails is asked for, in the account of the agent.
+func (f *agentTest) nach(queries ...string) map[string]any {
+	return map[string]any{"accounts": []string{f.info}, "queries": queries}
+}
+
 func (f *agentTest) anfragen() []map[string]any {
 	f.Helper()
 	var o struct{ Anfragen []map[string]any }
@@ -212,7 +217,7 @@ func TestAgentFreigabe(t *testing.T) {
 	id, token := f.agent("Claude Code", "")
 	cs := f.sitzung(token)
 	tools, err := cs.ListTools(context.Background(), nil)
-	if err != nil || len(tools.Tools) != 18 {
+	if err != nil || len(tools.Tools) != 19 {
 		t.Fatalf("tools: %+v %v", tools, err)
 	}
 	if _, warnung := json.Marshal(tools); warnung != nil {
@@ -221,7 +226,7 @@ func TestAgentFreigabe(t *testing.T) {
 
 	// The call waits for the owner, the page shows exactly what is wanted
 	ch := make(chan antwort, 1)
-	suche := map[string]any{"query": "Kuchen", "account": f.info}
+	suche := f.nach("Kuchen")
 	go func() { ch <- rufe(cs, "search_mails", suche) }()
 	q := f.anfrage()
 	if q["agent"] != "Claude Code" || q["title"] != "In deinen Mails suchen?" || !strings.Contains(fmt.Sprint(q["details"]), "Kuchen") {
@@ -233,7 +238,7 @@ func TestAgentFreigabe(t *testing.T) {
 	}
 
 	// Within the hour it goes on without asking, also for another tool of the toolset
-	hits := mails(f.ok(cs, "search_mails", map[string]any{"query": "Kuchen Sonntag"}))
+	hits := mails(f.ok(cs, "search_mails", f.nach("Kuchen Sonntag")))
 	m := f.ok(cs, "read_mail", map[string]any{"id": hits[0]["id"]})
 	if m["subject"] != "Kuchen am Sonntag" || !strings.Contains(m["text"].(string), "Hallo") || m["note"] == nil {
 		t.Errorf("the mail: %v", m)
@@ -332,7 +337,9 @@ func TestAgentKontoInfo(t *testing.T) {
 	cs := f.sitzung(token)
 	const weshalb = "Ich suche die Belege für das Inventar."
 	for _, q := range []string{"Vereinsheim", "Satzung"} {
-		go func() { ch <- rufe(cs, "search_mails", map[string]any{"query": q, "reason": weshalb + "\n"}) }()
+		go func() {
+			ch <- rufe(cs, "search_mails", map[string]any{"accounts": []string{f.info}, "queries": []string{q}, "reason": weshalb + "\n"})
+		}()
 	}
 	var l []map[string]any
 	warteBis(t, "both searches", func() (any, bool) { l = f.anfragen(); return l, len(l) == 2 })
@@ -356,6 +363,152 @@ func TestAgentKontoInfo(t *testing.T) {
 	if a, s := was(); strings.Contains(a+s, "beispiel.de") || strings.Contains(a+s, info) {
 		t.Errorf("switched off: %s %s", a, s)
 	}
+}
+
+// The accounts an agent has it may list without asking, to choose where to search; the request then shows the chosen mailboxes, all
+// searches and the period, each for itself.
+func TestAgentSucheAnfrage(t *testing.T) {
+	f := agentServer(t)
+	f.passkey()
+	f.an(true)
+	m := f.signiert("POST", "/api/agenten", fmt.Sprintf(`{"name":"Claude Code","accounts":[%q,%q]}`, f.info, f.privat))
+	cs := f.sitzung(m["token"].(string))
+	if l := f.ok(cs, "list_accounts", nil)["accounts"].([]any); len(l) != 2 || len(f.anfragen()) != 0 {
+		t.Fatalf("the accounts: %v, asked: %v", l, f.anfragen())
+	}
+	if a := rufe(cs, "search_mails", map[string]any{"accounts": []string{}, "queries": []string{"Kuchen"}}); !a.fehler || !strings.Contains(a.text, f.privat) {
+		t.Errorf("without accounts: %+v", a)
+	}
+	if a := rufe(cs, "search_mails", map[string]any{"queries": []string{"Kuchen"}}); !a.fehler || !strings.Contains(a.text, "accounts") {
+		t.Errorf("without the word accounts: %+v", a)
+	}
+	if a := rufe(cs, "search_mails", f.nach(strings.Split("a b c d e f g h i j k", " ")...)); !a.fehler || !strings.Contains(a.text, "At most 10") {
+		t.Errorf("too many searches: %+v", a)
+	}
+	details := func(args map[string]any) map[string]agents.Detail {
+		t.Helper()
+		ch := make(chan antwort, 1)
+		go func() { ch <- rufe(cs, "search_mails", args) }()
+		q := f.anfrage()
+		b, _ := json.Marshal(q["details"])
+		var l []agents.Detail
+		if err := json.Unmarshal(b, &l); err != nil {
+			t.Fatal(err)
+		}
+		f.signiert("POST", "/api/anfragen/"+q["id"].(string), `{"antwort":"once"}`)
+		if a := <-ch; a.fehler {
+			t.Errorf("%v: %s", args, a.text)
+		}
+		out := map[string]agents.Detail{}
+		for _, d := range l {
+			out[d.Label] = d
+		}
+		return out
+	}
+	d := details(map[string]any{"accounts": []string{f.info, f.info}, "queries": []string{" Angebot  Kuchen ", "offer", "offer", ""}, "from_date": "2026-01-01", "to_date": "2026-03-31"})
+	if s := d["Suche nach"]; !slices.Equal(s.Values, []string{"Angebot Kuchen", "offer"}) || !s.Or {
+		t.Errorf("searches: %+v", d)
+	}
+	if k := d["Postfach"]; !slices.Equal(k.Values, []string{"info@beispiel.de"}) || k.Note != "1 von 2" || d["Zeitraum"].Value != "01.01.2026 bis 31.03.2026" {
+		t.Errorf("mailbox and period: %+v", d)
+	}
+	if d := details(map[string]any{"accounts": []string{f.privat, f.info}}); !slices.Equal(d["Postfächer"].Values, []string{"info@beispiel.de", "privat@beispiel.de"}) ||
+		d["Postfächer"].Note != "alle 2" || d["Zeitraum"].Note != "ohne Grenze" {
+		t.Errorf("all of them, without a period: %+v", d)
+	}
+}
+
+// A request names the mailboxes that are closed to the agent, to the owner alone. Once they open one, the agent is told to look again.
+func TestAgentGesperrtePostfaecher(t *testing.T) {
+	f := agentServer(t)
+	f.passkey()
+	f.an(true)
+	id, token := f.agent("Claude Code", "")
+	cs := f.sitzung(token)
+	ch := make(chan antwort, 1)
+	go func() { ch <- rufe(cs, "search_mails", f.nach("Kuchen")) }()
+	q := f.anfrage()
+	l := q["details"].([]any)
+	if q["agentId"] != id || !slices.ContainsFunc(l, func(x any) bool {
+		d := x.(map[string]any)
+		return d["label"] == "Gesperrt" && d["locked"] == true && fmt.Sprint(d["values"]) == "[privat@beispiel.de]"
+	}) {
+		t.Errorf("the request: %v", q)
+	}
+	f.signiert("PATCH", "/api/agenten/"+id, fmt.Sprintf(`{"accounts":[%q,%q]}`, f.info, f.privat))
+	if a := <-ch; !a.fehler || !strings.Contains(a.text, "list_accounts") || strings.Contains(a.text, "privat") {
+		t.Errorf("after the change: %+v", a)
+	}
+	if l := f.ok(cs, "list_accounts", nil)["accounts"].([]any); len(l) != 2 || len(f.anfragen()) != 0 {
+		t.Errorf("the accounts now: %v", l)
+	}
+}
+
+// An approval opens the mailboxes of its request alone. A call for another one asks anew, and one that names none is about all it would look
+// into: the mailboxes of the agent, or those a dry run takes.
+func TestAgentFreigabeJePostfach(t *testing.T) {
+	f := agentServer(t)
+	f.passkey()
+	f.an(true)
+	neu := func(name, extra string) *mcp.ClientSession {
+		t.Helper()
+		m := f.signiert("POST", "/api/agenten", fmt.Sprintf(`{"name":%q,"accounts":[%q,%q]%s}`, name, f.info, f.privat, extra))
+		return f.sitzung(m["token"].(string))
+	}
+	cs := neu("Claude Code", `,"choice":"hour"`)
+	// asks: the call waits for an approval that would open these mailboxes; it gets the answer
+	asks := func(wie, tool string, args map[string]any, konten ...string) {
+		t.Helper()
+		ch := make(chan antwort, 1)
+		go func() { ch <- rufe(cs, tool, args) }()
+		q := f.anfrage()
+		if got := fmt.Sprint(q["accounts"]); got != fmt.Sprint(konten) || q["all"] != (len(konten) == 2) {
+			t.Errorf("%s %v would open %s, all: %v", tool, args, got, q["all"])
+		}
+		f.signiert("POST", "/api/anfragen/"+q["id"].(string), fmt.Sprintf(`{"antwort":%q}`, wie))
+		if a := <-ch; a.fehler {
+			t.Errorf("%s: %s", tool, a.text)
+		}
+	}
+	free := func(tool string, args map[string]any) map[string]any {
+		t.Helper()
+		m := f.ok(cs, tool, args)
+		if n := len(f.anfragen()); n != 0 {
+			t.Errorf("%s %v asked", tool, args)
+		}
+		return m
+	}
+	info, privat := map[string]any{"account": f.info}, map[string]any{"account": f.privat}
+
+	asks("free", "search_mails", f.nach("Kuchen"), f.info)
+	hits := mails(free("search_mails", f.nach("Kuchen Sonntag")))
+	free("read_mail", map[string]any{"id": hits[0]["id"]})
+	free("list_rules", info)
+	free("create_rule", map[string]any{"account": f.info, "conditions": bedingung("subject", "Kuchen"), "target_folder": "5 Lesen"})
+
+	// Whatever is about the other one asks, also through the id of a mail or a rule for all
+	befund, err := f.h.s.Search.ScopedSearch(search.NewScope([]string{f.privat}), search.Params{})
+	if err != nil || len(befund.Hits) != 1 {
+		t.Fatal(befund, err)
+	}
+	asks("once", "read_mail", map[string]any{"id": befund.Hits[0].Ref}, f.privat)
+	asks("once", "search_mails", map[string]any{"accounts": []string{f.info, f.privat}, "queries": []string{"Kuchen"}}, f.info, f.privat)
+	asks("once", "list_rules", nil, f.info, f.privat)
+	asks("once", "list_runs", nil, f.info, f.privat)
+	asks("once", "list_folders", privat, f.privat)
+	asks("once", "create_rule", map[string]any{"conditions": bedingung("subject", "Angebot"), "target_folder": "5 Lesen"}, f.info, f.privat)
+
+	// A dry run by itself takes only the accounts sorted on the server, and only those are asked for
+	asks("once", "dry_run", nil, f.info, f.privat)
+	if w := do(f.h, "PATCH", "/api/konten/"+f.privat, `{"method":"backup"}`, true); w.Code != 200 {
+		t.Fatalf("%d %s", w.Code, w.Body)
+	}
+	m := free("dry_run", nil)
+	if l := m["accounts"].([]any); len(l) != 1 || l[0].(map[string]any)["account"] != f.info {
+		t.Errorf("the dry run: %v", m)
+	}
+	free("dry_run_mails", map[string]any{"dry_run_id": m["dry_run_id"]})
+	free("apply_dry_run", map[string]any{"dry_run_id": m["dry_run_id"]})
 }
 
 // No tool lets an agent see another account, spam or trash, whatever it asks for.
@@ -383,19 +536,27 @@ func TestAgentGrenzen(t *testing.T) {
 	if m := sieh("list_folders", nil); strings.Contains(strings.ToLower(fmt.Sprint(m)), "spam") || strings.Contains(fmt.Sprint(m), "Papierkorb") || !strings.Contains(fmt.Sprint(m), "Kunden") {
 		t.Errorf("folders: %v", m)
 	}
-	if m := sieh("search_mails", map[string]any{"query": "Kuchen"}); m["total"] != 2.0 {
+	if m := sieh("search_mails", f.nach("Kuchen")); m["total"] != 2.0 {
 		t.Errorf("two of the five: %v", m)
 	}
-	if m := sieh("search_mails", map[string]any{"query": "Kuchen gewonnen"}); m["total"] != 0.0 || strings.Contains(strings.ToLower(fmt.Sprint(m)), "spam") {
+	if m := sieh("search_mails", f.nach("Kuchen gewonnen")); m["total"] != 0.0 || strings.Contains(strings.ToLower(fmt.Sprint(m)), "spam") {
 		t.Errorf("learns of hidden spam: %v", m)
 	}
-	sieh("search_mails", nil)
-	sieh("search_mails", map[string]any{"folder": "Spam"})
-	sieh("search_mails", map[string]any{"query": "GEHIEM"})
+	if m := sieh("search_mails", f.nach("Angebot", "Kuchen Sonntag", "GEHEIM")); m["total"] != 2.0 {
+		t.Errorf("several searches at once: %v", m)
+	}
+	if m := sieh("search_mails", f.nach()); m["total"] != 3.0 {
+		t.Errorf("the newest: %v", m)
+	}
+	sieh("search_mails", map[string]any{"accounts": []string{f.info}, "folder": "Spam"})
+	sieh("search_mails", f.nach("GEHIEM"))
 	for _, tool := range []string{"search_mails", "list_folders", "list_rules", "preview_rule", "dry_run", "senders_without_rule", "fetch_new_mails"} {
 		args := map[string]any{"account": f.privat}
-		if tool == "preview_rule" {
+		switch tool {
+		case "preview_rule":
 			args["conditions"] = bedingung("subject", "Kuchen")
+		case "search_mails":
+			args = map[string]any{"accounts": []string{f.info, f.privat}}
 		}
 		if a := rufe(cs, tool, args); !a.fehler || !strings.Contains(a.text, "no account") {
 			t.Errorf("%s for another account: %+v", tool, a)
@@ -536,7 +697,7 @@ func TestAgentSchritt(t *testing.T) {
 			t.Errorf("the step gives no %s: %v", name, tools)
 		}
 	}
-	if a := rufe(cs, "list_accounts", nil); !a.fehler {
+	if a := rufe(cs, "list_folders", nil); !a.fehler {
 		t.Error("let in without a passkey")
 	}
 	if a := schritt(); a.Done || a.Name != "Claude Code" {
@@ -572,7 +733,7 @@ func TestAgentNeueMails(t *testing.T) {
 	if k := m["accounts"].([]any); len(k) != 1 || k[0].(map[string]any)["new_mails"] != 1.0 || m["searchable"] != true {
 		t.Fatalf("%v", m)
 	}
-	if m := f.ok(cs, "search_mails", map[string]any{"query": "Streusel"}); m["total"] != 1.0 {
+	if m := f.ok(cs, "search_mails", f.nach("Streusel")); m["total"] != 1.0 {
 		t.Errorf("not found after fetching: %v", m)
 	}
 	if l := do(f.h, "GET", "/api/backup/job", "", true).Body.String(); !strings.Contains(l, `"agent":"Claude Code"`) || strings.Contains(l, `"clear"`) {
@@ -614,9 +775,13 @@ func TestAgentZugang(t *testing.T) {
 		t.Errorf("the page with the agent's token: %d", w.Code)
 	}
 
-	// Without a passkey the agent is refused, not let through
-	if a := rufe(f.sitzung(token4), "list_accounts", nil); !a.fehler || !strings.Contains(a.text, "passkey") {
+	// Without a passkey the agent is refused, not let through. It only gets the list of its accounts
+	cs := f.sitzung(token4)
+	if a := rufe(cs, "list_folders", nil); !a.fehler || !strings.Contains(a.text, "passkey") {
 		t.Errorf("without a passkey: %+v", a)
+	}
+	if m := f.ok(cs, "list_accounts", nil); len(m["accounts"].([]any)) != 1 {
+		t.Errorf("its accounts: %v", m)
 	}
 
 	// A page at another port of localhost gets the cookie from the browser, but may change nothing
@@ -667,14 +832,14 @@ func TestAgentSignaturen(t *testing.T) {
 	id, token := f.agent("Claude Code", "")
 	cs := f.sitzung(token)
 	f.neustart(nichtFreigegeben)
-	rufe(cs, "list_accounts", nil)
+	rufe(cs, "list_folders", nil)
 	pfad := "/api/anfragen/" + f.anfrage()["id"].(string)
 	frage := func() (string, any) {
 		sig := jsonOf(t, do(f.h, "POST", pfad, `{"antwort":"free"}`, true).Body)["signatur"].(map[string]any)
 		return "/api/passkeys/signatur/" + sig["id"].(string), sig["publicKey"]
 	}
 	frei := func() bool {
-		return strings.Contains(do(f.h, "GET", "/api/agenten", "", true).Body.String(), `"open":true`)
+		return strings.Contains(do(f.h, "GET", "/api/agenten", "", true).Body.String(), `"free":[{`)
 	}
 	andere := *f.key
 	andere.Origin = "http://localhost:4792"
@@ -724,7 +889,7 @@ func TestAgentUntaetig(t *testing.T) {
 	}
 	ruhe()
 	warteBis(t, "being idle to begin with", untaetig)
-	rufe(cs, "list_accounts", nil)
+	rufe(cs, "list_folders", nil)
 	if time.Since(time.Unix(0, f.h.s.bedientAm.Load())) > time.Minute {
 		t.Error("a call is no use")
 	}
@@ -739,7 +904,7 @@ func TestAgentUntaetig(t *testing.T) {
 
 	// After a restart the agent finds back, without its free time
 	f.neustart(nichtFreigegeben)
-	if a := rufe(cs, "list_accounts", nil); !a.fehler || !strings.Contains(a.text, "not approved") {
+	if a := rufe(cs, "list_folders", nil); !a.fehler || !strings.Contains(a.text, "not approved") {
 		t.Errorf("after a restart: %+v", a)
 	}
 }

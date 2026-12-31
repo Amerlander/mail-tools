@@ -11,12 +11,14 @@ import { geloeschtText } from './loeschfrist.js'
 import { starteKurz, nachKurz } from './kurz.js'
 import { oeffneRegel } from './regeleditor.js'
 import { suchen } from './suche.js'
+import { oeffneVonAbsender } from './mailfenster.js'
 import { echtText, oeffneUnbestaetigt } from './unbestaetigt.js'
 import { zeigeVorschlaege } from './durchgehen.js'
 import { zeigeAbgleichFragen } from './abgleichfrage.js'
+import { vergissAbgelaufen, zeigeAbgelaufen } from './abgelaufen.js'
 import { antwortLaeuft, beiAntworten, nachAntwort, offeneFragen, vergissFertige } from './abgleichantworten.js'
 import { zeigeRegelHinweis } from './regelhinweis.js'
-import { wasGeschieht } from './zeitplan.js'
+import { kommtLaufend, wasGeschieht, wieOft } from './zeitplan.js'
 import { symbol } from './symbole.js'
 import { avatar, bereichsBalken, laufBalken, mehrMenue, menueOffen, wieWeit } from './bausteine.js'
 import { zeigePostfaecher } from './leiste.js'
@@ -44,6 +46,7 @@ function zeige() {
   zeigeStatus(eingerichtet)
   zeigeEinrichtung(eingerichtet)
   zeigeAbgleichFragen(eingerichtet ? daten.matches : [], lade)
+  zeigeAbgelaufen(eingerichtet ? daten.expiry : null, lade)
   zeigeRegelHinweis($('#ue-regelhinweis'), eingerichtet ? daten.hint : null, $('#ue-titel'))
   zeigeSchritte()
   zeigeBraucht(eingerichtet)
@@ -85,7 +88,7 @@ function zeigeStatus(eingerichtet) {
       daten.next ? el('p', { className: 'hinweis' }, 'Was noch fehlt, steht unter „Nächste Schritte“.') : '')
   }
   const w = wartende().length + ausSpam().length
-  const f = daten.matches.length
+  const f = daten.matches.length + (daten.expiry?.question ? 1 : 0)
   const probleme = n === 1 ? 'Ein Problem' : `${n} Probleme`
   const titel = !w ? (n ? probleme : f ? (f === 1 ? 'Eine Frage an dich' : `${zahl(f)} Fragen an dich`) : 'Alles läuft')
     : n ? `${probleme}, dazu ${w === 1 ? 'wartet ein' : `warten ${zahl(w)}`} Absender auf dich`
@@ -102,6 +105,7 @@ function laufZeiten() {
   const [letzter] = daten.runs
   const p = daten.schedule
   const war = !letzter ? 'Noch kein Lauf' : `Letzter Lauf ${wann(letzter.at)}${{ cancelled: ' (abgebrochen)', error: ' (nicht fertig geworden)' }[letzter.status] ?? ''}`
+  if (kommtLaufend(p)) return `Neue Mails kommen von selbst. ${war}.`
   if (p.intervalHours) return `${war}, nächster ${p.nextRunAt && new Date(p.nextRunAt) > Date.now() ? wann(p.nextRunAt) : 'in Kürze'}.`
   return [`${war}. `, ...(daten.next ? [] : ['Kein Zeitplan: ', el('a', { href: '#postfaecher?automatik' }, 'einrichten')])] // else „Nächste Schritte“ says it
 }
@@ -163,7 +167,7 @@ function ergebnisZeile(e) {
       el('span', { className: 'hinweis' }, !e.undone ? `${kontoName(e.account)}, ${wann(e.runs[0])}`
         : nurSichern ? `${kontoName(e.account)}: Die Mails liegen wieder im Posteingang. Das Postfach wird jetzt nur gesichert, sonst kämen sie beim nächsten Lauf wieder in ihre Ordner.`
           : `${kontoName(e.account)}: Die Mails liegen wieder im Posteingang.`)),
-    el('div', { className: 'aktion-liste' }, e.undone ? nochmal : [knopf('Ansehen', () => zeigeLaeufe(runs), ''), zurueck]))
+    el('div', { className: 'aktion-liste' }, e.undone ? nochmal : [knopf('Ansehen', guard(() => zeigeLaeufe(runs)), ''), zurueck]))
 }
 
 const hin = (href, text) => el('a', { className: 'knopf', href }, text)
@@ -182,7 +186,7 @@ function sichernSchritt(b) {
 
 function zeitplanSchritt(z) {
   const h = daten.schedule.intervalHours
-  const takt = h === 1 ? 'Jede Stunde' : h === 24 ? 'Einmal am Tag' : `Alle ${h} Stunden`
+  const takt = wieOft(daten.schedule)
   const was = wasGeschieht(daten.schedule.does)
   const s = { name: 'Automatisch wiederholen', done: z.done }
   const tresor = 'Im Hintergrund kann Mail-Tools dein Master-Passwort nicht abfragen und den Tresor nicht öffnen.'
@@ -191,7 +195,7 @@ function zeitplanSchritt(z) {
       : z.autostart.enabled ? `${takt}. ${was} Mail-Tools startet ${mitWindows}.` : `${takt}, solange Mail-Tools läuft. ${was}` }
   }
   if (!h) {
-    return { ...s, knopf: hin('#postfaecher?automatik', 'Zeitplan einrichten'), text: ['Dann synchronisiert Mail-Tools von selbst, zum Beispiel jede Stunde. ',
+    return { ...s, knopf: hin('#postfaecher?automatik', 'Zeitplan einrichten'), text: ['Dann synchronisiert Mail-Tools von selbst, neue Mails zum Beispiel sofort. ',
       z.master ? `${tresor} Es geht also nur, solange es offen ist und du das Passwort eingegeben hast.` : `Dafür muss Mail-Tools laufen, am besten startet es ${mitWindows}.`] }
   }
   const an = knopf(MAC ? 'Bei der Anmeldung starten' : 'Mit Windows starten', aktion(async () => {
@@ -288,13 +292,15 @@ function neuKnoepfe(a, wer) {
   const spam = benannt(knopf('Spam', () => tu(spam, false)()), `Spam: ${wer}`)
   return [ansehen, spam, mehrMenue(`Mehr zu ${wer}`, () => [
     { text: echtText(a), hinweis: a.own ? 'Ohne Regel, weil es deine eigene Adresse ist.' : 'Die Mails kommen in den Posteingang, neue bleiben auch dort.', tun: tu(ansehen, true) },
-    { text: 'Im Archiv suchen', tun: () => suchen(a.address) }])]
+    alleMails(a)])]
 }
 
+const alleMails = a => ({ text: 'Alle Mails des Absenders', tun: guard(() => oeffneVonAbsender(a.address, suchen)) })
+
 const oftKnoepfe = (a, wer) => [
+  benannt(knopf('Ansehen', guard(() => oeffneVonAbsender(a.address, suchen)), ''), `Ansehen: ${wer}`),
   benannt(knopf('Regel anlegen', aktion(() => regelFuer(a)), ''), `Regel anlegen: ${wer}`),
   mehrMenue(`Mehr zu ${wer}`, () => [
-    { text: 'Im Archiv suchen', tun: () => suchen(a.address) },
     { text: 'Nicht mehr melden', hinweis: 'Sortiert wird wie bisher.', tun: aktion(() => setzeAbsender('ausblenden', { address: a.address, name: a.name })) },
     { text: 'Als Spam markieren', hinweis: 'Alle Mails dieser Adresse kommen ab dem nächsten Lauf in den Spam.', tun: aktion(() => alsSpam(a)) }])]
 
@@ -429,7 +435,12 @@ function zeigeSortiert() {
   $('#ue-sortiert').replaceChildren(
     el('p', { className: 'ue-neu', attrs: { role: 'status' } }, el('strong', {}, s.count ? `${mails(s.count)} sortiert` : 'Nichts Neues sortiert'),
       el('span', { className: 'hinweis' }, s.seenAt ? `seit du zuletzt nachgesehen hast (${wann(s.seenAt)})` : 'heute')),
-    s.count ? benannt(knopf('Ansehen', () => zeigeSeit(s), ''), `Ansehen: ${mails(s.count)}, die sortiert wurden`) : el('a', { className: 'knopf leise', href: '#postfaecher?laeufe' }, 'Alle Läufe'), balken)
+    s.count ? benannt(knopf('Ansehen', guard(async () => {
+      await zeigeSeit(s)
+      if (!sichtbar('uebersicht')) return
+      await lade() // they are seen
+      fokusRetten($('#ue-titel'))
+    }), ''), `Ansehen: ${mails(s.count)}, die sortiert wurden`) : el('a', { className: 'knopf leise', href: '#postfaecher?laeufe' }, 'Alle Läufe'), balken)
 }
 
 async function regelFuer(a) {
@@ -537,26 +548,32 @@ function rueckgaengig(l) {
 
 nachKurz((kj) => { eigener = kj; gezeigt = ''; if (sichtbar('uebersicht')) guard(lade)() })
 
-/** The result of the run that just ended, with the way to undo it */
+/** The result of the run that just ended, with the way to undo it, until the owner puts it away or starts the next one */
 function zeigeErgebnis() {
   const box = $('#ue-ergebnis')
   if (!eigener) return box.replaceChildren()
   const l = daten.runs.find(x => x.id === eigener.id)
-  if (!l) return box.replaceChildren(el('div', { className: `ergebnis ${eigener.problem ? 'fehler' : 'ok'}` }, el('p', {}, eigener.message ?? '')))
+  const zeile = (art, ...was) => box.replaceChildren(el('div', { className: `ergebnis hinweis-zeile ${art}` }, el('div', {}, was), knopf('Ausblenden', () => {
+    eigener = null
+    box.replaceChildren()
+    fokusRetten($('#ue-titel'))
+  }, 'leise')))
+  if (!l) return zeile(eigener.problem ? 'fehler' : 'ok', el('p', {}, eigener.message ?? ''))
   const moved = summe(l.sort, 'moved')
   const imBackup = summe(l.resort, 'moved') // by the full match
   const sicher = (l.backup ?? []).filter(k => k.status === 'ok').length
   // What the steps did, in their order; what a cancelled run did not get to is not said
-  const teile = [l.backup?.length && `${kontenSatz(sicher, l.backup.length)} gesichert`, einsortiert(l.backup),
+  const eines = l.only && (sicher ? `${kontoName(l.only)} gesichert` : `${kontoName(l.only)} nicht gesichert`)
+  const teile = [l.backup?.length && (eines || `${kontenSatz(sicher, l.backup.length)} gesichert`), einsortiert(l.backup),
     l.sort && eigener.steps?.server && (moved ? `${mails(moved)} auf dem Server verschoben` : 'auf dem Server nichts zu verschieben'),
     imBackup && `beim Abgleich ${mails(imBackup)} im Backup verschoben`, geloeschtText(l.deleted)].filter(Boolean)
   const wort = { cancelled: 'Abgebrochen', error: 'Nicht fertig geworden' }[l.status] ?? 'Fertig'
   const art = l.status === 'error' ? 'fehler' : l.errors?.length || l.status === 'cancelled' ? 'teil' : 'ok'
-  box.replaceChildren(el('div', { className: `ergebnis ${art}` },
+  zeile(art,
     el('p', {}, el('strong', {}, `${wort}${teile.length ? `: ${teile.join(', ')}` : ''}.`)),
     l.errors?.length ? el('ul', {}, l.errors.map(f => el('li', {}, fehlerText(f)))) : '',
     moved ? el('p', {}, rueckgaengig(l) ? `Verschoben: ${rueckgaengig(l)}. ` : '',
-      knopf(rueckgaengig(l) ? 'Mails ansehen' : 'Mails ansehen oder rückgängig machen', () => zeigeLaeufe(laufRuns(l)))) : ''))
+      knopf(rueckgaengig(l) ? 'Mails ansehen' : 'Mails ansehen oder rückgängig machen', guard(() => zeigeLaeufe(laufRuns(l))))) : '')
 }
 
 // The answers to the questions of the full match turn into what becomes of them (abgleichfrage.js)
@@ -571,6 +588,6 @@ beiAntworten(() => {
 })
 nachAntwort(() => { if (sichtbar('uebersicht')) guard(lade)() })
 
-beimZeigen('uebersicht', () => { vergissFertige(); gezeigt = ''; zeigeLauf(); guard(lade)() })
+beimZeigen('uebersicht', () => { vergissFertige(); vergissAbgelaufen(); gezeigt = ''; zeigeLauf(); guard(lade)() })
 // Tray, schedule and the search index change it too
 setInterval(() => { if (sichtbar('uebersicht') && !document.hidden && !belegt() && !menueOffen()) lade({ abfrage: true }).catch(() => {}) }, 10_000)

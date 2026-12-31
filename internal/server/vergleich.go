@@ -3,6 +3,7 @@ package server
 import (
 	"cmp"
 	"context"
+	"maps"
 	"net/http"
 	"os"
 	"path"
@@ -137,6 +138,32 @@ func (b *bilanz) vergleich() vergleich {
 		v.Folders = append(v.Folders, p.ordnerBilanz)
 	}
 	return v
+}
+
+// regelStand: the fingerprint of the rules as they are now, by account. One whose rules cannot be read is missing.
+func (s *server) regelStand(names []string) map[string]string {
+	out := map[string]string{}
+	rs, err := s.resortRules()
+	if err != nil {
+		return out
+	}
+	for _, name := range names {
+		if fp, err := rs.Fingerprint(name); err == nil {
+			out[name] = fp
+		}
+	}
+	return out
+}
+
+// sorterGilt: GET /api/sorter/dryrun/{id}/gilt, whether a comparison of folders sorted again can be shown once more instead of a new one: it can
+// still be applied, and the rules are the ones it was made with, whoever may have changed them.
+func (s *server) sorterGilt(w http.ResponseWriter, r *http.Request) {
+	s.mu.Lock()
+	s.aufraeumen()
+	d := s.dryRuns[r.PathValue("id")]
+	s.mu.Unlock()
+	gilt := d != nil && d.agent == "" && d.setup == nil && d.entwurf == nil && len(d.rules) == len(d.names) && maps.Equal(d.rules, s.regelStand(d.names))
+	sendJSON(w, 200, map[string]bool{"valid": gilt})
 }
 
 // sorterVergleich: GET /api/sorter/dryrun/{id}/vergleich, for a dry run that can still be applied.
@@ -311,7 +338,7 @@ func (s *server) resortVorschauGet(w http.ResponseWriter, r *http.Request) {
 		for i, it := range p.Items {
 			from, to := zaehle(path.Dir(it.Rel)), zaehle(it.ToMailbox)
 			b.move(from, to)
-			k.Mails = append(k.Mails, vorschauMail{ID: i, Folder: to, From: it.From, Subject: it.Subject, Source: from})
+			k.Mails = append(k.Mails, vorschauMail{ID: i, Folder: to, From: it.From, Subject: it.Subject, Source: from, Path: it.Rel})
 		}
 		out.Accounts = append(out.Accounts, k)
 	}

@@ -127,11 +127,10 @@
 </ul>
 <h3 id="postfaecher">The page “Mailboxes”</h3>
 <p>Here you see all your mailboxes: what Mail-Tools does with each, how it is doing and whether anything is wrong. <strong>“Sync now”</strong> backs them up and sorts what you want sorted.
-  At <strong>“Automatically”</strong> you set how often that happens by itself.</p>
-<p>As long as Mail-Tools is running, it also sorts new mails in between. How soon, you choose at <strong>“Sort new mails”</strong>. With “at once”, one connection to the inbox stays open for each mailbox, and what arrives there, or what you drag
-  from there into a folder with rules of its own, is sorted after a few seconds. With “check every few minutes” and “check every hour” it takes longer, but no connection stays open. With “only with the next run”, the mails stay where they are
-  until then.</p>
-<img src="postfaecher-en.png" width="1236" height="804" alt="The page “Mailboxes” with three mailboxes, each with another method and how it is doing">
+  To sync just one mailbox, use the two arrows in its row, or in the sidebar on the left when you point at the mailbox.</p>
+<p>At <strong>“Sync automatically”</strong> you set how soon that happens by itself, as long as Mail-Tools is running. With “at once”, a new mail is backed up and sorted after a few seconds, and what you drag into a folder with rules of its own goes on from there, too. For that, one
+  connection stays open for each mailbox. With “every few minutes” it takes a little longer, but none stays open. With both, we also go through all folders once a day. If you like it calmer, choose “every hour”, “every 4 hours” or “once a day”: until then, new mails stay where they are.</p>
+<img src="postfaecher-en.png" width="1236" height="744" alt="The page “Mailboxes” with three mailboxes, each with another method and how it is doing">
 <ul>
   <li><strong>“New and moved”:</strong> Every time, we put a copy of every new mail on your <!--windows-->PC<!--mac Mac-->. If you move or delete a mail in your mail program, its copy moves too,
     even to the trash. There it stays, even when you empty the trash in your mail program.</li>
@@ -143,7 +142,7 @@
 <h3 id="methode">One method for each mailbox</h3>
 <p>On the page “Mailboxes”, click the method of a mailbox. That is how you decide what Mail-Tools does there:</p>
 <ul>
-  <li><strong>“Only back up”:</strong> Your mailbox stays as it is. Mail-Tools moves nothing there, and neither can an agent. In the backup, your mails are in the same folders as in the mailbox.</li>
+  <li><strong>“Only back up”:</strong> Your mailbox stays as it is. Mail-Tools sorts nothing there, and neither can an agent. In the backup, your mails are in the same folders as in the mailbox.</li>
   <li><strong>“Sort the backup”:</strong> Here too, your mailbox stays as it is. In the backup, we put every new mail into its folder by your rules. There it stays, even if you move or delete it later
     in your mail program.</li>
   <li><strong>“Sort the mailbox”:</strong> New mails are backed up and then go into their folders on the server too. The copies in the backup move along. If older mails should stay
@@ -151,9 +150,13 @@
   <li><strong>“Paused”:</strong> Mail-Tools leaves the mailbox alone and doesn’t back it up either. You set that in the menu ⋯.</li>
 </ul>
 <p>Changing the method doesn’t move any mail by itself. Mail-Tools tells you what applies from the next run on. If there is something to tidy up, “See what would move” first shows you every mail.</p>
-<p>Is the server running out of space? With every method, you can choose at <strong>“Keep on the server”</strong> that only the last 1, 2, 3 or 5 years stay there. Before that applies, we tell you how many mails it is. The next run then
+<p>Is the server running out of space? On the page <strong>“Backup”</strong>, at <strong>“How long mails stay”</strong>, you can choose for each mailbox that mails only stay on the server for 1, 2, 3 or 5 years. Before that applies, we tell you how many mails it is. The next run then
   deletes them from the server for good, and they are gone from your phone too. They stay in your backup. We only delete what is provably intact there. Mails with a star and those you restored stay on the server. With Gmail
   this isn’t available. If you change the method, it is off again.</p>
+<p>Mails don’t have to stay in the backup forever either. In the same place, you choose for all mailboxes together whether they only stay in the last place for 1, 2, 3, 5 or 10 years: in the second copy or, if you have none, on your <!--windows-->PC<!--mac Mac-->.
+  We delete nothing there on our own. When mails are older and no longer on the server, we ask you on the overview, once a month at most. “View mails” shows them to you, and you can leave out mailboxes. Only when you confirm with <strong>“Delete for good …”</strong>
+  are exactly these mails gone, and then nobody can bring them back. Check first whether there are invoices or receipts among them that you still have to keep.</p>
+<p>How much that gains you is shown below it under <strong>“Age and storage space”</strong>: how much space the mails of each year take, and how much of it is older than 1, 2, 3, 5 or 10 years.</p>
 <p>When you’ve changed your rules, the overview and the page “Rules” tell you how many mails would now be in another folder. “View” shows them to you, and you decide whether they move.
   To check everything at once, choose <strong>“Sort again …”</strong> in the menu beside the mailbox. “View comparison” first shows you what would go where: click a folder to see its mails, and untick any
   that should stay where they are. Mails that are only left in the backup are included.</p>
@@ -166,7 +169,7 @@
 <p>Under <strong>“Rules”</strong>, you switch whole groups such as newsletters or spam on and off. Your own rules are below them, and “New rule” adds
   one. Everything else is folded up: the rules that come with Mail-Tools, the folders, the history for going back to an earlier version, and “Check a mail”.</p>
 <p>Rules can also apply in a folder that you choose under <strong>“Applies in”</strong>. That way everything from one customer goes to its folder, for example, and from there the invoices go on to the invoices. Or you
-  make a folder for your bookkeeping and drag mails into it in your mail program: Mail-Tools takes them from there to where they belong. How soon, “Sort new mails” under “Mailboxes” says.
+  make a folder for your bookkeeping and drag mails into it in your mail program: Mail-Tools takes them from there to where they belong. How soon, “Sync automatically” under “Mailboxes” says.
   The condition <strong>“the age”</strong> clears out a folder: what has been there for more than 30 days goes to the archive, for example.</p>
 <p>If you want Mail-Tools to leave your inbox alone altogether, choose “Edit …” in the menu beside the mailbox under “Mailboxes”, and another folder at <strong>“Default folder”</strong>. Then only what you drag into
   that folder is sorted.</p>
@@ -182,7 +185,8 @@
 <p>On the overview, click <strong>“Undo”</strong> beside “… mails sorted”. The mails go back to the inbox. So that they stay there, the
   mailbox is only backed up after that. You find every later run
   under “Mailboxes” in the list “Past runs”, those in the backup too. There is an “Undo” there as well.
-  What ran by itself is put together by day, older runs by month. “View” shows you every run, and you can undo each on its own.</p>
+  What ran by itself is put together by day, older runs by month. “View” shows you the mails, and “Undo …” below them
+  lets you undo each run on its own.</p>
 <p>If only a single mail is in the wrong place, use “Wrong folder” beside it.</p>
 
 <h2 id="daten">Where your data is</h2>

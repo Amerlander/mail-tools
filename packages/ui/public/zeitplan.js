@@ -20,21 +20,42 @@ export const wasGeschieht = does => ({
   mixed: 'Sichert neue Mails und macht in jedem Postfach, was du dafür gewählt hast.',
 }[does] ?? 'Sichert neue Mails. Dein Postfach bleibt, wie es ist.')
 
-// How soon mails are sorted that come in between two runs (internal/server/between.go), there to choose only where the schedule sorts a mailbox
-const ZWISCHEN = {
-  now: 'Auch in Ordnern mit eigenen Regeln. Je Postfach bleibt dafür eine Verbindung offen.',
-  minutes: 'Auch in Ordnern mit eigenen Regeln. Es bleibt keine Verbindung offen.',
-  hourly: 'Auch in Ordnern mit eigenen Regeln. Es bleibt keine Verbindung offen.',
-  never: 'Bis dahin bleiben sie liegen, auch in Ordnern mit eigenen Regeln.',
+/** The same as wasGeschieht in a few words, beside how often it happens */
+const kurzGesagt = does => ({
+  'sort-server': 'Sichert neue Mails und sortiert den Posteingang.',
+  'sort-backup': 'Sichert neue Mails und sortiert sie im Backup.',
+  mixed: 'Sichert neue Mails und sortiert, wo du es eingestellt hast.',
+}[does] ?? 'Sichert neue Mails.')
+
+// One choice for the two things the server keeps: how often a whole run goes through everything (intervalHours), and whether new mails come in at once or every
+// few minutes, without waiting for it (between, internal/server/between.go). With the second, a whole run once a day is enough.
+const EINMAL_AM_TAG = 24
+/** New mails do not wait for the next whole run */
+export const kommtLaufend = z => !!z.intervalHours && z.between !== 'never'
+const wahlVon = z => kommtLaufend(z) ? z.between : String(z.intervalHours ?? 0)
+const alsPlan = wahl => wahl === '0' ? { intervalHours: 0 } // what was chosen before stays known to the server
+  : Number(wahl) ? { intervalHours: Number(wahl), between: 'never' } : { intervalHours: EINMAL_AM_TAG, between: wahl }
+
+/** How often a whole run starts, at the start of a sentence */
+const ganzerLauf = h => h === 1 ? 'Jede Stunde' : h === 24 ? 'Einmal am Tag' : `Alle ${h} Stunden`
+/** How often new mails come in by themselves, at the start of a sentence */
+export const wieOft = z => !kommtLaufend(z) ? ganzerLauf(z.intervalHours) : z.between === 'now' ? 'Sobald neue Mails ankommen' : 'Alle paar Minuten'
+
+/** The choice, with an entry of its own for hours that an earlier version offered or the file holds */
+function zeigeWahl(z) {
+  const feld = $('#zp-abstand')
+  if (document.activeElement === feld) return
+  const wahl = wahlVon(z)
+  if (![...feld.options].some(o => o.value === wahl)) feld.lastElementChild.before(el('option', { value: wahl }, `alle ${wahl} Stunden`))
+  feld.value = wahl
 }
 
-function zeigeZwischen(z) {
-  $('#zp-neu').hidden = !z.sorts
-  if (document.activeElement !== $('#zp-zwischen')) $('#zp-zwischen').value = z.between
-  $('#zp-zwischen-stand').textContent = ZWISCHEN[z.between] ?? ''
-  const notizen = z.betweenNotes ?? []
-  $('#zp-zwischen-notiz').hidden = !z.sorts || !notizen.length
-  $('#zp-zwischen-notiz').replaceChildren(...notizen.map(n => el('p', {}, n)))
+function standSatz(z) {
+  if (!z.intervalHours) return 'Läuft nur, wenn du synchronisierst.'
+  const bald = !(z.nextRunAt && new Date(z.nextRunAt) > Date.now())
+  if (!kommtLaufend(z)) return `${kurzGesagt(z.does)} ${z.running ? 'Läuft gerade.' : bald ? 'Nächster Lauf in Kürze.' : `Nächster Lauf ${wann(z.nextRunAt)}.`}`
+  const naechstes = z.running ? 'gerade jetzt' : bald ? 'nächstes Mal in Kürze' : `nächstes Mal ${wann(z.nextRunAt)}`
+  return `${kurzGesagt(z.does)} ${ganzerLauf(z.intervalHours)} alle Ordner, ${naechstes}.`
 }
 
 export async function ladeZeitplan() {
@@ -44,11 +65,11 @@ export async function ladeZeitplan() {
 
 function zeigeZeitplan(z) {
   zeitplan = z
-  const abstand = $('#zp-abstand')
-  if (document.activeElement !== abstand) abstand.value = String(z.intervalHours ?? 0)
-  $('#zp-stand').textContent = !z.intervalHours ? 'Läuft nur, wenn du synchronisierst.'
-    : z.running ? 'Läuft gerade.' : z.nextRunAt && new Date(z.nextRunAt) > Date.now() ? `Nächster Lauf ${wann(z.nextRunAt)}.` : 'Nächster Lauf in Kürze.'
-  zeigeZwischen(z)
+  zeigeWahl(z)
+  $('#zp-stand').textContent = standSatz(z)
+  const notizen = z.betweenNotes ?? []
+  $('#zp-zwischen-notiz').hidden = !notizen.length
+  $('#zp-zwischen-notiz').replaceChildren(...notizen.map(n => el('p', {}, n)))
   const l = z.lastRun
   $('#zp-letzter').hidden = !l?.problem // one that went well shows at every mailbox
   $('#zp-letzter').textContent = l?.problem ? `Letzter Lauf ${wann(l.at)} (${VON[l.trigger] ?? l.trigger}): ${l.message}` : ''
@@ -82,8 +103,7 @@ async function aendere(body) {
   }
 }
 
-$('#zp-abstand').addEventListener('change', aktion(() => aendere({ intervalHours: Number($('#zp-abstand').value) })))
-$('#zp-zwischen').addEventListener('change', aktion(() => aendere({ between: $('#zp-zwischen').value })))
+$('#zp-abstand').addEventListener('change', aktion(() => aendere(alsPlan($('#zp-abstand').value))))
 
 $('#zp-autostart').addEventListener('change', aktion(async () => {
   const box = $('#zp-autostart')

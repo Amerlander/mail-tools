@@ -44,6 +44,7 @@ type look struct {
 	left                       map[string]bool       // keys of mails left to the log of the moves
 	unsorted                   bool                  // the mailbox of the account is not sorted, so what re-sorting did stays
 	still                      bool                  // the rules sort the backup: nothing follows the mailbox, it is only noted what lies there
+	there                      map[string]bool       // the key of every mail the server named, saved or not (there.go)
 
 	// Only of a look at the whole account (readAll)
 	absent     map[string][]uint32 // mails that are not in the backup, by the folder of the server
@@ -64,13 +65,14 @@ func newLook(dataDir, stateDir, account string, index *Index) *look {
 	if err != nil || s == nil {
 		return nil
 	}
-	return &look{dataDir: dataDir, stateDir: stateDir, account: account, index: index, from: s.Places, seen: map[string][]sighting{}, unclear: map[string]bool{}, left: map[string]bool{},
+	return &look{dataDir: dataDir, stateDir: stateDir, account: account, index: index, from: s.Places, seen: map[string][]sighting{}, unclear: map[string]bool{}, left: map[string]bool{}, there: map[string]bool{},
 		absent: map[string][]uint32{}, absentKeys: map[string]bool{}}
 }
 
 // saw notes a mail that was loaded and saved.
 func (l *look) saw(m *Message, saved SaveStatus, fresh bool) {
 	key := KeyForMail(m.Source, m.Mail.MessageID)
+	l.there[key] = true
 	if saved == NotSaved {
 		l.unclear[key] = true
 		return

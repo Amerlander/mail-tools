@@ -37,6 +37,16 @@ type vorschauMail struct {
 	Trash   bool   `json:"trash,omitempty"`   // with Why: it lies in the trash, not in spam
 
 	OnlyBackup bool `json:"onlyBackup,omitempty"` // of an account sorted on the server: it is not there any more
+
+	MessageID string `json:"messageId,omitempty"` // names it for mailStelle
+	Path      string `json:"path,omitempty"`      // of a mail in the backup: its folder there, which names it for mailStelle
+}
+
+func midVon(m *string) string {
+	if m == nil {
+		return ""
+	}
+	return *m
 }
 
 // bleibtMail: a mail the dry run leaves where it is.
@@ -55,6 +65,8 @@ type bleibtMail struct {
 	Then    string `json:"then,omitempty"`    // the folder it goes to after that; with Group none, because that is switched off
 	Suggest bool   `json:"suggest,omitempty"` // that rule only suggests to move it to Then
 	In      string `json:"in,omitempty"`      // it waits in this folder, by a rule for it, and not in the default folder
+
+	MessageID string `json:"messageId,omitempty"` // names it for mailStelle
 
 	thenRule string // the rule that sorts it there
 }
@@ -89,7 +101,7 @@ func (z zielNamen) vorschau(name string, p *sorter.Plan) vorschauKonto {
 		}
 		for _, it := range s.Items {
 			m := vorschauMail{ID: len(k.Mails), Folder: z.name(it.Dest), NewFolder: slices.Contains(p.ToCreate, it.Dest),
-				Rule: it.RuleID, Content: it.ByContent, From: it.From, Subject: it.Subject, Date: isoZeit(it.Date)}
+				Rule: it.RuleID, Content: it.ByContent, From: it.From, Subject: it.Subject, Date: isoZeit(it.Date), MessageID: midVon(it.MessageID)}
 			if s.Own || len(it.Via) > 0 {
 				m.Way = append([]string{z.name(s.Source)}, z.via(it.Via)...)
 			}
@@ -97,7 +109,7 @@ func (z zielNamen) vorschau(name string, p *sorter.Plan) vorschauKonto {
 		}
 	}
 	bleibt := func(m sorter.Mail) bleibtMail {
-		return bleibtMail{From: m.From, Subject: m.Subject, Date: isoZeit(m.Date)}
+		return bleibtMail{From: m.From, Subject: m.Subject, Date: isoZeit(m.Date), MessageID: midVon(m.MessageID)}
 	}
 	for _, m := range p.Unmatched {
 		k.Stay = append(k.Stay, bleibt(m))
@@ -212,7 +224,7 @@ func (b *neuImBackup) vorschau(z zielNamen, k *vorschauKonto) {
 	ab := len(k.Mails)
 	for i, it := range b.items() {
 		m := vorschauMail{ID: ab + i, Folder: z.name(it.ToMailbox), Rule: sorter.BackRule, From: it.From, Subject: it.Subject, Date: isoZeit(&it.Date),
-			Source: z.name(path.Dir(it.Rel)), Filed: it.Offered, Offered: it.Offered, OnlyBackup: !b.allein, NewFolder: b.neuerOrdner(it.ToMailbox)}
+			Source: z.name(path.Dir(it.Rel)), Filed: it.Offered, Offered: it.Offered, OnlyBackup: !b.allein, NewFolder: b.neuerOrdner(it.ToMailbox), Path: it.Rel}
 		if it.Rule != nil {
 			m.Rule, m.Content = *it.Rule, it.ByContent
 		}

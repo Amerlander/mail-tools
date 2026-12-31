@@ -130,11 +130,11 @@
 </ul>
 <h3 id="postfaecher">Die Seite „Postfächer“</h3>
 <p>Hier siehst du alle deine Postfächer: was Mail-Tools mit jedem macht, wie es darum steht und ob etwas fehlt. <strong>„Jetzt synchronisieren“</strong> sichert sie und sortiert, was du sortieren lässt.
-  Bei <strong>„Von selbst“</strong> stellst du ein, wie oft das allein passiert.</p>
-<p>Solange Mail-Tools läuft, sortiert es neue Mails auch zwischendurch. Wie schnell, wählst du bei <strong>„Neue Mails sortieren“</strong>. Mit „sofort“ bleibt je Postfach eine Verbindung zum Posteingang offen, und was dort ankommt oder was du von
-  dort in einen Ordner mit eigenen Regeln ziehst, ist nach ein paar Sekunden einsortiert. Mit „alle paar Minuten nachsehen“ und „stündlich nachsehen“ dauert es länger, dafür bleibt keine Verbindung offen. Mit „erst beim nächsten Lauf“
-  bleiben die Mails bis dahin liegen.</p>
-<img src="postfaecher.png" width="1236" height="867" alt="Die Seite „Postfächer“ mit drei Postfächern, jedes mit einer anderen Methode und seinem Stand">
+  Nur ein Postfach synchronisierst du mit den beiden Pfeilen in seiner Zeile oder links in der Seitenleiste, wenn du auf das Postfach zeigst.</p>
+<p>Bei <strong>„Automatisch synchronisieren“</strong> stellst du ein, wie schnell das von selbst geht, solange Mail-Tools läuft. Mit „sofort“ ist eine neue Mail nach ein paar Sekunden gesichert und einsortiert, und auch, was du in einen Ordner mit eigenen Regeln ziehst, geht von dort
+  weiter. Dafür bleibt je Postfach eine Verbindung offen. Mit „alle paar Minuten“ dauert es etwas länger, dafür bleibt keine offen. Bei beiden gehen wir außerdem einmal am Tag alle Ordner durch. Willst du es ruhiger, wähle „jede Stunde“, „alle 4 Stunden“ oder „einmal am Tag“:
+  Bis dahin bleiben neue Mails liegen.</p>
+<img src="postfaecher.png" width="1236" height="839" alt="Die Seite „Postfächer“ mit drei Postfächern, jedes mit einer anderen Methode und seinem Stand">
 <ul>
   <li><strong>„Neues und Verschobenes“:</strong> Jedes Mal legen wir von jeder neuen Mail eine Kopie auf deinen <!--windows-->PC<!--mac Mac-->. Verschiebst oder löschst du eine Mail im Mailprogramm, wandert ihre Kopie
     mit, auch in den Papierkorb. Dort bleibt sie, selbst wenn du den im Mailprogramm leerst.</li>
@@ -146,7 +146,7 @@
 <h3 id="methode">Für jedes Postfach eine Methode</h3>
 <p>Klicke auf der Seite „Postfächer“ auf die Methode eines Postfachs. Damit bestimmst du, was Mail-Tools dort macht:</p>
 <ul>
-  <li><strong>„Nur sichern“:</strong> Dein Postfach bleibt, wie es ist. Mail-Tools verschiebt dort nichts, auch kein Agent. Im Backup liegen deine Mails in denselben Ordnern wie im Postfach.</li>
+  <li><strong>„Nur sichern“:</strong> Dein Postfach bleibt, wie es ist. Mail-Tools sortiert dort nichts, auch kein Agent. Im Backup liegen deine Mails in denselben Ordnern wie im Postfach.</li>
   <li><strong>„Backup sortieren“:</strong> Auch hier bleibt dein Postfach, wie es ist. Im Backup legen wir jede neue Mail nach deinen Regeln in ihren Ordner. Dort bleibt sie, auch wenn du sie im Mailprogramm
     später verschiebst oder löschst.</li>
   <li><strong>„Postfach sortieren“:</strong> Neue Mails werden gesichert und kommen dann auch auf dem Server in ihre Ordner. Die Kopien im Backup ziehen mit. Sollen ältere Mails liegen bleiben,
@@ -154,9 +154,13 @@
   <li><strong>„Pausiert“:</strong> Mail-Tools lässt das Postfach in Ruhe, auch beim Sichern. Das stellst du im Menü ⋯ ein.</li>
 </ul>
 <p>Wechselst du die Methode, bewegt sich dadurch noch keine Mail. Mail-Tools sagt dir, was ab dem nächsten Lauf gilt. Gibt es etwas aufzuräumen, zeigt dir „Ansehen, was umzieht“ vorher jede Mail.</p>
-<p>Wird der Platz auf dem Server knapp? Bei jeder Methode kannst du unter <strong>„Auf dem Server behalten“</strong> wählen, dass nur die letzten 1, 2, 3 oder 5 Jahre dort bleiben. Bevor das gilt, sagen wir dir, wie viele Mails
+<p>Wird der Platz auf dem Server knapp? Auf der Seite <strong>„Backup“</strong> kannst du bei <strong>„Wie lange Mails bleiben“</strong> für jedes Postfach wählen, dass Mails nur 1, 2, 3 oder 5 Jahre auf dem Server bleiben. Bevor das gilt, sagen wir dir, wie viele Mails
   es sind. Der nächste Lauf löscht sie dann endgültig vom Server, und auch auf dem Handy sind sie weg. In deinem Backup bleiben sie. Wir löschen nur, was dort nachweislich unversehrt liegt. Mails mit Stern und solche, die du
   wiederhergestellt hast, bleiben auf dem Server. Bei Gmail gibt es das nicht. Wechselst du die Methode, ist es wieder aus.</p>
+<p>Auch im Backup müssen Mails nicht für immer bleiben. An derselben Stelle wählst du für alle Postfächer zusammen, ob sie am letzten Ort nur 1, 2, 3, 5 oder 10 Jahre bleiben: in der zweiten Kopie oder, wenn du keine hast, auf deinem <!--windows-->PC<!--mac Mac-->.
+  Von selbst löschen wir dort nichts. Sind Mails älter und nicht mehr auf dem Server, fragen wir dich auf der Übersicht, höchstens einmal im Monat. „Mails ansehen“ zeigt sie dir, und du kannst Postfächer ausnehmen. Erst wenn du mit <strong>„Endgültig löschen …“</strong>
+  bestätigst, sind genau diese Mails weg, und dann holt sie niemand zurück. Sieh vorher nach, ob Rechnungen oder Belege dabei sind, die du noch aufheben musst.</p>
+<p>Wie viel das bringt, siehst du darunter bei <strong>„Alter und Speicherplatz“</strong>: wie viel Platz die Mails jedes Jahres brauchen und wie viel davon älter als 1, 2, 3, 5 oder 10 Jahre ist.</p>
 <p>Hast du deine Regeln geändert, sagen wir dir auf der Übersicht und unter „Regeln“, wie viele Mails jetzt in einem anderen Ordner lägen. „Ansehen“ zeigt sie dir, und du entscheidest, ob sie umziehen.
   Alles auf einmal prüfst du mit <strong>„Neu sortieren …“</strong> im Menü neben dem Postfach. „Vergleich ansehen“ zeigt vorher, was wohin käme: Klicke auf einen Ordner, um die Mails zu sehen, und nimm den Haken weg,
   wo eine liegen bleiben soll. Mails, die es nur noch im Backup gibt, sind dabei.</p>
@@ -169,7 +173,7 @@
 <p>Unter <strong>„Regeln“</strong> schaltest du ganze Gruppen wie Newsletter oder Spam an und aus. Darunter stehen deine eigenen Regeln, mit „Neue Regel“ kommt
   eine dazu. Alles Weitere ist eingeklappt: die mitgelieferten Regeln, die Ordner, der Verlauf zum Zurückholen und „Eine Mail prüfen“.</p>
 <p>Regeln können auch in einem Ordner gelten, den du unter <strong>„Gilt in“</strong> wählst. So geht zum Beispiel alles von einem Kunden in seinen Ordner und von dort die Rechnungen weiter zu den Rechnungen. Oder du
-  legst dir einen Ordner für die Buchhaltung an und ziehst im Mailprogramm Mails hinein: Mail-Tools bringt sie von dort dahin, wo sie hingehören. Wie schnell, sagt „Neue Mails sortieren“ unter „Postfächer“.
+  legst dir einen Ordner für die Buchhaltung an und ziehst im Mailprogramm Mails hinein: Mail-Tools bringt sie von dort dahin, wo sie hingehören. Wie schnell, sagt „Automatisch synchronisieren“ unter „Postfächer“.
   Mit der Bedingung <strong>„das Alter“</strong> räumst du einen Ordner auf: Was dort älter als 30 Tage ist, geht zum Beispiel ins Archiv.</p>
 <p>Soll Mail-Tools deinen Posteingang ganz in Ruhe lassen, wähle unter „Postfächer“ im Menü neben dem Postfach „Bearbeiten …“ und bei <strong>„Standardordner“</strong> einen anderen Ordner. Sortiert wird dann nur,
   was du in diesen Ordner ziehst.</p>
@@ -185,7 +189,8 @@
 <p>Klicke auf der Übersicht neben „… Mails sortiert“ auf <strong>„Rückgängig“</strong>. Die Mails kommen zurück in den Posteingang. Damit sie dort bleiben,
   wird das Postfach danach nur noch gesichert. Jeden späteren Lauf findest du
   unter „Postfächer“ in der Liste „Frühere Läufe“, auch die im Backup. Auch dort gibt es „Rückgängig“.
-  Was von selbst lief, steht nach Tagen zusammen, Älteres nach Monaten. Mit „Ansehen“ siehst du jeden Lauf und nimmst ihn einzeln zurück.</p>
+  Was von selbst lief, steht nach Tagen zusammen, Älteres nach Monaten. „Ansehen“ zeigt dir die Mails, und über „Rückgängig machen …“
+  darunter nimmst du jeden Lauf einzeln zurück.</p>
 <p>Liegt nur eine einzelne Mail falsch, hilft „Falscher Ordner“ neben der Mail.</p>
 
 <h2 id="daten">Wo deine Daten liegen</h2>

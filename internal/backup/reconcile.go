@@ -192,6 +192,10 @@ func (l *look) reconcile(root string, cold map[string]MailState) (*Reconciliatio
 	if err != nil {
 		return nil, nil, err
 	}
+	expired, err := readGone(ExpiredFileFor(l.dataDir, l.account))
+	if err != nil {
+		return nil, nil, err
+	}
 	known, err := ReadKnown(l.dataDir, l.account)
 	if err != nil {
 		return nil, nil, err
@@ -220,7 +224,7 @@ func (l *look) reconcile(root string, cold map[string]MailState) (*Reconciliatio
 		case len(there) == 0:
 			r.Gone++
 			switch {
-			case noted.gone(key) || deleted.gone(key) || isDrafts(at, drafts):
+			case noted.gone(key) || deleted.gone(key) || expired.gone(key) || isDrafts(at, drafts):
 			case ours[pfadSchluessel(at)]: // a crash came between the move and its line
 				r.left = append(r.left, goneLine{Key: key, Folder: sm.Former(e.Path), To: at})
 			case known.Has(key):

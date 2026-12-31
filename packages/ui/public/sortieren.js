@@ -8,11 +8,12 @@ import {
 } from './gemeinsam.js'
 import { beimZeigen, geheZu, merkeAngaben, sichtbar } from './navigation.js'
 import { mailListen, nachOrdner } from './mailliste.js'
+import { oeffneMails, schliesseMails } from './mailfenster.js'
 import { KENNST_DU, ausgeschaltet, bereiche, imEingang, laufBalken, ordnerMarke, ordnerWort, regelnGeaendert, regelWort, standardOrdner, vorgeschlagen, wartet, wartetNoch, wieWeit } from './bausteine.js'
 import { symbol } from './symbole.js'
 import { tageDiagramm } from './diagramm.js'
 import { oeffneRegel, regelTrifft } from './regeleditor.js'
-import { korrekturFeld } from './korrektur.js'
+import { korrekturFeld, korrekturImFenster } from './korrektur.js'
 import { beiVorschau, oeffneVorschau, ordnerVergleich, vorschauOffen, warOffen, wechselSatz } from './vergleich.js'
 import { macheImBackupRueckgaengig } from './nachsortieren.js'
 import { backupStand } from './sichern.js'
@@ -45,8 +46,13 @@ export function fuelleSortKonten() {
   else aktualisiereKnoepfe()
 }
 
+/** A run of the steps (kurz.js) sorts the inbox, so a comparison of the inbox is over with it. One of folders sorted again stays:
+    the run leaves those folders alone, and moving skips what has left the inbox since. */
+const bleibtBeimLauf = () => !!vorschau?.again
+export function nachLauf() { if (!bleibtBeimLauf()) verwirfVorschau() }
+
 /** The comparison is not to be applied any more: it holds mails of an account that is not sorted from now on, or a run of the steps
-    has looked at the server since (kurz.js), and perhaps moved them */
+    has moved them */
 export function verwirfVorschau() {
   if (endSatz) return // no comparison any more, but what came of it
   vorschau = felder = null
@@ -147,7 +153,7 @@ const jeOrdner = (liste, da = false) => nachOrdner(liste).map(([folder, m]) => (
 function zeigeFortschritt() {
   const job = stand.sortieren
   const s = Math.max(0, Math.floor((Date.now() - new Date(job.startedAt).getTime()) / 1000))
-  balken.zeige(job.agent ? { progress: job.progress } : job) // the bar of the inbox may stand in an own comparison below
+  balken.zeige(job.agent || job.kurz && vorschau ? { progress: job.progress } : job) // the bar of the inbox may stand in an own comparison below
   const letzte = job.folders?.some(o => o.moved) ? `${wieWeit(job.folders)}.` : job.log?.at(-1) ?? ''
   const titel = job.kurz && job.kind === 'dryrun' ? 'Der Server wird gelesen' : `${VORGANG[job.kind] ?? 'Ein Vorgang'}${job.agent ? ` für ${job.agent}` : ''} läuft`
   if ($('#sort-titel').textContent !== titel) $('#sort-titel').textContent = titel // read aloud, so only once
@@ -169,10 +175,11 @@ export async function verfolgeSortieren(job) {
   speicher.set('mt-job', job.id)
   $('#sort-status').hidden = false
   Object.assign($('#btn-cancel'), { disabled: false, textContent: 'Abbrechen' })
-  if (job.kind !== 'undo' && !job.agent) { endSatz = null; $('#sort-ergebnis').replaceChildren() }
-  if (job.kurz) vorschau = felder = null // it moves by itself, or only counts: nothing to confirm any more
-  if (!job.agent && (job.kind === 'dryrun' || job.kind === 'apply' && !vorschau)) balken.inbox.leere() // not what was in the comparison; undoing leaves the result as it is
-  if (job.kind !== 'undo' && !job.agent && vorschauOffen()) oeffneVorschau(false) // the result opens it again
+  const nebenher = job.agent || job.kurz && bleibtBeimLauf() // the own comparison stays as it is
+  if (job.kind !== 'undo' && !nebenher) { endSatz = null; $('#sort-ergebnis').replaceChildren() }
+  if (job.kurz && !nebenher) vorschau = felder = null // it moves by itself, or only counts: nothing to confirm any more
+  if (!nebenher && (job.kind === 'dryrun' || job.kind === 'apply' && !vorschau)) balken.inbox.leere() // not what was in the comparison; undoing leaves the result as it is
+  if (job.kind !== 'undo' && !nebenher && vorschauOffen()) oeffneVorschau(false) // the result opens it again
   clearInterval(laufTimer)
   setzeStand('sortieren', { startedAt: new Date().toISOString(), ...job })
   zeigeFortschritt()
@@ -248,8 +255,10 @@ export async function zeigeSortierEnde(job) {
     return
   }
   if (job.kind === 'apply') {
-    vorschau = null
-    speicher.set('mt-abgewaehlt', null)
+    if (!job.kurz || !bleibtBeimLauf()) {
+      vorschau = null
+      speicher.set('mt-abgewaehlt', null)
+    }
     aktualisiereKnoepfe()
     if (!job.kurz) { // that one goes on with the backup, and stands in the list of runs when it is through
       const runs = fertig.filter(r => r.runId && r.moved)
@@ -584,7 +593,7 @@ function zeigeVerschoben(results, laeufe, { again, status }) {
     weg && !again ? el('p', { className: 'hinweis lesebreite' }, 'Die abgewählten Mails sind beim nächsten Mal wieder dabei, auch wenn es von selbst läuft. Ein Stern im Mailprogramm lässt sie dauerhaft liegen.') : '',
     ...results.map(r => kontoBlock(r, true, laeufe.length > 0, again, einzeln)))
   const gruppen = laeufe.map(l => el('div', { className: 'konto-block' }, einzeln ? '' : el('h3', {}, kontoName(l.account)),
-    nachOrdner(l.mails).map(([o, liste]) => listen.gruppe({ titel: ordnerTitel(o), ordner: o, konto: l.account, mails: liste.map(m => ({ ...m, account: l.account, runId: l.runId })), feld: korrekturFeld }))))
+    nachOrdner(l.mails).map(([o, liste]) => listen.gruppe({ titel: ordnerTitel(o), ordner: o, konto: l.account, mails: liste.map(m => ({ ...m, account: l.account, runId: l.runId })), feld: korrekturFeld, imFenster: korrekturImFenster }))))
   if (laeufe.length) {
     out.append(el('details', { className: 'zahlen' }, el('summary', {}, 'Mails ansehen'), listen.filter(laeufe.reduce((s, l) => s + l.mails.length, 0)), gruppen))
     balken.inbox.setze(jeOrdner(laeufe.flatMap(l => l.mails), true))
@@ -761,6 +770,7 @@ $('#sort-form').addEventListener('submit', aktion(async (e) => {
     return fokusRetten($('#sort-ergebnis'))
   }
   vorschau = null
+  vomHinweis = ''
   const lauf = starte('/api/sorter/run', auswahl())
   klappeAuf(false) // the choice stands in one line above the result
   try {
@@ -836,6 +846,37 @@ function vergleiche() {
 /** The page is up and has taken up what ran (app.js) */
 export function sortierenBereit() { bereit = true; vergleiche() }
 
+// „Ansehen“ of the hint after a change of the rules (regelhinweis.js) starts a comparison once. After that it leads to the same one, until the rules change
+// again or it is too old: it takes minutes, and the owner may have unticked mails in it.
+let vomHinweis = '' // the accounts of the hint that the comparison running or shown was started for, '' for any other
+const vergleichLaeuft = () => laeuft('sortieren') && stand.sortieren.kind === 'dryrun' && !stand.sortieren.kurz && !stand.sortieren.agent
+
+/** Is the comparison there the one of the hint for these accounts, and as it would be made now? Then its choice is in the form again. */
+async function giltNoch(konten) {
+  const v = vorschau
+  if (!v?.again || Date.now() >= v.expiresAt) return false
+  if (vomHinweis === konten) setzeAuswahl(v) // the folders may have become more since then
+  if (veraltet()) return false
+  const { valid } = await api(`/api/sorter/dryrun/${v.dryRunId}/gilt`)
+  return valid && vorschau === v
+}
+
+async function zeigeVomHinweis(namen) {
+  const konten = JSON.stringify([...namen].sort())
+  if (vomHinweis === konten && vergleichLaeuft()) return // its progress is on the page, and then the result
+  waehleKurz('einsortierte', namen)
+  if (await giltNoch(konten)) {
+    oeffneVorschau(true)
+    return fokusRetten($('#sort-ergebnis'))
+  }
+  if (belegt()) return melde('Gerade läuft noch etwas. Danach zeigt „Vergleich ansehen“, was sich ändern würde.')
+  waehleKurz('einsortierte', namen)
+  if (vorschauOffen()) oeffneVorschau(false)
+  vorschau = null
+  $('#sort-form').requestSubmit()
+  vomHinweis = konten
+}
+
 // --- The runs, below the mailboxes. With runs, a place in the log or some days in the address the page shows only their mails.
 let gezeigteLaeufe = [] // run= values of the address
 let gezeigtSeit = null // seit= value of the address: what was sorted from this place in the log on (overview)
@@ -844,13 +885,49 @@ let gezeigterZeitraum = null // zeitraum= value of the address, <from>..<to>: wh
 
 const laufAngaben = runs => new URLSearchParams(runs.map(r => ['run', `${r.account}|${r.runId}`])).toString()
 
-/** Opens the mails of these runs ([{ account, runId }]) */
-export const zeigeLaeufe = runs => geheZu(HIER, laufAngaben(runs))
+/** From the list of the runs its own page is left; back in the browser leads to it again */
+const aufSeite = (angaben) => {
+  if (sichtbar(HIER)) merkeAngaben('laeufe')
+  geheZu(HIER, angaben)
+}
 
-/** Opens the mails of the runs nobody started from this day to that one */
-function zeigeZeitraum({ from, to }) {
-  merkeAngaben('laeufe') // back in the browser leads to the list again
-  geheZu(HIER, `zeitraum=${from}..${to}`)
+/** The mails of these runs ([{ account, runId }]) in the mail window */
+export const zeigeLaeufe = runs => laufFenster(laufAngaben(runs))
+
+/** The mails of the runs nobody started from this day to that one */
+const zeigeZeitraum = ({ from, to }) => laufFenster(`zeitraum=${from}..${to}`)
+
+/**
+ * Opens the mails of runs in the window, by account and folder; angaben: those of the page that shows them with the times and „Rückgängig“ (ladeLaufMails), which the button
+ * below leads to. What has no mails to show, because it moved them in the backup alone, opens there. vorSeite runs before that page opens, gesehen once the mails are there.
+ */
+async function laufFenster(angaben, { vorSeite = null, gesehen = null } = {}) {
+  const laeufe = await api(`/api/sorter/runs/mails?${angaben}`)
+  const da = laeufe.filter(l => l.mails.length)
+  const zurSeite = () => { vorSeite?.(); aufSeite(angaben) }
+  if (!da.length) return zurSeite()
+  const konten = [...new Set(da.map(l => l.account))]
+  const gruppen = konten.flatMap(konto => nachOrdner(da.filter(l => l.account === konto).flatMap(mailsVonLauf))
+    .map(([ordner, x]) => ({ titel: ordnerTitel(ordner), ordner, konto, mails: x, wo: konten.length > 1 ? kontoName(konto) : '', knoepfe: laufImFenster })))
+  const nurDort = summe(laeufe.flatMap(l => l.inBackup ?? []), 'moved')
+  const mehr = da.filter(l => l.filed).reduce((s, l) => s + l.total - l.mails.length, 0) // of those only the newest are here
+  const zu = oeffneMails({
+    gruppen, titel: laufTitel(da, new URLSearchParams(angaben)),
+    hinweis: [mehr && `Dazu ${zahl(mehr)} ältere, die im Backup einsortiert wurden.`, nurDort && `Dazu ${mails(nurDort)} nur im Backup.`].filter(Boolean).join(' '),
+    seite: { text: da.some(l => !l.undone && !l.filed && !nichtSortiert(l.account)) ? 'Rückgängig machen …' : 'Als Seite öffnen', tun: zurSeite },
+  })
+  await gesehen?.()
+  await zu
+}
+
+const mailsVonLauf = l => l.mails.map(m => ({ ...m, account: l.account, runId: l.runId, undone: l.undone, filed: l.filed }))
+
+/** What the mails are, in words: „Seit deinem letzten Besuch“, „Lauf (heute 14:00)“ */
+function laufTitel(da, angaben) {
+  if (angaben.has('seit')) return 'Seit deinem letzten Besuch'
+  if (angaben.has('zeitraum')) return `${gross(tageText(...angaben.get('zeitraum').split('..')))}, von selbst`
+  // One run has every account once at most; what the assistant moved step by step are several
+  return new Set(da.map(l => l.account)).size === da.length ? `Lauf (${wann(da.map(l => l.runId).sort()[0])})` : `${zahl(da.length)} Läufe`
 }
 
 /** „November 2026“, „1. bis 22. Dezember“ of a month that has not all its days there, „heute“ or the date of a single day */
@@ -863,20 +940,20 @@ function tageText(from, to) {
   return `1. bis ${b.toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })}`
 }
 
-let ungesehen = null // { from, upTo, filed } of the overview or the list, until its mails are shown here
+let ungesehen = null // { from, gesehen: notes it } of the overview or the list, until its mails are shown here
 
 /** Opens the mails the overview counts (sorted: from this place in the log on, and from this moment on in the backup). Once they are there they count as
     seen, up to where the overview had read (upTo, filedUpTo), so that what a run moves meanwhile stays new. */
 export function zeigeSeit({ from, upTo, filedFrom, filedUpTo }) {
-  ungesehen = { from: String(from), upTo, filed: filedUpTo }
-  geheZu(HIER, new URLSearchParams({ seit: from, backup: filedFrom }).toString())
+  const gesehen = () => api('/api/gesehen', { method: 'POST', body: { upTo, filed: filedUpTo } })
+  return laufFenster(new URLSearchParams({ seit: from, backup: filedFrom }).toString(), { gesehen, vorSeite: () => { ungesehen = { from: String(from), gesehen } } })
 }
 
 async function merkeGesehen() {
   if (ungesehen?.from !== gezeigtSeit) return // reloaded or from the history: that was noted when it was opened
-  const { upTo, filed } = ungesehen
+  const { gesehen } = ungesehen
   ungesehen = null
-  await api('/api/gesehen', { method: 'POST', body: { upTo, filed } })
+  await gesehen()
 }
 
 const nurLauf = () => gezeigtSeit != null || gezeigterZeitraum != null || gezeigteLaeufe.length > 0
@@ -888,7 +965,7 @@ beimZeigen(HIER, (angaben) => {
   gezeigterZeitraum = angaben.get('zeitraum')
   if (nurLauf()) $('#lauf-mails').replaceChildren(el('p', { className: 'hinweis' }, 'Lade Mails …'))
   // „Neu sortieren …“ of an account (?neu=<account>), after its method was changed also with the inbox alone (&was=posteingang), „noch einmal sortierst“ of the
-  // page „Regeln“ (?ordner), and its hint after a change of the rules (?ordner&los&konto=<account>…). With los the comparison is wanted at once.
+  // page „Regeln“ (?ordner), and its hint after a change of the rules (?ordner&los&konto=<account>…). With los the comparison is wanted at once (zeigeVomHinweis).
   if (angaben.has('ordner') || angaben.has('neu')) {
     const los = angaben.has('los') && bereit
     fangeNeuAn()
@@ -896,13 +973,9 @@ beimZeigen(HIER, (angaben) => {
     merkeAngaben('sortieren') // reloading the page shall not choose anew, or read the server again
     guard(async () => {
       await ladeOrdner()
+      if (los) return zeigeVomHinweis(angaben.getAll('konto'))
       if (angaben.has('neu')) waehleKurz(angaben.get('was') === 'posteingang' ? 'posteingang' : 'alle', [angaben.get('neu')])
       else waehleKurz('einsortierte', angaben.getAll('konto'))
-      if (!los) return
-      if (belegt()) return melde('Gerade läuft noch etwas. Danach zeigt „Vergleich ansehen“, was sich ändern würde.')
-      if (vorschauOffen()) oeffneVorschau(false)
-      vorschau = null
-      $('#sort-form').requestSubmit()
     })()
   } else guard(ladeOrdner)()
   if (angaben.has('vergleich')) { gewuenscht = true; setTimeout(vergleiche) } // once the view is there
@@ -928,24 +1001,22 @@ async function ladeLaufMails() {
   const listen = mailListen()
   const gesamt = da.reduce((s, l) => s + (l.filed ? l.total : l.mails.length), 0)
   const zurueck = da.filter(l => l.undone).reduce((s, l) => s + l.mails.length, 0)
-  // One run has every account once at most; what the assistant moved step by step are several
-  const lauf = new Set(da.map(l => l.account)).size === da.length ? `Lauf (${wann(da.map(l => l.runId).sort()[0])})` : `${zahl(da.length)} Läufe`
   const tage = zeitraum && gross(tageText(...zeitraum.split('..')))
   $('#lauf-mails').replaceChildren(
     el('div', { className: 'kennzahlen' },
       el('h3', {}, zeitraum ? `${tage}, von selbst: ${da.length || !imBackup.length ? mails(gesamt) : `${mails(summe(imBackup, 'moved'))} im Backup`} verschoben`
-        : da.length ? seit ? `Seit deinem letzten Besuch: ${mails(gesamt)} sortiert` : `${lauf}: ${mails(gesamt)} verschoben` : seit ? 'Hier ist nichts mehr zu sehen.' : 'Im Protokoll stehen keine Mails zu diesem Lauf.'),
+        : da.length ? seit ? `Seit deinem letzten Besuch: ${mails(gesamt)} sortiert` : `${laufTitel(da, new URLSearchParams())}: ${mails(gesamt)} verschoben` : seit ? 'Hier ist nichts mehr zu sehen.' : 'Im Protokoll stehen keine Mails zu diesem Lauf.'),
       zurueck ? el('p', {}, zurueck === gesamt ? 'Rückgängig gemacht' : `Davon ${zahl(zurueck)} rückgängig gemacht`) : ''),
     listen.filter(gesamt),
     ...[...new Set(da.map(l => l.account))].map((account) => {
       const eigene = da.filter(l => l.account === account)
-      const liste = eigene.flatMap(l => l.mails.map(m => ({ ...m, account, runId: l.runId, undone: l.undone, filed: l.filed, hinweis: !l.undone ? undefined : m.messageId ? 'rückgängig gemacht' : 'nicht zurückgeholt, keine Message-ID' })))
+      const liste = eigene.flatMap(mailsVonLauf).map(m => ({ ...m, hinweis: !m.undone ? undefined : m.messageId ? 'rückgängig gemacht' : 'nicht zurückgeholt, keine Message-ID' }))
       return el('div', { className: 'konto-block' },
         el('div', { className: 'konto-kopf' }, el('h3', {}, kontoName(account)), el('span', { className: 'zahl' }, mails(eigene.reduce((s, l) => s + (l.filed ? l.total : l.mails.length), 0)))),
         eigene.filter(l => l.filed).map(l => el('p', { className: 'hinweis' }, l.total > l.mails.length ? `${mails(l.total)} im Backup einsortiert, dein Postfach blieb, wie es war. Hier stehen die neuesten ${zahl(l.mails.length)}, alle anderen findest du im Archiv.`
           : `${mails(l.total)} im Backup einsortiert, dein Postfach blieb, wie es war.`)),
         laufZeiten(account, eigene.filter(l => !l.filed)),
-        nachOrdner(liste).map(([ordner, x]) => listen.gruppe({ titel: ordnerTitel(ordner), ordner, konto: account, mails: x, feld: laufFeld })))
+        nachOrdner(liste).map(([ordner, x]) => listen.gruppe({ titel: ordnerTitel(ordner), ordner, konto: account, mails: x, feld: laufFeld, imFenster: laufImFenster })))
     }),
     ...[...new Set(imBackup.map(k => k.account))].map((account) => {
       const eigene = imBackup.filter(k => k.account === account)
@@ -962,6 +1033,12 @@ async function ladeLaufMails() {
 const laufFeld = m => (m.undone || m.filed ? null : korrekturFeld(m, m.rule !== 'von-hand' ? null : async () => {
   await ladeLaufMails()
   fokusRetten($('#lauf-zurueck'))
+}))
+
+/** The same below the open mail. After taking back the owner's own move there is nothing left to show of it */
+const laufImFenster = (m, neu) => (m.undone || m.filed ? null : korrekturImFenster(m, m.rule !== 'von-hand' ? neu : async () => {
+  schliesseMails()
+  await laeufeNeu()
 }))
 
 const EINZELN = 5 // more runs of an account than this are folded in: after a long absence the mails come first
@@ -1030,7 +1107,12 @@ function zeigeNeues(s) {
   const p = $('#lauf-neu')
   p.hidden = !s.count
   if (!s.count) return p.replaceChildren()
-  const ansehen = knopf('Ansehen', () => { merkeAngaben('laeufe'); zeigeSeit(s) })
+  const ansehen = knopf('Ansehen', guard(async () => {
+    await zeigeSeit(s)
+    if (!sieht('liste')) return
+    await ladeLaufListe() // the line goes, they are seen
+    fokusRetten($('#t-laeufe'))
+  }))
   ansehen.setAttribute('aria-label', `Ansehen: ${mails(s.count)}, die sortiert wurden`)
   p.replaceChildren(el('span', {}, `${s.seenAt ? `Seit deinem letzten Besuch (${wann(s.seenAt)})` : 'Heute'}: ${mails(s.count)} sortiert`), ansehen)
 }
@@ -1078,7 +1160,7 @@ function laufZeile(l) {
       backup.length && l.folders.length ? el('span', { className: 'lauf-wo' }, 'Auf dem Server') : '', nurBackup && !l.pending ? '' : wohin(l), ...(z ? zeitraumNotizen(l) : laufNotizen(l, bewegt, offen)),
       backup.length ? backupTeil(backup, z?.month ? [] : imBackup.filter(k => !mit.includes(k)), nurBackup, !z) : '')),
     el('td', { className: 'aktionen' }, !ansehen && !zurueck ? '' : el('div', { className: 'aktion-liste' },
-      !ansehen ? '' : beschriftet(knopf('Ansehen', z ? () => zeigeZeitraum(z) : () => { merkeAngaben('laeufe'); zeigeLaeufe(bewegt) }), 'Ansehen'), // back in the browser leads to the list again
+      !ansehen ? '' : beschriftet(knopf('Ansehen', guard(() => (z ? zeigeZeitraum(z) : zeigeLaeufe(bewegt)))), 'Ansehen'),
       zurueck && beschriftet(zurueck, frei.length ? 'Rückgängig' : 'Im Backup rückgängig'))))
 }
 

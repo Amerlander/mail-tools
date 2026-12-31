@@ -1,7 +1,8 @@
 // Package drafts puts mails that are not sent into the drafts folder of an account: a new one or a reply to a mail. The
-// owner finds them in their mail program, checks them and sends them from there. Nothing here can send, change or delete a mail.
+// owner finds them in their mail program, checks them and sends them from there. Nothing here can send or delete a mail.
 //
-// compose.go makes the mail, save.go brings it to the server, once and not twice.
+// compose.go makes the mail, html.go its formatted version, save.go brings it to the server, once and not twice. change.go puts another version
+// in the place of one that is there: the former one goes into the trash.
 package drafts
 
 import (
@@ -377,15 +378,30 @@ func (d Draft) raw(id string, now time.Time) []byte {
 	line("In-Reply-To", d.InReplyTo)
 	line("References", strings.Join(d.References, "\r\n "))
 	line("MIME-Version", "1.0")
-	line("Content-Type", "text/plain; charset=utf-8")
-	line("Content-Transfer-Encoding", "quoted-printable")
-	b.WriteString("\r\n")
-	text := d.Text
-	if d.Quote != "" {
-		text += "\n\n" + d.Quote
+	// Both versions: many mail programs edit a draft as HTML, and some of them make one paragraph of plain text then.
+	line("Content-Type", `multipart/alternative; boundary="`+boundary+`"`)
+	part := func(kind, text string) {
+		b.WriteString("\r\n--" + boundary + "\r\n")
+		line("Content-Type", kind+"; charset=utf-8")
+		line("Content-Transfer-Encoding", "quoted-printable")
+		b.WriteString("\r\n")
+		w := quotedprintable.NewWriter(&b)
+		w.Write([]byte(strings.ReplaceAll(text, "\n", "\r\n") + "\r\n")) // into memory: cannot fail
+		w.Close()
 	}
-	w := quotedprintable.NewWriter(&b)
-	w.Write([]byte(strings.ReplaceAll(text, "\n", "\r\n") + "\r\n")) // into memory: cannot fail
-	w.Close()
+	part("text/plain", d.whole())
+	part("text/html", d.html())
+	b.WriteString("\r\n--" + boundary + "--\r\n")
 	return []byte(b.String())
+}
+
+// boundary between the parts. It cannot occur in one of them: in quoted-printable a “=” is always followed by a number or the end of the line.
+const boundary = "=_mail-tools"
+
+// whole text, with the quoted mail below it.
+func (d Draft) whole() string {
+	if d.Quote == "" {
+		return d.Text
+	}
+	return d.Text + "\n\n" + d.Quote
 }

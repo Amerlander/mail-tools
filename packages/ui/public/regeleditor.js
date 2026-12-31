@@ -1,8 +1,9 @@
 // The dialog for a rule: a new own one, also from a mail, or changing one it can express, own or in a file of the rule folder. Below the
 // fields stands what the rule would catch in the backup and which rules sort those mails now, or for one in a file what changes for them; it
 // follows the input. Saving moves nothing, a rule applies from the next run on.
-import { $, el, api, aktion, feldFehler, feldOk, beschaeftigt, knopf, stand, kontoName, mails, tagLang, zahl } from './gemeinsam.js'
+import { $, el, api, aktion, feldFehler, feldOk, beschaeftigt, knopf, stand, mails, zahl } from './gemeinsam.js'
 import { absender, imEingang, kontoZiele, mailArten, ordnerMarke, ordnerSymbol, ordnerWort, POSTEINGANG, regelOrdner, regelWort, standardOrdner } from './bausteine.js'
+import { beispielListe } from './mailfenster.js'
 import { aendere, wirkungTeile } from './regelaendern.js'
 
 const GETIPPT = { from: 'der Absender', domain: 'die Domain des Absenders', to: 'der Empfänger', subject: 'der Betreff' } // these contain a text, or are a domain
@@ -503,11 +504,7 @@ export function trefferTeile(v, { conditions = [], folder, in: hier = '', accoun
     ...warnen,
     ...lesestand({ conditions, folder, in: hier, account }, v),
     v.earlier ? el('p', { className: 'hinweis' }, `${mails(v.earlier)} davon sortiert eine eigene Regel, die vor dieser steht.`) : '',
-    v.examples.length ? el('ul', { className: 're-beispiele', attrs: { 'aria-label': v.total > v.examples.length ? 'Die neuesten' : 'Die Mails' } }, v.examples.map((m) => {
-      const [name, adresse] = absender(m.from)
-      return el('li', { title: `${m.from}\n${kontoName(m.account)}` }, el('span', { className: 're-von' }, name || adresse), el('span', { className: 're-betreff' }, m.subject || '(ohne Betreff)'),
-        el('span', { className: 'zahl' }, m.date ? tagLang(m.date) : ''))
-    })) : '',
+    v.examples.length ? beispielListe(v.examples, v.total > v.examples.length ? 'Die neuesten' : 'Die Mails') : '',
   ].filter(Boolean)
 }
 

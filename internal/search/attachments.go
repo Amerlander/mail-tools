@@ -11,6 +11,23 @@ import (
 	"mail-tools/internal/mailparse"
 )
 
+// AttachDir (in the folder of a mail) holds its attachments as files (internal/backup, texts.go).
+const AttachDir = "attachments"
+
+// AttachmentsOfLostMail: entries is what lies in a folder without an .eml, and name one of the folders in it. Is that the one with the attachments of a mail whose .eml
+// is gone? A mail that was attached to it is no mail of the backup. Beside the attachments lie the text and assets/, as in every mail folder.
+func AttachmentsOfLostMail(entries []os.DirEntry, name string) bool {
+	if name != AttachDir {
+		return false
+	}
+	text, assets := false, false
+	for _, e := range entries {
+		text = text || !e.IsDir() && strings.HasSuffix(strings.ToLower(e.Name()), ".md")
+		assets = assets || e.IsDir() && e.Name() == "assets"
+	}
+	return text && assets
+}
+
 // The attachments of an open mail, to open them in the browser or to download them.
 
 // File is one attachment as the browser gets it.
@@ -92,12 +109,21 @@ func PickFile(files []File, nr int) (File, error) {
 	return files[nr], nil
 }
 
-// RevealAttachments opens the folder of a mail like Reveal, with the ZIP of its attachments selected. Without one (a mail whose attachments have no
-// names) it is the mail.
+// RevealAttachments opens the folder with the attachments of a mail like Reveal, the first one selected. Without it, the ZIP they are in (a mail of before, or files
+// that run something), and without that the mail.
 func (s *Service) RevealAttachments(id string) error {
 	path, _, err := s.EmlFile(id)
 	if err != nil {
 		return err
+	}
+	dir := filepath.Join(filepath.Dir(path), AttachDir)
+	if fi, err := os.Lstat(dir); err == nil && fi.IsDir() { // no link that leads out of the backup, as below
+		entries, _ := os.ReadDir(dir)
+		for _, e := range entries {
+			if e.Type().IsRegular() {
+				return s.show(filepath.Join(dir, e.Name()))
+			}
+		}
 	}
 	zip := strings.TrimSuffix(path, filepath.Ext(path)) + ".zip"
 	if fi, err := os.Lstat(zip); err == nil && fi.Mode().IsRegular() { // no link that leads out of the backup

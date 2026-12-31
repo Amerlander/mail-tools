@@ -427,7 +427,7 @@ function mailBox(passt, ordner, p) {
     const ml = mailListen()
     const konten = listen.konten.map(k => ({ konto: k.account, mails: k.mails.filter(passt) })).filter(k => k.mails.length)
     box.replaceChildren(...konten.map(k => ml.gruppe({ titel: `Beispiele aus ${kontoName(k.konto)}`, ordner, zuerst: BEISPIELE,
-      mails: k.mails.map(m => ({ ...m, hinweis: m.was ? `${m.folder ? 'statt' : 'bisher'} „${m.was}“` : undefined })) })))
+      konto: k.konto, mails: k.mails.map(m => ({ ...m, hinweis: m.was ? `${m.folder ? 'statt' : 'bisher'} „${m.was}“` : undefined })) })))
   })()
   return box
 }
@@ -785,7 +785,7 @@ function verschobenBlatt(job) {
     n ? liste(r.filter(k => k.moved).map(k => `${kontoName(k.account)}: ${mails(k.moved)}${k.createdFolders?.length ? `, neu angelegt: ${k.createdFolders.join(', ')}` : ''}`)) : '',
     uebersprungen ? el('p', { className: 'hinweis lesebreite' }, `${mails(uebersprungen)} ${uebersprungen === 1 ? 'war' : 'waren'} nicht mehr im Posteingang oder ${uebersprungen === 1 ? 'hat' : 'haben'} inzwischen einen Stern.`) : '',
     n ? el('p', { className: 'hinweis lesebreite' }, `Rückgängig geht es auch später noch, unter „Postfächer“.${neu ? ' Neue Ordner bleiben dabei bestehen.' : ''}`) : '',
-    n ? el('div', { className: 'aktion-block' }, knopf('Mails ansehen', () => zeigeLaeufe(laeufe), ''), zurueck) : '',
+    n ? el('div', { className: 'aktion-block' }, knopf('Mails ansehen', guard(() => zeigeLaeufe(laeufe)), ''), zurueck) : '',
     weiterMit(danach.weiter))
 }
 

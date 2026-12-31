@@ -1,5 +1,5 @@
-// The deletion period of a mailbox (internal/backup/clear.go): what is older goes from the server and stays in the backup. Chosen in the dialog of the method
-// (methode.js), which asks here before it is switched on or shortened, with the number of mails from the server. What it did stands in the row of the mailbox
+// The deletion period of a mailbox (internal/backup/clear.go): what is older goes from the server and stays in the backup. Chosen on the page „Backup“
+// (fristen.js), which asks here before it is switched on or shortened, with the number of mails from the server. What it did stands in the row of the mailbox
 // (postfaecher.js).
 import { api, bestaetige, datum, el, mails, zahl, zuletztAm } from './gemeinsam.js'
 

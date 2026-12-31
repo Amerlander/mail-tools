@@ -2,6 +2,7 @@ package server
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -14,6 +15,7 @@ import (
 	"mail-tools/internal/backup"
 	"mail-tools/internal/home"
 	"mail-tools/internal/imapx"
+	"mail-tools/internal/imapx/imaptest"
 	"mail-tools/internal/vault"
 )
 
@@ -125,6 +127,46 @@ func TestKurzaktionUndZeitplan(t *testing.T) {
 	z = jsonOf(t, do(h, "PUT", "/api/zeitplan", `{"intervalHours":0}`, true).Body)
 	if _, ok := z["nextRunAt"]; ok || !h.Status().NextRun.IsZero() {
 		t.Errorf("aus: %v", z)
+	}
+}
+
+// One account alone: the other one stays as it is, also what the overview says of it, and the schedule goes on counting from the last run of all.
+func TestKurzaktionEinKonto(t *testing.T) {
+	h, _ := kurzServer(t, nil)
+	h.s.LaeufeFile = filepath.Join(t.TempDir(), "runs.jsonl")
+	s := testPostfach(t)
+	name := konto(t, h, s.Port)
+	other := imaptest.Start(t, imaptest.Options{User: "zwei@beispiel.de"})
+	other.Add(t, "INBOX", mailRaw(1, "REWE eBon <ebon@rewe.de>", "Dein REWE eBon vom 12.10."))
+	k := hol[map[string]map[string]any](t, h, "POST", "/api/konten", fmt.Sprintf(`{"user":"zwei@beispiel.de","host":"127.0.0.1","port":%d,"method":"sort-server","password":%q}`, other.Port, imaptest.Password), 200)
+	zwei := k["account"]["name"].(string)
+	h.s.laufMerken(Lauf{ID: "vorher", At: isoNow(), Trigger: VonZeitplan, Status: "error", Sort: []LaufSort{{Account: name}},
+		Errors: []LaufFehler{{schrittSortieren, name, "Zeit abgelaufen"}, {schrittSortieren, zwei, "Zeit abgelaufen"}}})
+
+	start(t, h, "/api/kurz/run", fmt.Sprintf(`{"account":%q}`, name))
+	j := warteAuf(t, h, "/api/kurz/job")
+	if j["status"] != "done" || j["moved"] != 3.0 || j["account"] != name || j["message"] != "Synchronisiert: "+h.s.kontoName(name)+" gesichert; 3 Mails auf dem Server verschoben (rückgängig unter „Postfächer“)." {
+		t.Errorf("run: %v", j)
+	}
+	if n := other.Count(t, "INBOX"); n != 1 {
+		t.Errorf("%d mails in the inbox of the other account", n)
+	}
+	if z := h.s.zeitplanLesen(); z.LastRun != nil {
+		t.Errorf("the schedule counts from it: %+v", z.LastRun)
+	}
+	text := map[string]string{}
+	for _, x := range holeUebersicht(t, h).States {
+		text[x.Account] = x.Text
+	}
+	if text[name] != "" || text[zwei] != "Sortieren gescheitert" {
+		t.Errorf("overview: %v", text)
+	}
+
+	hol[any](t, h, "PATCH", "/api/konten/"+zwei, `{"paused":true}`, 200)
+	for _, x := range []string{zwei, "gibt_es_nicht"} {
+		if w := do(h, "POST", "/api/kurz/run", fmt.Sprintf(`{"account":%q}`, x), true); w.Code != 400 {
+			t.Errorf("%s: %d %s", x, w.Code, w.Body)
+		}
 	}
 }
 

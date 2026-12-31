@@ -74,7 +74,8 @@ func (s *server) sucheStatus(w http.ResponseWriter, r *http.Request) {
 	sendJSON(w, 200, struct {
 		*search.Status
 		Blockiert *string `json:"blockiert"`
-	}{st, s.sucheBlockiert()})
+		ComesIn   bool    `json:"comesIn,omitempty"`
+	}{st, s.sucheBlockiert(), s.comesIn()})
 }
 
 func (s *server) sucheIndex(w http.ResponseWriter, r *http.Request) {

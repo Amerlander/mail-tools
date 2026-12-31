@@ -32,7 +32,7 @@ func backupServer(t *testing.T) (*Server, string) {
 	store := &accounts.Store{File: filepath.Join(dir, "accounts.json")}
 	v := &vault.Vault{File: filepath.Join(dir, "vault.json"), Prompt: func(string) (string, error) { return "geheim-123", nil }}
 	upkeep := backup.NewUpkeep(backup.UpkeepConfig{DataDir: func() (home.DataDir, error) { return home.DataDir{Path: data, Source: "Test"}, nil },
-		CopyFile: filepath.Join(dir, "copy.json")})
+		Accounts: store.List, CopyFile: filepath.Join(dir, "copy.json")})
 	suche := search.New(search.Options{DataDir: func() (string, error) { return data, nil }, Cold: upkeep, Hosts: func() (map[string]string, error) {
 		m, err := store.Hosts()
 		for k := range m {

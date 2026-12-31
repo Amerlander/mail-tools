@@ -91,8 +91,7 @@ func TestSicherungUeberIMAP(t *testing.T) {
 		}
 		return nil
 	})
-	for _, want := range []string{"\n  \n### Email Metadata:\n- **Mailbox:** INBOX\n- **From:** \"Bernd\" <b@b.de>\n", "- **Subject:** Alte Mail\n",
-		"- **Attachments:** None\n", "### Email Body:\n\n# Alte Mail\n\nHallo **Welt** ![](./assets/1.png) ![](cid:fehlt)"} {
+	for _, want := range []string{"---\nsubject: \"Alte Mail\"\nfrom: \"Bernd <b@b.de>\"\n", "\nfolder: \"INBOX\"\n", "\n---\n\n# Alte Mail\n\nHallo **Welt** ![](./assets/1.png) ![](cid:fehlt)"} {
 		if !strings.Contains(md, want) {
 			t.Fatalf("%q fehlt in\n%s", want, md)
 		}

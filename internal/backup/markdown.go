@@ -3,23 +3,30 @@ package backup
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/url"
 	"os"
 	"path"
 	"path/filepath"
+	"regexp"
+	"slices"
 	"strings"
 	"sync"
+	"time"
+	"unicode"
 
 	htmltomarkdown "github.com/JohannesKaufmann/html-to-markdown/v2"
 	"golang.org/x/net/html"
 	"golang.org/x/net/html/atom"
+
+	"mail-tools/internal/mailparse"
 )
 
-// Markdown einer Mail wie convertEmailToMarkdown, mit html-to-markdown statt turndown. Kein Code liest die .md;
-// sie ist zum Anschauen da. Bewusst anders als Node:
+// The .md of a mail: to read, search and filter it in Obsidian or a text editor. Everything in it comes from the .eml, so it belongs to the user, who may write
+// into it (ownText in filestate.go). The text is made as in convertEmailToMarkdown of Node, with html-to-markdown instead of turndown. Different from Node on purpose:
+//   - The head is properties in YAML, with links to the attachments as files (textHead). Mails saved before get it from Upkeep.reformTexts (texts.go).
 //   - Mails ohne HTML: der Text unveraendert (Node: textAsHtml durch turndown).
-//   - Anhaenge als [Dateiname](cid) statt [undefined](cid).
 //   - Images on the internet: only if the owner wants it and not for every mail (images.go), http(s) only. One that is not loaded keeps its
 //     address (Node fell back to the text of the whole mail then). Local paths are never read.
 
@@ -159,10 +166,127 @@ func htmlToMarkdown(ctx context.Context, src, assetsDir string, fetch ImageFetch
 	return string(out), true
 }
 
-// MailMarkdown bildet den Inhalt der .md und legt assetsDir an (auch ohne Bilder, wie in Node).
-func MailMarkdown(ctx context.Context, msg *Message, assetsDir string, fetch ImageFetcher) string {
+// textForm is the form of the .md written now (MailState.Form). 0 stands for the one of before, whose head was a list in the text (legacyHead).
+const textForm = 2
+
+// legacyBody stood between that head and the text of the mail.
+const legacyBody = "\n### Email Body:\n\n"
+
+// mailText is what the .md of a mail says: head and text. It creates assetsDir, also without images (as in Node). links: from unpack.
+func mailText(ctx context.Context, m *mailparse.Mail, account, folder string, links []attachmentLink, assetsDir string, fetch ImageFetcher) string {
 	os.MkdirAll(assetsDir, 0o755)
-	m := msg.Mail
+	return textHead(m, account, folder, links) + mailBody(ctx, m, assetsDir, fetch)
+}
+
+func mailBody(ctx context.Context, m *mailparse.Mail, assetsDir string, fetch ImageFetcher) string {
+	if m.HasHTML {
+		if md, ok := htmlToMarkdown(ctx, m.HTML, assetsDir, fetch); ok {
+			return md
+		}
+	}
+	return m.Text
+}
+
+// textHead: the properties Obsidian shows and filters by (YAML), then the links to the attachments. The names of the properties are the same in every
+// language, so that a filter fits every mail. account and folder are those of the backup. A property without a value is left out.
+func textHead(m *mailparse.Mail, account, folder string, links []attachmentLink) string {
+	var b strings.Builder
+	list := func(name string, l *mailparse.AddressList) {
+		if all := addressTexts(l); len(all) > 0 {
+			b.WriteString(name + ":\n")
+			for _, a := range all {
+				b.WriteString("  - " + yamlText(a) + "\n")
+			}
+		}
+	}
+	b.WriteString("---\nsubject: " + yamlText(m.Subject) + "\n")
+	if from := addressTexts(m.From); len(from) > 0 {
+		b.WriteString("from: " + yamlText(strings.Join(from, ", ")) + "\n")
+	}
+	list("to", m.To)
+	list("cc", m.Cc)
+	if m.HasDate && !m.DateInvalid {
+		b.WriteString("date: " + m.Date.In(time.Local).Format("2006-01-02T15:04:05") + "\n")
+	}
+	b.WriteString(folderLine(folder) + "\naccount: " + yamlText(account) + "\n")
+	if spam := strings.TrimSpace(m.Headers.String("x-spam") + " " + m.Headers.String("x-spam-level")); spam != "" {
+		b.WriteString("spam: " + yamlText(spam) + "\n")
+	}
+	b.WriteString("---\n\n")
+	if len(links) > 0 {
+		for i, l := range links {
+			if i > 0 {
+				b.WriteString(", ")
+			} else {
+				b.WriteString("**Attachments:** ")
+			}
+			b.WriteString("[" + l.text + "](./" + reLinkUnsafe.ReplaceAllStringFunc(l.file, func(s string) string { return fmt.Sprintf("%%%02X", s[0]) }) + ")")
+		}
+		b.WriteString("\n\n")
+	}
+	return b.String()
+}
+
+// reLinkUnsafe: what would end or change a link in Markdown. File names have no other such characters (attachmentName).
+var reLinkUnsafe = regexp.MustCompile(`[ %()]`)
+
+func folderLine(folder string) string { return "folder: " + yamlText(folder) }
+
+// inFolder puts another folder into the head of a .md and leaves everything else as it is. false: it has no such head.
+func inFolder(md []byte, folder string) ([]byte, bool) {
+	const start = "---\nsubject: "
+	end := bytes.Index(md, []byte("\n---\n"))
+	if !bytes.HasPrefix(md, []byte(start)) || end < 0 {
+		return nil, false
+	}
+	from := bytes.Index(md[:end], []byte("\nfolder: ")) + 1 // the values before it are in quotes and have no line breaks
+	if from == 0 {
+		return nil, false
+	}
+	to := from + bytes.IndexByte(md[from:], '\n')
+	return slices.Concat(md[:from], []byte(folderLine(folder)), md[to:]), true
+}
+
+// yamlText is a text as YAML and JSON both write it, in one line.
+func yamlText(s string) string {
+	s = strings.Join(strings.Fields(strings.Map(func(r rune) rune {
+		if unicode.IsControl(r) || r == 0xFFFE || r == 0xFFFF {
+			return ' '
+		}
+		return r
+	}, s)), " ")
+	var b bytes.Buffer
+	enc := json.NewEncoder(&b)
+	enc.SetEscapeHTML(false)
+	enc.Encode(s)
+	return strings.TrimSuffix(b.String(), "\n")
+}
+
+// addressTexts: „Name <address>“ of everybody in a line of the header, those in a group too.
+func addressTexts(l *mailparse.AddressList) (out []string) {
+	if l == nil {
+		return nil
+	}
+	var add func([]*mailparse.Address)
+	add = func(list []*mailparse.Address) {
+		for _, a := range list {
+			switch {
+			case a == nil:
+			case len(a.Group) > 0:
+				add(a.Group)
+			case a.Name != "" && a.Address != "":
+				out = append(out, a.Name+" <"+a.Address+">")
+			case a.Name+a.Address != "":
+				out = append(out, a.Name+a.Address)
+			}
+		}
+	}
+	add(l.Value)
+	return out
+}
+
+// legacyHead is the head of a .md in the form of before. Only to recognise one that nobody changed (Upkeep.reform).
+func legacyHead(m *mailparse.Mail, mailbox string) string {
 	or := func(s, alt string) string {
 		if s == "" {
 			return alt
@@ -180,24 +304,17 @@ func MailMarkdown(ctx context.Context, msg *Message, assetsDir string, fetch Ima
 	for _, a := range m.Attachments {
 		atts = append(atts, fmt.Sprintf("[%s](%s)", a.Filename, a.CID))
 	}
-	body := m.Text
-	if m.HasHTML {
-		if md, ok := htmlToMarkdown(ctx, m.HTML, assetsDir, fetch); ok {
-			body = md
-		}
-	}
 	spamState := ""
 	if m.Headers.String("x-spam-level") != "" || m.Headers.String("x-spam") != "" {
 		spamState = fmt.Sprintf("# Spam: %s: %s", m.Headers.String("x-spam"), m.Headers.String("x-spam-level"))
 	}
-	var b bytes.Buffer
+	var b strings.Builder
 	fmt.Fprintf(&b, "%s\n  \n### Email Metadata:\n", spamState)
-	fmt.Fprintf(&b, "- **Mailbox:** %s\n", or(msg.Mailbox.Name, "Unknown Mailbox"))
+	fmt.Fprintf(&b, "- **Mailbox:** %s\n", or(mailbox, "Unknown Mailbox"))
 	fmt.Fprintf(&b, "- **From:** %s\n", or(from, "Unknown Sender"))
 	fmt.Fprintf(&b, "- **To:** %s\n", or(to, "Unknown Receiver"))
 	fmt.Fprintf(&b, "- **Subject:** %s\n", or(m.Subject, "No Subject"))
 	fmt.Fprintf(&b, "- **Date:** %s\n", DateString(m))
 	fmt.Fprintf(&b, "- **Attachments:** %s\n", or(strings.Join(atts, ", "), "None"))
-	fmt.Fprintf(&b, "\n### Email Body:\n\n%s", body)
-	return b.String()
+	return b.String() + legacyBody
 }

@@ -69,6 +69,26 @@ func TestRaw(t *testing.T) {
 	}
 }
 
+// The formatted version has a line for each line of the text, and nothing in the text is markup.
+func TestHTML(t *testing.T) {
+	d := Draft{From: own, Subject: "x", Text: "Guten Tag,\n\nerster <b>Absatz</b> & mehr:\n  - siehe https://example.org/a?b=1&c=2.\n\nGruß\nJörg",
+		Quote: "Am 1. schrieb Berger:\n> Hallo,\n>\n>> alt\n> neu"}
+	m := parse(t, d.raw("<1@beispiel.de>", time.Now()))
+	want := "<div>Guten Tag,</div>\n<div><br></div>\n<div>erster &lt;b&gt;Absatz&lt;/b&gt; &amp; mehr:</div>\n" +
+		`<div>&nbsp;&nbsp;- siehe <a href="https://example.org/a?b=1&amp;c=2">https://example.org/a?b=1&amp;c=2</a>.</div>` + "\n<div><br></div>\n<div>Gruß</div>\n<div>Jörg</div>\n" +
+		"<div><br></div>\n<div>Am 1. schrieb Berger:</div>\n"
+	got := strings.ReplaceAll(m.HTML, "\r\n", "\n")
+	if !strings.Contains(got, want) {
+		t.Errorf("html: %s", got)
+	}
+	if strings.Count(got, "<blockquote") != 2 || strings.Count(got, "</blockquote>") != 2 || !strings.Contains(got, "<div>alt</div>\n</blockquote>\n<div>neu</div>\n</blockquote>") {
+		t.Errorf("the quoted mail: %s", got)
+	}
+	if strings.TrimSpace(m.Text) != d.whole() || len(m.Attachments) != 0 {
+		t.Errorf("text: %q", m.Text)
+	}
+}
+
 // Line breaks do not become header lines.
 func TestInjection(t *testing.T) {
 	for _, brk := range []string{"\r\n", "\n", "\r", "\u2028", "\u0085", "\x00\n", "\v"} {

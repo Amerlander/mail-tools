@@ -10,6 +10,8 @@ MAIL
 /update.json.tmp
 /copy.json
 /copy.json.tmp
+/expired.json*
+/expired-*.jsonl*
 /hidden-senders.json
 /hidden-senders.json.tmp
 /unconfirmed.json

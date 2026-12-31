@@ -62,6 +62,8 @@ type Params struct {
 	Limit         string
 	Offset        string
 
+	AnyOf []string // instead of Q, several searches at once: a mail has to fit one of them. Not together with Fuzzy
+
 	scoped bool // for an agent (scope.go): spam it may not see has no influence on the result either
 }
 
@@ -1183,8 +1185,11 @@ func (s *Service) search(params Params) (*Result, error) {
 	if d == nil {
 		return nil, fehler(409, lang.T("Noch kein Suchindex vorhanden. Bitte zuerst den Index aufbauen."))
 	}
-	parsed := ParseQuery(p.Q)
-	match := BuildMatch(parsed)
+	queries := params.AnyOf
+	if len(queries) == 0 {
+		queries = []string{p.Q}
+	}
+	each, parsed, match := parseAny(queries)
 	matcher := MakeMatcher(parsed)
 	out := &Result{Mode: "volltext", Query: p.Q, Hits: []Hit{}, Facets: emptyFacets(), Offset: p.Offset, Limit: p.Limit}
 
@@ -1260,25 +1265,37 @@ func (s *Service) search(params Params) (*Result, error) {
 		}
 		// Wenig oder nichts gefunden: unscharf ergaenzen (Betreff, Absender, Empfaenger, Ordner, Dateinamen); nicht, wenn es genaue
 		// Treffer im Spam gibt
-		if match != "" && p.Offset == 0 && out.Total < 3 && out.HiddenSpam == 0 && jsLen(jsTrim(p.Q)) >= 3 {
+		if match != "" && p.Offset == 0 && out.Total < 3 && out.HiddenSpam == 0 {
 			exclude := map[int64]bool{}
 			for _, h := range out.Hits {
 				exclude[h.ID] = true
 			}
-			fz, err := s.fuzzyHits(d, p, parsed, exclude, false, false)
-			if err != nil {
-				return nil, err
-			}
-			extra, err := fuzzyToHits(d, sliceRange(fz.scoped, 0, p.Limit-len(out.Hits)), matcher, fz.woerter, parsed)
-			if err != nil {
-				return nil, err
+			var extra []Hit
+			n := 0
+			for i, one := range each { // of several searches each gets its share of the page
+				if !one.similar {
+					continue
+				}
+				fz, err := s.fuzzyHits(d, p, one.Parsed, exclude, false, false)
+				if err != nil {
+					return nil, err
+				}
+				share := (p.Limit - len(out.Hits) - len(extra)) / (len(each) - i)
+				hits, err := fuzzyToHits(d, sliceRange(fz.scoped, 0, share), matcher, fz.woerter, one.Parsed)
+				if err != nil {
+					return nil, err
+				}
+				extra = append(extra, hits...)
+				n += len(fz.scoped)
+				for _, x := range fz.scoped {
+					exclude[x.Row.ID] = true
+				}
 			}
 			if len(extra) > 0 {
 				out.Mode = "ersatz"
 				if out.Total > 0 {
 					out.Mode = "ergaenzt"
 				}
-				n := len(fz.scoped)
 				out.FuzzyCount = &n
 				out.Hits = append(out.Hits, extra...)
 			}
@@ -1483,6 +1500,23 @@ func (s *Service) MailID(account, messageID string) (int64, error) {
 	}
 	var id int64
 	err := d.QueryRowContext(context.Background(), `SELECT id FROM docs WHERE msgid = ? AND account = ? ORDER BY id DESC LIMIT 1`, *key, account).Scan(&id)
+	if err == sql.ErrNoRows {
+		return 0, nil
+	}
+	return id, err
+}
+
+// MailAt: the ID of the mail with this folder of its own in the backup (relative to the account, with "/"), for GetMessage; 0 if the index has none there.
+func (s *Service) MailAt(account, dir string) (int64, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	d := s.bereit()
+	if d == nil {
+		return 0, nil
+	}
+	var id int64
+	// docs_eml finds it: the .eml lies in dir, and "0" comes right after "/"
+	err := d.QueryRowContext(context.Background(), `SELECT id FROM docs WHERE account = ? AND eml > ? AND eml < ? AND dir = ? LIMIT 1`, account, dir+"/", dir+"0", dir).Scan(&id)
 	if err == sql.ErrNoRows {
 		return 0, nil
 	}

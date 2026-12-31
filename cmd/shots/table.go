@@ -51,7 +51,7 @@ var (
 	wide  = window{1120, 1600, 1.5}
 )
 
-const webpQuality = 82
+const quality = 82 // of a .webp or .jpg
 
 // The product page and the guide each show the same pictures in both languages, so whoever renews one after a change of the program renews the other
 // as well.
@@ -126,8 +126,8 @@ func guidePictures(l lang.Language) []shot {
 		{file: "docs/guide/vorschlaege.png", demo: "--leer", alone: true, window: wide, steps: suggestions(say),
 			cut: cut{".er-kopf", "#er-aktion", 14, 20, 20}},
 		{file: "docs/guide/postfaecher.png", demo: "--methoden", alone: true, hash: "#postfaecher", window: guide, steps: []step{
-			see("#pf-liste", say("Alles abgeglichen: heute", "Everything matched: today")), see("#pf-liste", say("Zuletzt", "Last run")),
-			fill("#zp-abstand", "24"), see("#zp-stand", say("Nächster Lauf", "Next run")), see("#zp-neu", say("Verbindung", "connection")),
+			see("#pf-liste", say("Alles abgeglichen: heute", "Everything matched: today")), see("#pf-liste", say("Zuletzt", "Latest")),
+			fill("#zp-abstand", "now"), see("#zp-stand", say("nächstes Mal", "next time")),
 			hide("#zp-master")}, // only the demo has a master password
 			cut: cut{"#t-postfaecher", "#pf-liste", 14, 16, 14}},
 	}

@@ -187,13 +187,32 @@ the program file, `packages/ui/public/lizenzen.txt`. After a change of `go.mod`:
 JavaScript without a build or a library; `.github/workflows/pages.yml` publishes the folder when it changes on `main`. To look at it, serve the
 folder with any static web server, such as `python -m http.server -d site 4860`; opened as a file it shows only its pictures.
 
-The page is one continuous film that follows the scroll position, drawn live with WebGL2:
+The page begins with a film, drawn live with WebGL2, that tells in six steps what Mail-Tools is: a clean inbox, and an archive of all mails that belongs to the reader.
+
+| Step | In `index.html` | Shows |
+| --- | --- | --- |
+| 1 | `#top` | the flood; one letter is yellow, the one from Nina |
+| 2 | `#look` | the dry run: the letters line up and get their stamps |
+| 3 | `#sort` | the tidy shelf, with the button that takes the run back |
+| 4 | `#copy` | only the archive, filling year by year. That these are copies is said by the text, and there is only one yellow letter in the picture |
+| 5 | `#find` | the search, which one can try |
+| 6 | `#file` | the letter as a file, `.eml` and `.md` |
+
+An ordinary page follows: what happens to every new mail and the choice for each mailbox, the check of the backup, the AI (which is not in the film), and the rest. The film comes
+back once at the end („One mail left. Go and answer Nina.“).
+
+The page stops at the steps itself (`js/page.js`), without the browser's scroll snapping, which jumped back after slow swipes and pulled the page up further down:
+
+- One swipe, one stroke on the touchpad, one flick of the wheel or one key is one step, however long it glides on. The next one counts only once the film has arrived.
+- Turning back is possible at any time, and the dots at the edge lead anywhere.
+- Between two steps the film runs at its own pace, never on the finger. `SCRIPT` in `js/film.js` says which second shows which place in it, `STEPS` where it stops.
+
 
 | File | Holds |
 | --- | --- |
 | `index.html`, `js/words.js` | the English texts, the German ones; in `js/words.js` also the mails and rules one can try („You can always see why …“) |
-| `js/page.js` | scrolling, texts, the search, the Undo button, the rule of a mail, the tour of the program |
-| `js/film.js` | the camera, the light and the way of the letters, all from the place in the film (`SHOTS`, `LIGHTS`) |
+| `js/page.js` | the steps and the scrolling, texts, the search, the Undo button, the choice for each mailbox, the rule of a mail, the tour of the program |
+| `js/film.js` | the camera, the light and the way of the letters, all from the place in the film (`SCRIPT`, `SHOTS`, `LIGHTS`) |
 | `js/world.js`, `js/shaders.js` | the renderer: letters, shelf, archive, shadows, depth of field |
 | `js/mails.js` | the invented senders and mails; the search runs over them |
 
@@ -201,9 +220,25 @@ The program uses the last two rows and `js/math.js` as well, for its opening fil
 away from it. After a change to the renderer look at both.
 
 `?lang=de` or `?lang=en` picks the language, `?level=0` to `3` pins the quality of the picture (0 is the best) that otherwise adapts to the
-computer. With reduced motion, after the pause button, or on a computer that is too slow for it, the film becomes stills; without WebGL2 or JavaScript the pictures
-`img/top.jpg` and following stand for it (`-tall` for phones). They are screenshots of the film without its texts and need
-taking again when a scene changes.
+computer. With reduced motion, after the pause button, or on a computer that is too slow for it, the steps become stills; without WebGL2 or JavaScript the pictures
+`img/top.jpg` and following stand for it, one for each step and `download.jpg` for the end (`-tall` for phones). They are screenshots of the film without its texts, in English, 1600 × 1000 and
+720 × 1410, and need taking again when a scene changes. `share.jpg` (1200 × 630) is the picture that others see when they get a link to the page.
+
+`?film=1` keeps the film moving where the page would show stills because the processor draws alone or the picture is too slow, as in a browser without a window; reduced motion and the
+pause button still count. It needs WebGL2 all the same: a device without a suitable one, such as the Android emulator, shows only the pictures, with `?film=1` and with `?level` too.
+
+Two commands are for whoever works on the film. They serve `site/` themselves, without a demo, and need only Chrome or Edge:
+
+```
+go run ./cmd/shots -film            the pictures of all steps and of the end, in both sizes
+go run ./cmd/shots -film copy find  only these; the names are the ids of the chapters in index.html
+go run ./cmd/shots -film -out <f>   into another folder, to look at them
+go run ./cmd/shots -film -check     swipes through the film and checks that each swipe is one step
+```
+
+The pictures are stills, as with reduced motion. If the browser cannot draw the film, the command says so and leaves the old pictures. `-check` uses the wheel in a desktop window and
+a finger on a phone-sized page: once forwards through the six steps to the page below, once back, and two swipes in a hurry, which are one step. It prints for each swipe where it
+led and ends with an error when that is not the next step. That takes about a minute, without a graphics card ten or more. It says nothing about Safari, whose engine (WebKit) it cannot drive: try that by hand.
 
 The screens of the program (`img/*.webp`) stand in `index.html` in both languages, the English ones as `*-en.webp`. `style.css` displays those in the language of the page, and the browser
 only loads what is displayed; so the script in the head sets the language before the first picture is there, and changing it loads each picture once at most.
@@ -309,7 +344,7 @@ Auf stdout steht genau eine Zeile `Demo läuft: http://localhost:<port>/?token=<
   marked by the server, „Privat“ one that is found by its name. The next backup makes the draft appear in the search.
 - Second copy and file check: under „Backup“ choose a folder for the copy (stderr suggests one), back up, change a few characters in
   an `.eml` under `MAIL/` in the data folder, then „Jetzt prüfen“. „Unversehrte Fassung zurückholen …“ repairs it from the copy.
-- Hot and cold: with such a copy, choose 3 months under „Auf diesem Rechner behalten“; the four mails in „Rechnungen“ leave `MAIL/`. Rename the
+- Hot and cold: with such a copy, choose 3 months for „Auf diesem Rechner“ under „Wie lange Mails bleiben“; the four mails in „Rechnungen“ leave `MAIL/`. Rename the
   folder of the copy to see what happens while it is out of reach.
 - Attachments: back up, then search for „Wärmepumpe“, a word that stands only in PDF attachments. Three mails are found; the PDFs of an
   unconfirmed sender and in spam hold the word too and are not read, one PDF is damaged and one picture has no text. „Stellfläche“ stands only in a Word file, „Badezimmer“ in a table, „Ölleitung“ in a
@@ -336,10 +371,12 @@ Auf stdout steht genau eine Zeile `Demo läuft: http://localhost:<port>/?token=<
   confirm, „Gartenwelt“ goes on after unsubscribing.
 - Adding an account: `neu@beispiel.de` with the password `geheim` is found and works, on a third test server. For any other domain the demo
   asks the internet like the real program.
-- `--altbestand` is `--methoden` with mails of seven years in each of the three mailboxes, some with a star (`cmd/demo/altbestand.go`), for the deletion period: choose „Auf dem Server behalten“ at the method, read the question and take „Jetzt synchronisieren“.
+- `--altbestand` is `--methoden` with mails of twelve years in each of the three mailboxes, some with a star (`cmd/demo/altbestand.go`), for the periods: under „Backup“, „Wie lange Mails bleiben“, choose one for a mailbox „Auf dem Server“, read the question and take „Jetzt synchronisieren“.
+  What is older than five years is no longer on the server, except for the mails with a star: choose „5 Jahre“ for the last place, with a second copy (stderr names a folder for it) or without, and a few seconds later the overview asks whether those mails may go.
+  With `--langsame-kopie 400ms` each mail takes that long on its way to the second copy: to watch the copying, stop it, and choose a period while it is not finished.
 - Copying to another account: compare „Info“ with „Privat“ under „Postfächer“, „⋯“, „Mails übertragen …“, or add `neu@beispiel.de` as above and take that
   one, an empty account. Compare again afterwards: nothing is missing any more.
-- Restoring: at the method of „Info“ keep only the last year on the server and synchronise, which takes the four mails in „Rechnungen“ off the server, then restore that folder.
+- Restoring: under „Backup“, „Wie lange Mails bleiben“, keep the mails of „Info“ on the server for only one year and synchronise, which takes the four mails in „Rechnungen“ off the server, then restore that folder.
   With 2 years only one of the four goes, and „Nur Mails, die auf dem Server fehlen“ brings back just that one.
 
 ## Languages
@@ -437,6 +474,13 @@ find them there, is the one used.
   folder (`folders.json` of the rules); subfolders share the colour of their top folder. The accent colour is only for the main action.
 - **„⋯“** holds the rarer actions of a row or page: test the connection, edit, change the password, remove; check a backup completely;
   undo a run; rebuild the index; download a mail, show it in the backup folder, restore it.
+- **The mail window** (`mailfenster.js`) shows the mails something is about over the page, so that nobody leaves it to look at them: the list at the side, the open mail beside it, and the arrow keys go through the list.
+  The subject in every list of mails opens it (`mailliste.js`: comparison, runs, rules, setup, drafts of rules, mails too old, requests of agents), so do the examples of a rule and „Ansehen“ on the overview and
+  at the runs. Below the mail stands what the list has for it („Falscher Ordner“), and the way to the page that has more („Rückgängig machen …“, „Im Archiv weitersuchen“). Up to 900 px the list and the mail take turns.
+  Where the mails of a list have ticks (comparison, setup, draft of rules), „Mit verschieben“ below the open mail is the same tick; in the list at the side the space bar sets it, and a mail that was taken out says „bleibt liegen“ there
+  (`wahl` of a group). A mail that was not ticked from the start says „kommt mit“ once it is.
+  A list names a mail by its Message-ID or its folder in the backup, and `GET /api/suche/stelle` finds it in the index. One that is not backed up yet comes from the mail server, but only on a click, stays unread there and is not
+  saved (`POST /api/suche/holen`, `internal/server/mailansicht.go`). The dialog of „Unbestätigt“ and „Zum Durchgehen“ is the same window with something to decide.
 - **Addresses:** a page is `#postfaecher`, a part of it `#postfaecher?laeufe` or `#postfaecher?automatik` (`data-teil` in the page; it is unfolded and scrolled to). Addresses of
   earlier versions (`#ablauf`, `#einstellungen/konten`, `#sortieren`, `#sortieren/laeufe`, `#zeitplan`, `#einstellungen/programm?zeitplan`, `#einstellungen/agenten`, …) still lead there, through `ALIAS` in `navigation.js`: tray, notifications and bookmarks use them.
 - **List of runs** (under „Postfächer“, `GET /api/laeufe`, `internal/server/laufliste.go`): one row per run somebody started, with all its accounts, how many mails went to which folders, „Ansehen“ and
@@ -447,8 +491,9 @@ find them there, is the one used.
     included, are one row each, what is older one row a month; the month the seven days reach into ends before them („1. bis 23. Dezember“). A run alone in its time keeps its usual row, and one under way stands alone. By hand, tray, agent and mails the owner moved: always a row each.
   - **A day** names each error once, with how often and when last, and is marked „Fehler“ only if its last run failed. „Rückgängig“ takes back all of its runs that were not taken back yet: with one sign-in for each account, the newest run first, so that a
     mail moved twice gets back to where it was at first. If one account fails, the others still go back. **A month** has no „Rückgängig“ for all of it, and no errors.
-  - **„Ansehen“** of such a row lists what ran by itself on these days (`#postfaecher?zeitraum=2026-12-01..2026-12-23`), each run with its own undo, also those that moved mails in the backup alone.
-  - **„Seit deinem letzten Besuch“** above the rows counts as the overview does (below) and opens the same list.
+  - **„Ansehen“** of a row opens its mails in the mail window. „Rückgängig machen …“ there leads to the page of these runs; for what ran by itself on some days (`#postfaecher?zeitraum=2026-12-01..2026-12-23`) it has each run with its own
+    undo, also those that moved mails in the backup alone. Where there are only such, „Ansehen“ opens that page at once.
+  - **„Seit deinem letzten Besuch“** above the rows counts as the overview does (below) and opens the same mails.
 - **Chart above the runs:** mails sorted per day in the last 30 days, read from `moves.jsonl` without undone runs, with what was filed in the backup, stacked by area: the top folders, in their colours. The legend has the
   numbers of all days, or of the day one points at; pressing an area leaves it alone in the chart, on its own scale. The scale follows the
   usual days; a bar far above them is cut, shows a gap and carries its number. Numbers of
@@ -528,7 +573,7 @@ Alle Werkzeuge lesen die Konten aus `accounts.json` im Datenordner (nicht im Git
     “The rules at the backup”). Before there were methods, an account got it where the owner had sorted the backup, but not the mailbox; it also has it if its method was lost.
 - **Only „Postfach sortieren“ can move on the server.** The connection itself refuses it for all others: `imapx.Dial` gets what the caller may do (`internal/imapx/access.go`), only reading if it does not say.
   That holds for every run, agents, the assistant, the command line, undo, „Falscher Ordner“, „Unbestätigt“ and „Vielleicht kein Spam“, and the page does not offer them there. Three things the owner asks for still
-  add mails to any mailbox: restoring, copying to another account and the draft of an agent. One thing deletes there, with every method, and only once the owner has switched it on: the deletion period („Auf dem Server behalten“, see “Backup”). Undoing an earlier run works again once the account is back on „Postfach sortieren“.
+  add mails to any mailbox: restoring, copying to another account and the draft of an agent. One thing moves there: the former version of such a draft goes to the trash (“Agents”). One thing deletes there, with every method, and only once the owner has switched it on: the deletion period („Auf dem Server“ under „Wie lange Mails bleiben“, see “Backup”). Undoing an earlier run works again once the account is back on „Postfach sortieren“.
 - **`sorter.enabled` and `backup.enabled`** are the two switches of earlier versions. They are written to match, so that such a version on the same folder sorts nothing it must not. If the fields contradict each other,
   because an earlier version or a hand changed them, the more careful one counts: without `sorter.enabled` nothing is sorted. `account-methods.json` beside it remembers the methods, because an earlier version drops the
   field when it saves an account. At the first start with methods each account got the one that matches what its runs did before.
@@ -567,10 +612,13 @@ Eine mit der frueheren Node-Fassung angelegte `vault.json` bleibt lesbar.
 
 ## Die Seite „Postfächer“
 
-One list of all mailboxes (`postfaecher.html`, `postfaecher.js`). **„Jetzt synchronisieren“** does in each what its method says (“Konten” above), and **„Von selbst“** beside it says how often that happens without anybody,
-„Neue Mails sortieren“ below it how soon mails are sorted that come in meanwhile (both under „Hintergrund, Tray-Symbol und Zeitplan“ below).
+One list of all mailboxes (`postfaecher.html`, `postfaecher.js`). **„Jetzt synchronisieren“** does in each what its method says (“Konten” above), and **„Automatisch synchronisieren“** beside it says how soon that happens without anybody
+(„Hintergrund, Tray-Symbol und Zeitplan“ below).
 
-- **How a mailbox stands:** „Neues und Verschobenes: heute 9:00“ for the fast sync, „Alles abgeglichen: Sonntag“ for the full match, with „Backup sortieren“ only „Neue Mails: heute 9:00“, and in a third line what the last run did there. The same row says what is wrong with
+- **One mailbox alone:** the arrows beside its „⋯“ synchronise only this one (`syncknopf.js`; `POST /api/kurz/run` with `{account}`). The same button is in the sidebar, at „Deine Postfächer“ for all of them and at each mailbox, where it shows when one points or tabs to it, without a mouse always; it
+  turns as long as its mailbox is being worked on. It is a run like any other, with `only` in `runs.jsonl`, but the schedule still counts from the last run of all, and the overview keeps what went wrong in the others.
+
+- **How a mailbox stands:** „Neues und Verschobenes: heute 9:00“ for the fast sync, „Alles abgeglichen: Sonntag“ for the full match, with „Backup sortieren“ only „Neue Mails: heute 9:00“, and in a third line what the last run did there, or what came in since (`cameIn` in `GET /api/uebersicht`). The same row says what is wrong with
   the way to put it right: the password is missing, the last run failed, a chosen folder is gone, a question of the full match is open. The server names the account at every such problem (`internal/server/uebersicht.go`), so overview, sidebar and page say the same.
 - **The method** opens as a dialog with the three of them; only the chosen one shows its settings: „Nur Mails ab“, how often everything is matched, and where vanished mails go. After a change the row says what holds from the next run on. Where something is left to tidy up, it offers
   „Ansehen, was umzieht“, now or later: „Neu sortieren …“ after a change to one of the sorting methods, the comparison of backup and mailbox when the rules had sorted the backup before. No mail moves without that.
@@ -586,6 +634,8 @@ One list of all mailboxes (`postfaecher.html`, `postfaecher.js`). **„Jetzt syn
   the mails on the server, their copies follow, and then come the mails that are only in the backup; with „Backup sortieren“ it moves them in the backup alone. One comparison, one row in the list of runs, one undo.
 - **The hint after a change of the rules** (`internal/server/hinweis.go`, `regelhinweis.js`): „5 Mails lägen nach deinen Regeln jetzt in einem anderen Ordner“, on „Regeln“ and the overview, with „Ansehen“, which starts that comparison. It is counted in the background from the
   backup, without asking a server, and counts only mails that lie where a rule put them, not those the owner filed or was asked about. „Ausblenden“ holds until the rules change again (`rules-hint.json` in the data folder).
+  „Ansehen“ starts the comparison once and then leads back to it, with its ticks, as long as it can be applied (60 minutes) and the rules are the same (`GET /api/sorter/dryrun/{id}/gilt`). A sync meanwhile leaves it as it is; only a comparison of the inbox is over with a sync, which sorts those mails itself.
+- **The result of a run** on the overview („Fertig: …“) stays until the owner puts it away with „Ausblenden“, starts the next run or closes the page.
 - **The comparison** (`internal/server/vergleich.go`): one sentence says how many mails change folder, how many folders are created, and that nothing is deleted. The
   table has each folder with its mails now and afterwards; a folder that is new in an account is marked. A click on it shows the mails with a tick each. It also says what stays
   in the inbox and why: a star, older than the period, or put back by the owner.
@@ -709,7 +759,7 @@ Stern werden nie angefasst. Fehlende Zielordner legt das Verschieben selbst an.
   rules are then deleted, too, or sort into another folder, as the user chooses. The key never changes, and nothing changes on the mail server: a new folder is created there with
   the first mail, an old one keeps its mails. The folder „Als Spam markieren“ sorts into cannot be deleted.
 - **Rules for folders** (`internal/rules/place.go`, `internal/sorter/folderrules.go`): a rule applies in the default folder of an account, or in the folder it names („Gilt in“, `sources` in the file), and only there. So everything of one
-  customer can go into a folder where further rules sort it finer (a chain), and a mail dragged into a folder in the mail program goes on from there, at once or with the next run („Neue Mails sortieren“ below). For a folder a rule may take all mails.
+  customer can go into a folder where further rules sort it finer (a chain), and a mail dragged into a folder in the mail program goes on from there, at once or with the next run („Automatisch synchronisieren“ below). For a folder a rule may take all mails.
   - **A chain** is worked out before anything moves: the dry run shows the way („Posteingang → Kunde Muster → Rechnungen“), and the mail moves once, to where it ends up. No rule puts a mail back into a folder a rule took it out of, so nothing goes
     round in circles; if the owner drags it back, it counts as new. Folders sorted again follow the chains, too.
   - **Which mails:** those that come in after the rule was saved, however old they are. The dialog says how many lie there already and takes them along on request. For that the next UID of the folder is written down for each rule and account
@@ -795,7 +845,10 @@ sender and account, because a link unsubscribes only the address it was sent to:
 
 „Jetzt synchronisieren“ sichert alle Postfaecher; „Postfächer“ zeigt je Postfach, bis wann, „Backup“ die zweite Kopie, die Dateipruefung und das Wiederherstellen. Every run looks only at what is new in a folder of the server, which shows moved mails as well, however old, and loads only those the backup does not have. Gesichert wird je Mail als `.eml` und Markdown (`.md`, geladene Bilder in `assets/`, Anhaenge als ZIP). Das Backup hat dieselben Ordner wie das Postfach und zieht mit, wenn Mails dort umziehen.
 
-**Freeing space on the server:** at the method of a mailbox, „Auf dem Server behalten“ keeps all mails there or only those of the last 1, 2, 3 or 5 years. Off until the owner switches it on, for each mailbox by itself and with every method, but not with Gmail. Before that a question says how many
+**How long mails stay** stands on one sheet of the page „Backup“ (`fristen.js`): on the server for each mailbox, on this computer and in the second copy for all of them. Everything begins with „immer“. A period counts from the date of the mail. The row of a mailbox under „Postfächer“ says
+what is set for the server and leads there; the dialog of the method points there too and says before saving when a change switches the period off.
+
+**Freeing space on the server:** „Auf dem Server“ on that sheet keeps the mails of a mailbox there always or for 1, 2, 3 or 5 years. Off until the owner switches it on, for each mailbox by itself and with every method, but not with Gmail. Before that a question says how many
 mails go at once and before which date. The next run then deletes them after the full match, for good, and later runs what has become old since. All of them stay in the backup, and only what is provably intact there goes; mails with a star and restored ones stay. The row of the mailbox says what was deleted
 last, or why nothing was ([`docs/backup.md`](backup.md), “The deletion period”).
 
@@ -803,12 +856,16 @@ Datenordner, Zustand, Index und Dateiformate: [`docs/backup.md`](backup.md).
 
 - **Images on the internet** that a mail refers to are not loaded, because their senders would see that the mail arrived; the `.md` keeps their addresses. „Bilder aus dem Internet laden“ under
   „Einstellungen › Programm“ switches it on (`backup-images.json` in the data folder). Even then none is loaded for spam and trash, and none from this computer or the home network.
-- **Second copy:** „Backup“ takes a folder on another drive or in the network. Every backup then goes there as well. Nothing in the
-  copy is ever deleted, and a damaged file never gets into it. If the folder is out of reach, the backup itself still succeeds, the overview
+- **Age and space:** the sheet „Alter und Speicherplatz“ on the page „Backup“ shows what space the mails of each year take, and how many mails and how much space are older than 1, 2, 3, 5 and 10 years (`alter.js`). What is only in the second copy is paler.
+- **Second copy:** „Backup“ takes a folder on another drive or in the network. Every backup then goes there as well. The page shows how many mails and how much of the whole are there and about how long it still takes. „Anhalten“ stops it until „Fortsetzen“. Nothing in the
+  copy is deleted unless you confirm it (“For good” below), and a damaged file never gets into it. If the folder is out of reach, the backup itself still succeeds, the overview
   says that the copy is behind, and Mail-Tools catches up by itself.
-- **Hot and cold:** „Auf diesem Rechner behalten“ under the second copy keeps only the mails of the last months on this computer; the copy
-  keeps all of them. A mail leaves this computer only once its version in the copy was read and proved intact, so while the copy is out of
-  reach nothing goes. The search still finds the older mails and opens them from the copy. A longer period brings them back.
+- **Hot and cold:** with a second copy, a period for „Auf diesem Rechner“ keeps only the mails of the last months there; the copy
+  keeps the older ones. A mail leaves this computer only once its version in the copy was read and proved intact, so while the copy is out of
+  reach, stopped or not finished yet, nothing goes. The search still finds the older mails and opens them from the copy. A longer period brings them back.
+- **For good:** the last place (the second copy, without one this computer) may have a period of 1, 2, 3, 5 or 10 years too, in the copy never shorter than on this computer. By itself nothing goes: once mails are older than that and no longer on the
+  server, the overview asks one question for all mailboxes, once a month at most, with their number, dates, size and mailboxes (`abgelaufen.js`). „Mails ansehen“ shows them and lets you leave out whole mailboxes, „Endgültig löschen …“ warns and wants a tick, „Später“ keeps everything.
+  Exactly the list shown is deleted, everywhere in the backup. Whatever is on the server stays, and so does everything of a mailbox that is paused, removed or was not read as a whole for two months ([`docs/backup.md`](backup.md), “The period of the last place”).
 - **File check:** once a week, or with „Jetzt prüfen“, Mail-Tools compares every backed-up file with its state when it was saved and reports
   mails that are missing, damaged or changed, with the place of the intact version in the second copy. A button puts that version back
   into the backup after a confirmation.
@@ -840,7 +897,7 @@ of a spam rule stands under „Mehr zur Regel“. So a suspicious mail shows its
 and are written for what the others leave (`search.Senders.Passed`). What matches is said by the rules, and by whom the owner knows, of today. Mails in „Gesendet“ and drafts have no such line.
 
 **Attachments of an open mail** open with a click: PDFs, pictures and plain text in a new tab, everything else is downloaded. „Im Backup-Ordner zeigen“
-beside them opens the folder of the mail with the ZIP of its attachments selected. A mail that is not backed up yet has no such button.
+beside them opens the folder with its attachments (in the backup, “The text and the attachments” in [`docs/backup.md`](backup.md)). A mail that is not backed up yet has no such button.
 
 The search also covers the file names of all attachments, and the text in PDF, Office and text files, scans and photos: only those in the owner's own sent mails, from
 confirmed senders, and from people the owner has written to; never those in spam or trash. A process of its own with limits reads them, scans and photos with the text
@@ -909,13 +966,13 @@ rules and sort by them. They never send or delete a mail. Off by default.
 - **New rules:** `senders_without_rule` gives an agent in one call who sent the mails no rule applies to, with their number and a few subjects. Mails that stay for
   another reason (a group switched off, a star) are not in it, nor are senders the owner has hidden on the overview. People the owner has written to from the agent's accounts are left out
   and only counted; before the first backup nobody can tell who they are, so there they are in it. The list the assistant works with leaves them out as well, unless it looks for one of them.
-- **One choice per agent** says what it may do. It can be changed at any time, and an approval for reading lasts one hour in each:
+- **One choice per agent** says what it may do. It can be changed at any time, and an approval for reading lasts one hour in each, in the mailboxes the agent asked for:
 
   | Choice | Search and read | Drafts, rules, sorting |
   | --- | --- | --- |
   | „Nur lesen“ | passkey, then free for 1 hour | off |
   | „Vorschlagen“ (recommended) | passkey, then free for 1 hour | passkey for each single change, which the approval page shows first |
-  | „Eine Stunde frei arbeiten“ | one approval opens everything for 1 hour | opened by the same approval |
+  | „Eine Stunde frei arbeiten“ | one approval opens everything in these mailboxes for 1 hour | opened by the same approval |
 
   The choices are `Choices` in `internal/agents`. An agent whose levels are none of them shows „Eigene Einstellung“ with what holds. So do agents from before
   the choices with one hour for everything: they still ask twice, once for reading and once for the first change (`oneApproval` in `agents.json` is the
@@ -928,8 +985,21 @@ rules and sort by them. They never send or delete a mail. Off by default.
 - **What an agent knows from the start:** name and address of its accounts, without an approval, and what the owner writes for them: what each account is for, as its „Beschreibung“ under „Postfächer“, „⋯“, „Bearbeiten …“
   (`accountNotes` in `agents.json`; an agent gets those of its own accounts only), and under „Was Agenten über deine Postfächer wissen sollen“ one text for all agents (`note`), for example that the mails of a club are not here. All of it stands in the instructions of the MCP server and with `search_mails` (`kontenText` in `internal/server/mcp.go`), so
   that it searches where a mail can be, or asks the user. Agents read them when they connect; while the access is off they get neither.
+  For the same reason `list_accounts` never asks (`ohneFrage`), also without a passkey set up: it adds only the method and the time of the last backup. With „Suchen und lesen“ off there is no such tool.
+- **Searching:** `search_mails` has to name the mailboxes it searches (`accounts`), and takes up to ten searches at once (`queries`), of which a mail has to fit one (`search.Params.AnyOf`), and a period.
+  The approval page shows each mailbox and each search for itself, how many of the agent's mailboxes those are („2 von 6“, „alle 6“), and the period or that there is none („ohne Grenze“).
+  Mailboxes that are closed to the agent stand there greyed with a no-entry sign („Gesperrt“), at every request that is about mailboxes, with a link to the dialog that opens them. The agent learns nothing of them. When its mailboxes change, its open
+  requests end and it is told to ask anew.
+- **An approval opens the mailboxes of its request and no others.** For any other the agent asks anew; the sentence above the buttons says which they are. Every tool says which mailboxes a call is about (`anfrage.konten` in `internal/server/mcp.go`,
+  `Call.Accounts` in `internal/agents`), and the call goes through without asking only if all of them are free. The rule:
+  - a call that names a mailbox, a mail, a run or a draft is about the mailbox of that (a draft that moves: about both);
+  - one that names none is about all it would look into: `list_rules`, `list_folders`, `preview_rule` and `list_runs` about all mailboxes of the agent, `dry_run` and `senders_without_rule` about those sorted on the server, `fetch_new_mails` about those that are backed up,
+    `dry_run_mails` about those of the dry run, `apply_dry_run` about those in which mails would move. The agent is told to name the mailbox, so that it need not ask for all;
+  - a change of a rule is about the mailbox the rule is for, before and after the change, and a rule for all mailboxes about all.
+
+  Each mailbox counts its own time from its approval, and „Einstellungen › Programm“ says which are free until when. A mailbox taken from the agent and given back asks again.
 - **Approving:** a notification opens the page „Anfragen von Agenten“ with what the agent wants. „Mit Passkey freigeben“ opens the
-  toolset for its time, „Nur dieses Mal“ approves this one request, „Ablehnen …“ refuses it. A call waits for 3 minutes; an approval that comes
+  toolset for its time in the mailboxes of the request, „Nur dieses Mal“ approves this one request, „Ablehnen …“ refuses it. A call waits for 3 minutes; an approval that comes
   later counts for the same request for 15 minutes.
   - Every tool takes a `reason`: why the agent needs the call. Page and notification show it as the words of the agent. It is not in the log, because it may come out of a mail.
   - „Ablehnen …“ asks what the agent should know, and can decline its other open requests as well. The agent gets the note as the answer to its call, or with its next try if it no longer waits.
@@ -948,15 +1018,23 @@ rules and sort by them. They never send or delete a mail. Off by default.
   does. One approval is for both, and the approval page names the folder and its group beside the rule; without it neither is made. For a chain into a new folder the agent saves the rule that makes the folder first, then the one that applies in it. Icon and colour are the plain ones,
   or the colour of the folders beside it. Changing and deleting target folders stays with the user.
 - **Drafts:** a new mail or a reply lands in the drafts folder of the account, the one the server marks or one with a usual name. Without such a folder
-  nothing is written. The owner checks it in the mail program and sends it from there. Plain text, no attachments. The approval page shows the whole
+  nothing is written. The owner checks it in the mail program and sends it from there. No attachments. The agent writes plain text; the draft holds it as text and as HTML
+  with a line for each line (`internal/drafts/html.go`), because some mail programs edit a draft as HTML and lose the paragraphs of plain text. The approval page shows the whole
   mail with every address. A reply goes to the `Reply-To` of the mail, otherwise to its sender, and to all only when the agent asks for that; the page
   says so if the `Reply-To` is not the sender. The name in the sender field comes from the newest sent mail in the backup. If the connection breaks
   while a draft is written, Mail-Tools looks for it by its Message-ID before it writes it again (`drafts.json`), so there is one draft and not two. An
-  agent cannot change or delete a draft.
+  agent cannot delete a draft.
+- **Another version of a draft:** `change_draft` changes text, subject, recipients or the account of a draft the same agent wrote in the last 30 days, named by the `draft_id` it got or by the id the search gives the draft. The approval page shows the
+  whole mail as it will be. A mail on the server cannot be changed, so the new version is written first and the former one then goes to the trash of its account (`internal/drafts/change.go`); without a trash nothing is changed. That works in every
+  mailbox, whatever its method (`imapx.PutAway`). Once the owner has edited the draft, it is theirs: the agent is refused. A mail program may save it under another Message-ID then, and Mail-Tools no longer finds it.
+- **Looking at a draft:** in the log „Entwurf ansehen“ shows it in the mail window, as the agent wrote it last (`GET /api/agenten/entwuerfe/{key}`, from `drafts.json`, so nobody has to open the vault). What the owner has
+  changed since is only in the mail program. „Mails ansehen“ does the same for the mails an agent moved.
+- **Into another mailbox:** in the log each draft has „In anderes Postfach …“ at its newest change. It goes there as it lies in the mail program, with what the owner has changed or attached; only the sender becomes that of the other mailbox. An agent whose
+  accounts do not include that one can no longer change it.
 - **Taking it back:** every change gives a notification, also in the free time and without a passkey. A click on it opens the log under „Einstellungen ›
   Programm“ with the changes alone. There a new rule is deleted, a changed one gets its former version back, a deleted one returns to its
   place, and a run is undone. That goes as long as the rule is still what the agent made of it. A target folder
-  made with the rule goes back with it. If another rule sorts into it or applies in it by then, only the first rule goes, and the folder has a button of its own there once no rule needs it. A folder the user has changed is theirs and stays. A draft is deleted in the mail program.
+  made with the rule goes back with it. If another rule sorts into it or applies in it by then, only the first rule goes, and the folder has a button of its own there once no rule needs it. A folder the user has changed is theirs and stays. A draft is deleted in the mail program, and from the log it can go into another mailbox.
 - **Ending it:** „Jetzt sperren“ ends the free time of an agent, „Entfernen“ (menu „⋯“) cuts it off at once, and switching the access off, on the page or in
   the tray menu, or restarting Mail-Tools ends all approvals. What loosens the protection (another agent, more accounts, a choice or level
   that allows more or asks less, another passkey) needs the passkey itself.
@@ -971,7 +1049,8 @@ rules and sort by them. They never send or delete a mail. Off by default.
   need the passkey are refused; they keep their accounts and levels.
 - Files in the data folder: `agents.json` (agents and levels), `passkeys.json`, `agents-log.jsonl` (the last 1,000 calls and, counted
   apart, the last 1,000 changes with the former version of a rule; without mail text; the page shows them under „Protokoll“; of a new draft it holds
-  recipients and subject, which the agent wrote itself), `drafts.json` (checksum and Message-ID of the drafts of the last 7 days).
+  recipients and subject, which the agent wrote itself), `drafts.json` (the drafts of the last 30 days with their text and Message-ID,
+  so that a change of one part keeps the rest and an edit of the owner is noticed).
 
 ## Hintergrund, Tray-Symbol und Zeitplan
 
@@ -980,15 +1059,19 @@ Einstellungen › Taskleiste › Andere Symbole). Klick öffnet die Oberfläche;
 den Lauf ab), zeigt Zeitplan und letzten Lauf, schaltet „Mit Windows starten“ und „Zugang für Agenten“ und beendet Mail-Tools. Das Ergebnis eines Laufs aus dem Menü oder
 dem Zeitplan kommt als Windows-Benachrichtigung. Für die Meldung, dass ein Agent fragt, trägt sich Mail-Tools unter `HKCU\Software\Classes\AppUserModelId\MailTools` ein (Name und Bild), sonst zeigt Windows sie nicht. Läuft Mail-Tools für den Datenordner schon, öffnet ein zweiter Start nur dessen Oberfläche.
 
-- **„Von selbst“** under „Postfächer“: backing up and sorting by themselves, in each account what its method says, every hour to once a day. It counts from the last run (also one by hand); a run that was missed comes shortly after the next
-  start. Sorting takes the whole inbox, or the mails from the date set in the account; only a deletion period deletes on the server (“Backup”). Setting and last run: `schedule.json` in the data folder.
-- **„Neue Mails sortieren“** (`internal/server/between.go`, `internal/lookout`, `between` in `schedule.json`): where the schedule sorts a mailbox, mails that come in between two runs are sorted soon after, as long as Mail-Tools runs. It looks at the default
-  folder of each account and at the folders with rules of their own ("Rules for folders"), so a mail dragged into one of them in the mail program goes on from there without a click.
-  - **„sofort“** (`now`, the default) keeps one connection per account open, on the default folder (IMAP IDLE). When a mail arrives there or leaves, all these folders are looked at, because it may have been dragged into one of them; what is dragged there
-    from elsewhere is noticed within five minutes. Never more than this one connection: providers limit them, and the mail program needs some. If the server knows no IDLE or refuses a connection, Mail-Tools looks every five minutes instead, and the page says so.
-  - **„alle paar Minuten nachsehen“** (`minutes`) asks each folder every five minutes how far it has got (`STATUS` with `UIDNEXT`) and signs out again, **„stündlich nachsehen“** (`hourly`) does so every hour, **„erst beim nächsten Lauf“** (`never`) not at all.
+- **„Automatisch synchronisieren“** under „Postfächer“: backing up and sorting by themselves, in each account what its method says. One choice, kept as two fields in `schedule.json` in the data folder (with the last run): `intervalHours` for how often a **whole run** goes through all folders, `between` for whether
+  new mails come in **without waiting for it**. „sofort“ is a whole run once a day and `now`, „alle paar Minuten“ the same with `minutes`; „jede Stunde“, „alle 4 Stunden“ and „einmal am Tag“ are whole runs alone (`never`), „nie“ is 0. In earlier versions these were two settings: at the start, new mails beside a whole run every few hours become a whole run once a day (`onceADay`); other hours alone stay and are shown.
+  - **A whole run** counts from the last one (also one by hand); one that was missed comes shortly after the next start. Sorting takes the whole inbox, or the mails from the date set in the account; only a deletion period deletes on the server (“Backup”).
+  - **The full match** of backup and mailbox is neither of the two: it comes with a whole run, for each mailbox every week or month (its method says so).
+- **New mails at once** (`internal/server/between.go`, `internal/lookout`): as long as Mail-Tools runs, a mail that comes in is **backed up first and then sorted**, in each account by its method. A mailbox that is only backed up gets it into the backup, with „Backup sortieren“ into its folder there.
+  Mail-Tools looks at the default folder of each account and at the folders with rules of their own ("Rules for folders"), so a mail dragged into one of them in the mail program goes on from there without a click, and at inbox and sent mails. What lands in another folder is saved along with it, at the latest by the next whole run.
+  - **`now`**, also where nothing is set, keeps one connection per account open, on the first of these folders (IMAP IDLE). When a mail arrives there or leaves, all these folders are looked at, because it may have been dragged into one of them; what changes
+    elsewhere is noticed within five minutes. Never more than this one connection: providers limit them, and the mail program needs some. If the server knows no IDLE or refuses a connection, Mail-Tools looks every five minutes instead, and the page says so.
+  - **`minutes`** asks each folder every five minutes how far it has got (`STATUS` with `UIDNEXT`) and signs out again. Earlier versions also had `hourly`, which only sorted: it is read as a whole run every hour.
+  - **The search takes it in at once** and says nothing about it (`comesIn` in `GET /api/suche/status`): no progress and no note push the results down for a mail or two, they simply appear.
+  - **If a mail cannot be saved, it does not move**, and the next look tries again. An account that was never backed up is only sorted until its first whole run: that one may take hours.
   - **Only what just came in moves**, not what lay there before. How far each folder has been looked through is in `state/sorter/between.json`, so what came in while Mail-Tools was closed is sorted once it runs again; without the file, looking begins anew from then on.
-  - **It is a run like any other** for the log („between“ in `moves.jsonl`; in the list it is part of its day), undo and the backup, which follows. It backs nothing up, and it does not count as a run of the schedule. After undo the mails stay until the next whole run; so does a mail
+  - **What it moves is in the log like any other run** („between“ in `moves.jsonl`; in the list it is part of its day), with undo, and the backup follows. It does not count as a run of the schedule. After undo the mails stay until the next whole run; so does a mail
     somebody moves back three times within an hour (another program with rules of its own, say).
   - **Never a question by itself:** while the vault is locked (Windows Hello, Touch ID, master password), nobody looks, until a run or a click has opened it.
 - **Mit Windows starten:** Schalter unter „Einstellungen › Programm“ oder im Tray-Menü. Trägt `Mail-Tools` unter `HKCU\...\CurrentVersion\Run` ein:
@@ -1005,11 +1088,11 @@ dem Zeitplan kommt als Windows-Benachrichtigung. Für die Meldung, dass ein Agen
 - `embed.go` (Wurzelpaket, weil `go:embed` nur darunter einbetten kann) bettet die Oberflaeche `packages/ui/public` und die Regeln ein, for the opening film also the stage of the product page (`site/js`, served as `welt/`).
 - `packages/ui/public`: `index.html` is the frame, each area a page of its own (`uebersicht.html`, `postfaecher.html`, `regeln.html`, `archiv.html`,
   `einstellungen.html`, `newsletter.html`, `agenten.html`, `einrichtung.html`) that `app.js` puts into it before the modules start: `navigation.js` (areas and views), `gemeinsam.js` (server
-  requests, messages, dialog, shared state), `leiste.js` (sidebar), `bausteine.js` (folder marks, bars, avatars, „⋯“ menu), `auftakt.js` (plays the opening film, which is `auftaktfilm.js`), `symbole.js` (icons),
-  `diagramm.js` (chart), `mailliste.js` (lists of mails by folder), `mailvorschau.js` (an open mail, for the search and `unbestaetigt.js`, the dialog of „Unbestätigt“ and „Zum Durchgehen“) and one module per task (`uebersicht.js` with `durchgehen.js`, `postfaecher.js` for the mailboxes with `sicht.js` (which view), `methode.js`, `sichern.js`,
+  requests, messages, dialog, shared state), `leiste.js` (sidebar), `syncknopf.js` (the button that synchronises one mailbox or all), `bausteine.js` (folder marks, bars, avatars, „⋯“ menu), `auftakt.js` (plays the opening film, which is `auftaktfilm.js`), `symbole.js` (icons),
+  `diagramm.js` (chart), `mailliste.js` (lists of mails by folder), `mailvorschau.js` (an open mail, for the search and the mail window), `mailfenster.js` (that window, also for `unbestaetigt.js`, the dialog of „Unbestätigt“ and „Zum Durchgehen“) and one module per task (`uebersicht.js` with `durchgehen.js`, `postfaecher.js` for the mailboxes with `sicht.js` (which view), `methode.js`, `sichern.js`,
   `sortieren.js` and `zeitplan.js`, `neusortieren.js` with `ordnerbaum.js` for which mails are sorted again, `vergleich.js` for the folders now and afterwards, `newsletter.js`, `regeln.js`,
   `regeleditor.js` for the dialog of an own rule, opened from all of them and the search,
-  `dateien.js` for second copy and file check, `abgleichfrage.js` for what the full match asks on the overview and at the mailbox, `abgleichantworten.js` for what becomes of the answers, `abgleichen.js` for the comparison of backup and mailbox with `nachsortieren.js`, `regelhinweis.js` for the hint after a change of the rules, `suche.js`, `konten.js` for adding and editing accounts, `kurz.js` for a run, `fassung.js` for a new version, `bilder.js` for the switch for images in the backup, `agenten.js` for the agents, `agentschritt.js` for the first one, `freigabe.js` for what they ask for, `passkey.js`).
+  `dateien.js` for second copy and file check, `fristen.js` for how long mails stay, `alter.js` for their age and space, `abgelaufen.js` for the question about mails that are too old for the last place, `abgleichfrage.js` for what the full match asks on the overview and at the mailbox, `abgleichantworten.js` for what becomes of the answers, `abgleichen.js` for the comparison of backup and mailbox with `nachsortieren.js`, `regelhinweis.js` for the hint after a change of the rules, `suche.js`, `konten.js` for adding and editing accounts, `kurz.js` for a run, `fassung.js` for a new version, `bilder.js` for the switch for images in the backup, `agenten.js` for the agents, `agentschritt.js` for the first one, `freigabe.js` for what they ask for, `passkey.js`).
 - `packages/ui/public`: the interface; its look is described in [`DESIGN.md`](../DESIGN.md). The fonts in `schrift/` (Atkinson Hyperlegible
   Next and Mono) are under the SIL Open Font License, `schrift/OFL.txt`.
 - `internal/server`: HTTP-API der Oberflaeche. `internal/accounts`, `internal/vault` (samt `hello-key.ps1`), `internal/home`
@@ -1039,7 +1122,7 @@ dem Zeitplan kommt als Windows-Benachrichtigung. Für die Meldung, dass ein Agen
   `internal/publicnet`, which keeps them out of the home network. The way around that for demo and tests is `internal/unsub/unsubtest`, which the program must not import (a test watches over it).
 - `internal/agents`: who may do what: agents, passkeys, open requests, log. The MCP address and its tools are in `internal/server`
   (`mcp.go`, `mcptools.go`, `mcpaendern.go` for rules and sorting, `mcpentwurf.go` for drafts, `agentenlog.go` for the approval page and the log); whatever they read goes through `search.Scope`, which leaves out other accounts, spam and trash.
-- `internal/drafts`: composes a draft or a reply and writes it into the drafts folder, once and not twice.
+- `internal/drafts`: composes a draft or a reply and writes it into the drafts folder, once and not twice, and puts another version in its place.
 - `internal/update`: looks for releases on GitHub, checks their signature (`sign.go`) and replaces the program file, also for `cmd/build -install`. `cmd/release` compares, signs and publishes them.
 - `internal/desktop`: symbol, notifications and start at sign-in, for Windows (user32/shell32) and the Mac (AppKit), both without cgo.
 - `internal/macapp`: the program as an app of the Mac: where it lies, unpacking an update, the move into the folder „Programme“.
@@ -1050,7 +1133,7 @@ dem Zeitplan kommt als Windows-Benachrichtigung. Für die Meldung, dass ein Agen
 Plan-Docs fuer groessere Vorhaben liegen in `docs/plan/`:
 
 - [`docs/plan/go-portierung-plan.md`](plan/go-portierung-plan.md): Mail-Tools nach Go portiert, eine Datei ohne Node.
-- [`docs/plan/hintergrund-plan.md`](plan/hintergrund-plan.md): im Hintergrund mit Windows starten, Tray-Symbol, Zeitplan (heute „Von selbst“ unter „Postfächer“).
+- [`docs/plan/hintergrund-plan.md`](plan/hintergrund-plan.md): im Hintergrund mit Windows starten, Tray-Symbol, Zeitplan (heute „Automatisch synchronisieren“ unter „Postfächer“).
 - [`docs/plan/overhaul-plan.md`](plan/overhaul-plan.md): overhaul in four areas (overview, sorting, archive, settings), own rules, restoring, second copy, PDF search;
   then a new look, a newsletters page, correcting wrongly sorted mails.
 - [`docs/plan/mcp-agents-plan.md`](plan/mcp-agents-plan.md): MCP server for AI agents (search, rules, sorting, drafts), with toolsets per agent and a passkey.

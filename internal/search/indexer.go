@@ -655,13 +655,15 @@ func (x *indexRun) run(db *dbConn) error {
 		var dirs, emls []string
 		for _, e := range entries {
 			if e.IsDir() {
-				dirs = append(dirs, e.Name())
+				if !AttachmentsOfLostMail(entries, e.Name()) {
+					dirs = append(dirs, e.Name())
+				}
 			} else if e.Type().IsRegular() && strings.HasSuffix(strings.ToLower(e.Name()), ".eml") {
 				emls = append(emls, e.Name())
 			}
 		}
 		if len(emls) > 0 && t.rel != "" {
-			// Mail-Ordner: darunter liegen nur noch assets/
+			// Mail-Ordner: darunter liegen nur noch assets/ und attachments/
 			for _, name := range emls {
 				if t.nurNeue {
 					mu.Lock()

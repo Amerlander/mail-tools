@@ -10,6 +10,7 @@ import (
 	"io"
 	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -27,7 +28,9 @@ import (
 //	{path, cold, at}       the mail is only in the second copy now (true), or here again (false; cold.go); with files,
 //	                       it is recorded anew at the same time
 //
-// path is relative to the account folder with "/" (as in the duplicate index), id its key there.
+// path is relative to the account folder with "/" (as in the duplicate index), id its key there. The first line may also say of the text of the mail (.md)
+// that it has the present form ("form", texts.go), which folder it names ("in") and that the owner changed it ("own"); "since" is the first "at" of a mail
+// that was recorded anew only because of its text.
 
 // FileState is one file of a mail folder. Name is relative to the folder ("assets/1.png").
 type FileState struct {
@@ -43,6 +46,11 @@ type MailState struct {
 	ID    string      `json:"id,omitempty"`
 	Files []FileState `json:"files,omitempty"`
 	At    string      `json:"at"`
+
+	Form  int    `json:"form,omitempty"`
+	In    string `json:"in,omitempty"`
+	Own   bool   `json:"own,omitempty"`
+	Since string `json:"since,omitempty"`
 
 	movedAt string // when it last got another path
 	cold    bool   // only in the second copy (cold.go); its folder is not expected here
@@ -292,7 +300,55 @@ func (m MailState) eml() string {
 	return ""
 }
 
-func isEml(name string) bool { return strings.HasSuffix(strings.ToLower(name), ".eml") }
+// isEml: the mail itself, not one that was attached to it (attachments/….eml).
+func isEml(name string) bool {
+	return strings.HasSuffix(strings.ToLower(name), ".eml") && !strings.Contains(name, "/")
+}
+
+// isText: the text of the mail (.md), not one that was attached to it.
+func isText(name string) bool {
+	return strings.HasSuffix(strings.ToLower(name), ".md") && !strings.Contains(name, "/")
+}
+
+// text: name of the text of the mail among the files.
+func (m MailState) text() string {
+	for _, f := range m.Files {
+		if isText(f.Name) {
+			return f.Name
+		}
+	}
+	return ""
+}
+
+// since: when the mail was first recorded, whatever became of its text afterwards.
+func (m MailState) since() string {
+	if m.Since != "" {
+		return m.Since
+	}
+	return m.At
+}
+
+// with is the same mail with this state of one of its files.
+func (m MailState) with(f FileState) MailState {
+	m = m.without(f.Name)
+	i, _ := slices.BinarySearchFunc(m.Files, f, func(a, b FileState) int { return strings.Compare(a.Name, b.Name) })
+	m.Files = slices.Insert(m.Files, i, f)
+	return m
+}
+
+func (m MailState) without(name string) MailState {
+	m.Files = slices.DeleteFunc(slices.Clone(m.Files), func(f FileState) bool { return f.Name == name })
+	return m
+}
+
+// ownText: somebody wrote into the text of a mail after it was saved. The owner may do that; everything in it that is not from them is also in the .eml, which is
+// checked strictly. Other content with the time of before is damage, and so are zeros, as after a crash of the system. b: what is in it now.
+func ownText(was, is FileState, b []byte) bool {
+	apart := is.Mod - was.Mod
+	return is.Sum != was.Sum && (apart > modSlack || apart < -modSlack) && (len(b) == 0 || len(bytes.Trim(b, "\x00")) > 0)
+}
+
+const modSlack = 2000 // ms; some drives know the time of a file no better
 
 // readState reads one file and what it looks like now.
 func readState(folder, name string) ([]byte, FileState, error) {
@@ -364,6 +420,7 @@ func recordSaved(l *StateLog, x *Index, key, folder, emlName string, source []by
 			m.Files[i].Size, m.Files[i].Sum = int64(len(source)), checksum(source)
 		}
 	}
+	m.Form, m.In = textForm, path.Dir(m.Path)
 	return l.Saved(m)
 }
 

@@ -8,7 +8,8 @@ import { beimZeigen, merkeAngaben, sichtbar } from './navigation.js'
 import { apiMitPasskey, keinPasskeyHier, nachLocalhost } from './passkey.js'
 import { WAHL_SCHRITT, kopierKnopf, zeigeAgentSchritt } from './agentschritt.js'
 import { SYSTEM } from './system.js'
-import { macheLaeufeRueckgaengig } from './sortieren.js'
+import { macheLaeufeRueckgaengig, zeigeLaeufe } from './sortieren.js'
+import { oeffneMails } from './mailfenster.js'
 
 const HIER = 'einstellungen/programm'
 const STUFEN = [
@@ -187,7 +188,7 @@ const einzeln = new Set() // agents whose „Im Einzelnen“ is open: the sheets
 function agentBlatt(a) {
   const ohne = a.noPasskey
   const wirkt = t => (ohne && t.level !== 'off' ? 'free' : t.level)
-  const freie = a.toolsets.filter(t => t.open)
+  const freie = a.toolsets.flatMap(t => (t.free ?? []).map(f => ({ key: t.key, ...f }))) // a toolset may be free in some mailboxes only, and in each until another time
   const ungefragt = a.toolsets.filter(t => wirkt(t) === 'free')
   const gruppe = key => daten.toolsets.find(t => t.key === key)
   const namenVon = liste => new Intl.ListFormat('de').format(liste.map(t => `„${gruppe(t.key).label}“`))
@@ -225,9 +226,10 @@ function agentBlatt(a) {
   }), '')
   sperren.dataset.rolle = 'sperren'
   const bis = t => (t.until ? ` bis ${uhrzeit(t.until)}` : ', bis Mail-Tools endet')
-  const freiText = [...new Set(freie.map(bis))].map((zeit) => {
-    const liste = freie.filter(t => bis(t) === zeit)
-    return `${namenVon(liste)} ${liste.length === 1 ? 'ist' : 'sind'} frei${zeit}`
+  const wo = t => (t.accounts.length === a.accounts.length ? '' : ` in ${new Intl.ListFormat('de').format(t.accounts.map(kontoName))}`)
+  const freiText = [...new Set(freie.map(t => wo(t) + bis(t)))].map((gleich) => {
+    const liste = freie.filter(t => wo(t) + bis(t) === gleich)
+    return `${namenVon(liste)} ${liste.length === 1 ? 'ist' : 'sind'}${wo(liste[0])} frei${bis(liste[0])}`
   }).join('; ')
 
   const mehr = mehrMenue(`Mehr zu ${a.name}`, () => [
@@ -391,6 +393,39 @@ const nimmZurueck = e => aktion(async () => {
   fokusRetten($('#ag-protokoll > summary'))
 })
 
+/** Brings a draft into another mailbox, as it lies in the mail program now */
+const legeUm = (e, andere) => aktion(async () => {
+  const wahl = el('select', { id: 'ag-ziel', autocomplete: 'off' }, andere.map(k => el('option', { value: k.name }, k.display)))
+  if (!await bestaetige({
+    titel: 'In welches Postfach soll der Entwurf?', ok: 'Umlegen',
+    zeilen: [`Er liegt jetzt in ${kontoName(e.entwurf.konto)}.`, el('div', { className: 'dialog-felder' }, el('label', {}, 'Postfach', wahl)),
+      'Als Absender steht danach die Adresse des neuen Postfachs darin, alles andere bleibt. Die bisherige Fassung kommt in den Papierkorb.'],
+  })) return
+  const ziel = wahl.value
+  try {
+    melde('Lege den Entwurf um …')
+    const { rest } = await api(`/api/agenten/entwuerfe/${e.entwurf.key}/postfach`, { method: 'POST', body: { konto: ziel } })
+    melde(rest ? `Der Entwurf liegt jetzt in ${kontoName(ziel)}. Die bisherige Fassung ließ sich nicht in den Papierkorb legen, lösche sie im Mailprogramm.` : `Der Entwurf liegt jetzt in ${kontoName(ziel)}.`)
+  } finally {
+    await ladeProtokoll()
+  }
+  fokusRetten($('#ag-protokoll > summary'))
+})
+
+/** Of a draft: the button, and where it lies by now */
+/** The draft as the agent wrote it last, in the mail window; it comes from drafts.json, so nobody has to open the vault */
+async function zeigeEntwurf(e) {
+  const mail = await api(`/api/agenten/entwuerfe/${e.entwurf.key}`)
+  await oeffneMails({ gruppen: [{ titel: 'Entwurf', mails: [{ subject: mail.headers.subject, from: mail.headers.from, account: mail.account, hole: () => mail,
+    notiz: `Der Entwurf, wie ${e.agent} ihn zuletzt geschrieben hat. Er liegt in ${kontoName(mail.account)} unter den Entwürfen und ist nicht verschickt. Was du dort daran änderst, steht hier nicht.` }] }] })
+}
+
+function entwurfAktion(e) {
+  const andere = konten().filter(k => k.name !== e.entwurf.konto)
+  return [knopf('Entwurf ansehen', guard(() => zeigeEntwurf(e))), andere.length ? knopf('In anderes Postfach …', legeUm(e, andere)) : '',
+    e.entwurf.konto !== e.change.draft.account ? el('span', { className: 'unterzeile' }, `liegt jetzt in ${kontoName(e.entwurf.konto)}`) : '']
+}
+
 function protokollZeile(e) {
   const nein = NEIN.includes(e.how)
   const zurueck = e.zurueck === 'lauf' && e.laeufe.every(l => nichtSortiert(l.account)) ? el('span', { className: 'hinweis' }, NUR_SORTIERT) : e.zurueck ? knopf(zurueckWie(e)?.text ?? 'Lauf rückgängig machen', nimmZurueck(e)) : ''
@@ -402,7 +437,7 @@ function protokollZeile(e) {
     el('td', { className: 'ag-aufruf', attrs: { 'data-label': 'Aufruf' } }, el('div', {}, e.what || e.tool, was, e.what ? el('span', { className: 'unterzeile' }, e.tool) : '')),
     el('td', { attrs: { 'data-label': 'Freigabe' } }, el('div', { className: nein ? 'warnung' : '' }, WIE[e.how] ?? e.how,
       e.failed && !nein ? el('span', { className: 'unterzeile warnung' }, 'mit Fehler beendet') : '')),
-    el('td', { className: 'aktionen' }, zurueck, e.stand ? el('span', { className: zurueck ? 'unterzeile' : 'hinweis' }, e.stand) : ''))
+    el('td', { className: 'aktionen' }, e.change?.runs?.length ? knopf('Mails ansehen', guard(() => zeigeLaeufe(e.change.runs))) : '', zurueck, e.entwurf ? entwurfAktion(e) : '', e.stand ? el('span', { className: zurueck ? 'unterzeile' : 'hinweis' }, e.stand) : ''))
 }
 
 let protokollGezeigt = ''
@@ -451,8 +486,12 @@ beimZeigen(HIER, (angaben) => {
   if (nachLocalhost(erster ? 'ersteragent' : ['aenderungen', 'agenten', 'version'].find(t => angaben.has(t)) ?? 'programm')) return
   $('#ag-nur').checked = nur
   protokoll = []
+  const bearbeiten = angaben.get('agent') // from a request: the mailboxes of this agent
+  if (bearbeiten) merkeAngaben('agenten') // once, not again when the page is loaded anew
   guard(async () => {
     await lade()
+    const a = daten.agents.find(x => x.id === bearbeiten)
+    if (a && sichtbar(HIER)) oeffneBearbeiten(a, document.querySelector(`#ag-liste [data-agent="${a.id}"] .mehr-knopf`))
     await ladeProtokoll()
   })()
 })

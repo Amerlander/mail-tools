@@ -113,7 +113,7 @@ func TestImagesFromTheInternet(t *testing.T) {
 		t.Helper()
 		filepath.WalkDir(dir, func(p string, d os.DirEntry, err error) error {
 			if strings.HasSuffix(p, ".md") {
-				if b, _ := os.ReadFile(p); strings.Contains(string(b), "**Subject:** "+subject+"\n") {
+				if b, _ := os.ReadFile(p); strings.Contains(string(b), "subject: \""+subject+"\"\n") {
 					text, assets = string(b), filepath.Join(filepath.Dir(p), "assets")
 				}
 			}

@@ -452,8 +452,4 @@ func TestDateinamen(t *testing.T) {
 	eq(t, sanitizeFilename("Re: Größe @ 3.5 € 🎉"), "Re-_Gr--e_AT_3+5_-_--")
 	eq(t, sanitizeFilename(""), "___")
 	eq(t, sanitizeFilename("NO VALID DATE"), "NO_VALID_DATE")
-	b, e := splitAtLastDot("bericht.final.pdf")
-	eq(t, b+"|"+e, "bericht.final|pdf")
-	b, e = splitAtLastDot("ohne")
-	eq(t, b+"|"+e, "ohne|")
 }

@@ -77,6 +77,8 @@ type entwurfTreffer struct {
 	Subject string `json:"subject"`
 	Rule    string `json:"rule"`
 	Date    string `json:"date,omitempty"`
+
+	MessageID string `json:"messageId,omitempty"` // names it for mailStelle
 }
 
 const gruppeMails = 300 // of a group, for the page
@@ -253,7 +255,7 @@ func (x *entwurfPlan) gruppenSicht(heute, neu rules.Source, roh []entwurfRoh) er
 		}
 		add := func(account, rule string, m sorter.Mail) {
 			z.N++
-			z.Mails = append(z.Mails, entwurfTreffer{account, m.From, m.Subject, rule, isoZeit(m.Date)})
+			z.Mails = append(z.Mails, entwurfTreffer{account, m.From, m.Subject, rule, isoZeit(m.Date), midVon(m.MessageID)})
 		}
 		for _, r := range roh {
 			for _, m := range r.plan.Off {

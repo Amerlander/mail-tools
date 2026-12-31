@@ -190,6 +190,7 @@ type Status struct {
 	Schritt       string // sichern, sortieren, verschieben
 	Belegt        bool   // irgendeine Aufgabe laeuft (Sortieren, Backup, Nachsortieren, Kurzaktion)
 	IntervalHours int
+	Live          bool      // new mails come in at once or after a few minutes, the hours are those of the whole run
 	NextRun       time.Time // Null: Zeitplan aus
 	LastRun       *ZeitplanLauf
 	NeueFassung   bool   // Programmdatei ersetzt, Neustart moeglich
@@ -200,7 +201,7 @@ type Status struct {
 
 // StartKurz startet „Jetzt synchronisieren“ (trigger: VonTray, VonZeitplan).
 func (S *Server) StartKurz(trigger string) error {
-	_, err := S.s.startKurz("", trigger)
+	_, err := S.s.startKurz("", "", trigger)
 	return err
 }
 
@@ -213,7 +214,7 @@ func (S *Server) RunZeitplan(ctx context.Context) { S.s.zeitplanLaufen(ctx) }
 // RunFollow copies new mails of the old accounts that are followed, until ctx ends.
 func (S *Server) RunFollow(ctx context.Context) { S.s.followLoop(ctx) }
 
-// RunBetween sorts mails soon after they come in, between two runs of the schedule, until ctx ends.
+// RunBetween saves and sorts mails soon after they come in, between two runs of the schedule, until ctx ends.
 func (S *Server) RunBetween(ctx context.Context) { S.s.betweenLoop(ctx) }
 
 func (S *Server) Status() Status {
@@ -233,7 +234,7 @@ func (S *Server) Status() Status {
 	if s.Agents != nil {
 		st.Agenten, st.Anfragen = s.Agents.Enabled(), s.Agents.Open()
 	}
-	st.IntervalHours, st.NextRun, st.LastRun = z.IntervalHours, s.naechsterLauf(z), z.LastRun
+	st.IntervalHours, st.Live, st.NextRun, st.LastRun = z.IntervalHours, z.live(), s.naechsterLauf(z), z.LastRun
 	return st
 }
 
@@ -252,6 +253,7 @@ func New(c Config) *Server {
 	s.between.init()
 	s.regelnAnlegen()
 	s.methodeFehler = s.umstellen()
+	s.onceADay()
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/uebersicht", s.uebersichtGet)
 	mux.HandleFunc("POST /api/gesehen", s.gesehenPost)
@@ -268,7 +270,6 @@ func New(c Config) *Server {
 	mux.HandleFunc("POST /api/keinspam", s.keinSpamPost)
 	mux.HandleFunc("POST /api/vorschlaege", s.vorschlaegePost)
 	mux.HandleFunc("POST /api/vorschlaege/lassen", s.vorschlaegeLassen)
-	mux.HandleFunc("GET /api/vorschlaege/mail", s.vorschlagMail)
 	mux.HandleFunc("GET /api/newsletter", s.newsletterGet)
 	mux.HandleFunc("POST /api/newsletter/abmelden", s.newsletterAbmelden)
 	mux.HandleFunc("POST /api/newsletter/merken", s.newsletterMerken)
@@ -332,6 +333,7 @@ func New(c Config) *Server {
 	mux.HandleFunc("POST /api/sorter/apply", s.sorterApply)
 	mux.HandleFunc("GET /api/sorter/dryrun/{id}/mails", s.sorterVorschau)
 	mux.HandleFunc("GET /api/sorter/dryrun/{id}/vergleich", s.sorterVergleich)
+	mux.HandleFunc("GET /api/sorter/dryrun/{id}/gilt", s.sorterGilt)
 	mux.HandleFunc("POST /api/sorter/cancel", s.sorterCancel)
 	mux.HandleFunc("GET /api/sorter/job", s.sorterJob)
 	mux.HandleFunc("GET /api/laeufe", s.laufListeGet)
@@ -354,6 +356,9 @@ func New(c Config) *Server {
 	mux.HandleFunc("POST /api/suche/index/abbrechen", s.sucheAbbrechen)
 	mux.HandleFunc("POST /api/suche/alte/abbrechen", s.sucheAlteAbbrechen)
 	mux.HandleFunc("GET /api/suche/query", s.sucheQuery)
+	mux.HandleFunc("GET /api/suche/stelle", s.mailStelle)
+	mux.HandleFunc("POST /api/suche/holen", s.mailHolen)
+	mux.HandleFunc("GET /api/suche/absender", s.mailsVon)
 	mux.HandleFunc("GET /api/suche/mail/{id}", s.sucheMail)
 	mux.HandleFunc("GET /api/suche/mail/{id}/koerper", s.sucheKoerper)
 	mux.HandleFunc("GET /api/suche/mail/{id}/regeln", s.sucheRegeln)
@@ -387,15 +392,23 @@ func New(c Config) *Server {
 		mux.HandleFunc("POST /api/backup/restore/cancel", s.restoreCancel)
 	}
 	if c.Upkeep != nil {
+		c.Upkeep.OnDeleted(func() { // expired mails: the search forgets them
+			s.mu.Lock()
+			defer s.mu.Unlock()
+			s.indexNachholen(true)
+		})
 		mux.HandleFunc("GET /api/backup/files", s.upkeepGet)
 		mux.HandleFunc("POST /api/backup/files/check", s.upkeepCheck)
 		mux.HandleFunc("POST /api/backup/files/accept", s.upkeepAccept)
 		mux.HandleFunc("POST /api/backup/files/repair", s.upkeepRepair)
+		mux.HandleFunc("GET /api/backup/ages", s.backupAges)
 		mux.HandleFunc("PUT /api/backup/copy", s.copyPut)
 		mux.HandleFunc("GET /api/backup/copy/keep", s.copyKeepPlan)
 		mux.HandleFunc("POST /api/backup/copy/run", s.copyRun)
 		mux.HandleFunc("POST /api/backup/copy/check", s.copyCheck)
 		mux.HandleFunc("POST /api/backup/copy/accept", s.copyAccept)
+		mux.HandleFunc("GET /api/backup/expired", s.expiredMails)
+		mux.HandleFunc("POST /api/backup/expired", s.expiredAnswer)
 	}
 	mux.HandleFunc("POST /api/kurz/run", s.kurzRun)
 	mux.HandleFunc("POST /api/kurz/cancel", s.kurzCancel)

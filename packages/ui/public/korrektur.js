@@ -55,6 +55,9 @@ export function korrekturFeld(m, danach = null, wer = regelWort(m.rule)) {
   return box
 }
 
+/** The button alone, below the open mail (imFenster in mailliste.js) */
+export const korrekturImFenster = (m, neu) => (nichtSortiert(m.account) ? null : korrekturKnopf(m, neu))
+
 export function korrekturKnopf(m, danach) {
   const text = m.byHand ? 'Ändern' : 'Falscher Ordner'
   const k = knopf(text, guard(async () => { if (await oeffneKorrektur(m)) await danach() }))

@@ -5,6 +5,7 @@ import { ladeOrdnerBilder, ordnerMarke, regelSatz } from './bausteine.js'
 import { mailListen, nachOrdner } from './mailliste.js'
 import { beimZeigen, sichtbar } from './navigation.js'
 import { apiMitPasskey, keinPasskeyHier, nachLocalhost } from './passkey.js'
+import { symbol } from './symbole.js'
 import { trefferTeile } from './regeleditor.js'
 import { verfolgeSortieren } from './sortieren.js'
 import { verfolgeSichern } from './sichern.js'
@@ -20,15 +21,27 @@ let stoerung = false
 
 const liste = namen => new Intl.ListFormat('de').format(namen)
 
-/** What „Mit Passkey freigeben“ opens and for how long, in a sentence */
+/** What „Mit Passkey freigeben“ opens, for how long and in which mailboxes: those of the request, which stand above if they are more than two */
 function satz(q) {
   if (!q.opens.length) return 'Die Freigabe gilt nur für diese eine Anfrage. Beim nächsten Mal fragt der Agent wieder.'
   const teile = Object.entries(FREI).map(([stufe, text]) => [q.opens.filter(o => o.level === stufe), text]).filter(([l]) => l.length)
     .map(([l, text]) => `${liste(l.map(o => `„${o.label}“`))} ${text}`)
   const konten = q.accounts.map(kontoName)
-  return `„Mit Passkey freigeben“ macht für ${q.agent} ${liste(teile)}, ${konten.length === 1 ? 'im Postfach' : 'in den Postfächern'} ${liste(konten)}. `
-    + '„Nur dieses Mal“ gilt allein für diese Anfrage.'
+  const wo = konten.length === 1 ? `im Postfach ${konten[0]}` : konten.length === 2 ? `in den Postfächern ${liste(konten)}`
+    : q.all ? `in allen ${zahl(konten.length)} Postfächern dieses Agenten` : `in den ${zahl(konten.length)} Postfächern oben`
+  const einmal = '„Nur dieses Mal“ gilt allein für diese Anfrage.'
+  return q.all ? `„Mit Passkey freigeben“ macht für ${q.agent} ${liste(teile)}, ${wo}. ${einmal}`
+    : `„Mit Passkey freigeben“ macht für ${q.agent} ${liste(teile)}, aber nur ${wo}. Für jedes andere fragt ${q.agent} neu. ${einmal}`
 }
+
+/**
+ * The value of a line: a text, or several things (mailboxes, searches), each for itself so that they are seen at a glance. Mailboxes that are
+ * closed to the agent come with the way to open them.
+ */
+const wertVon = (q, d) => (d.values ? el('ul', { className: `fg-werte${d.locked ? ' gesperrt' : ''}` },
+  d.values.map((w, i) => el('li', {}, d.or && i ? el('span', { className: 'hinweis' }, 'oder') : '', el('span', { className: 'fg-wert' }, d.locked ? symbol('gesperrt') : '', w))),
+  d.locked ? el('li', {}, el('a', { href: `#einstellungen/programm?agenten&agent=${q.agentId}` }, 'Postfächer ändern')) : '',
+  d.note ? el('li', { className: 'hinweis' }, d.note) : '') : d.value || el('span', { className: 'hinweis' }, d.note))
 
 function frei(q) {
   if (!q.opens.length) return 'Freigegeben, nur dieses eine Mal.'
@@ -106,7 +119,7 @@ function neuesBlatt(q) {
   const listen = el('div', {})
   const unten = el('div', {},
     q.reason ? el('p', { className: 'fg-grund lesebreite' }, `${q.agent} sagt dazu: „${q.reason}“`) : '',
-    q.details.length ? el('dl', { className: 'fg-angaben' }, q.details.flatMap(d => [el('dt', {}, d.label), el('dd', {}, d.value)])) : '',
+    q.details.length ? el('dl', { className: 'fg-angaben' }, q.details.flatMap(d => [el('dt', {}, d.label), el('dd', {}, wertVon(q, d))])) : '',
     inhalt,
     el('p', { className: 'lesebreite' }, satz(q)),
     q.vault ? el('p', { className: 'hinweis lesebreite' }, `Danach fragt ${q.vault}, weil Mail-Tools dafür das Passwort des Postfachs braucht.`) : '',
@@ -128,7 +141,7 @@ async function ladeInhalt(b) {
     if (b.fertig) return
     if (x.verschieben) zeigeMails(b, x.verschieben, { neu: true })
     else if (x.zurueck) zeigeMails(b, [x.zurueck], { zurueck: true })
-    else if (x.entwurf) b.inhalt.replaceChildren(...entwurfTeile(x.entwurf))
+    else if (x.entwurf) b.inhalt.replaceChildren(...entwurfTeile(x.entwurf, b.q.agent))
     else b.inhalt.replaceChildren(...regelTeile(x))
     b.gesehen = true
   } catch (e) {
@@ -175,7 +188,7 @@ function regelTeile({ vorher, nachher, treffer, trefferFehler, ort, ordner }) {
 }
 
 /** The whole mail as it will lie in the drafts folder. The address always stands beside the name, which anybody can choose */
-function entwurfTeile({ konto, von, an, cc, betreff, text, zitat, hinweise }) {
+function entwurfTeile({ konto, von, an, cc, betreff, text, zitat, hinweise, ersetzt, aus }, wer) {
   const adressen = l => l.map(a => el('div', {}, a.name ? `${a.name} <${a.address}>` : a.address))
   const angabe = (wort, wert) => [el('dt', {}, wort), el('dd', {}, wert)]
   return [
@@ -185,6 +198,7 @@ function entwurfTeile({ konto, von, an, cc, betreff, text, zitat, hinweise }) {
       angabe('An', an.length ? adressen(an) : 'noch niemand, das trägst du im Mailprogramm ein'),
       cc.length ? angabe('Kopie an', adressen(cc)) : [],
       angabe('Betreff', el('b', {}, betreff))),
+    ersetzt ? el('p', { className: 'lesebreite' }, `So sieht er danach aus. Das ersetzt den Entwurf, den ${wer} ${vorWann(ersetzt)} geschrieben hat${aus ? `, bisher in ${kontoName(aus)}` : ''}. Die bisherige Fassung kommt in den Papierkorb. Hast du ihn inzwischen selbst geändert, bleibt er, wie er ist.`) : '',
     ...hinweise.map(h => el('p', { className: 'warnung lesebreite' }, h)),
     el('div', { className: 'fg-text lesebreite' }, text),
     zitat ? el('details', { className: 'fg-zitat' }, el('summary', {}, 'Darunter: die Mail, auf die er antwortet'), el('div', { className: 'fg-text lesebreite' }, zitat)) : '',

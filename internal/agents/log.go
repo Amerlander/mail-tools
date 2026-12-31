@@ -46,6 +46,7 @@ type Effect struct {
 type Draft struct {
 	Account string `json:"account"`
 	Folder  string `json:"folder,omitempty"` // as it is shown; empty: unknown
+	Key     string `json:"key,omitempty"`    // names it in drafts.json; empty: written by an earlier Mail-Tools
 }
 
 // Run of the sorter in one account.

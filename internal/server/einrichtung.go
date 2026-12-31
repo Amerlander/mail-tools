@@ -1112,7 +1112,7 @@ func (s *server) setupMailsGet(w http.ResponseWriter, r *http.Request) {
 		case one != "" && g == one, one == "" && (g == "" || slices.Contains(on, g)):
 			out.Mails = append(out.Mails, m)
 		case one == "":
-			out.Stay = append(out.Stay, bleibtMail{From: m.From, Subject: m.Subject, Date: m.Date, Rule: m.Rule, Group: g})
+			out.Stay = append(out.Stay, bleibtMail{From: m.From, Subject: m.Subject, Date: m.Date, Rule: m.Rule, Group: g, MessageID: m.MessageID})
 		}
 	}
 	if one == "" {

@@ -1,7 +1,8 @@
 // Changing any rule of the rule folder (internal/server/regelaendern.go): switching it off, deleting it, and the dialog for what the simple one
 // cannot say, with the rule as text. Each says before what becomes of the mails in the backup. Nothing here moves a mail.
-import { $, el, api, bestaetige, beschaeftigt, feldFehler, feldOk, kontoName, mails, tagLang, zahl } from './gemeinsam.js'
-import { absender, ordnerMarke, regelMit, regelSatz, testfallFrage } from './bausteine.js'
+import { $, el, api, bestaetige, beschaeftigt, feldFehler, feldOk, mails, zahl } from './gemeinsam.js'
+import { ordnerMarke, regelMit, regelSatz, testfallFrage } from './bausteine.js'
+import { beispielListe } from './mailfenster.js'
 
 /** Carries out a change at path and asks about its cases first. Resolves to its title, or null if the answer was no. senden: runs each request */
 export async function fuehreAus(path, body, ok, senden = fn => fn()) {
@@ -37,13 +38,7 @@ export function wirkungTeile({ effect: v, noEffect }, konto = '') {
       m.rule ? el('span', { className: 'unterzeile' }, m.self ? 'durch diese Regel' : ['Regel: ', regelMit(m.rule, m.text)]) : '')), v.moves.length > 6 ? el('li', { className: 'hinweis' }, `und ${zahl(v.moves.length - 6)} weitere Wege`) : ''))
   }
   if (v.same) out.push(el('p', { className: 'hinweis' }, `${mails(v.same)} ${v.same === 1 ? 'kommt' : 'kommen'} in denselben Ordner wie bisher, durch eine andere Regel.`))
-  if (v.examples.length) {
-    out.push(el('ul', { className: 're-beispiele', attrs: { 'aria-label': weg > v.examples.length ? 'Die neuesten davon' : 'Diese Mails' } }, v.examples.map((m) => {
-      const [name, adresse] = absender(m.sender)
-      return el('li', { title: `${m.sender}\n${kontoName(m.account)}` }, el('span', { className: 're-von' }, name || adresse), el('span', { className: 're-betreff' }, m.subject || '(ohne Betreff)'),
-        el('span', { className: 'zahl' }, m.date ? tagLang(m.date) : ''))
-    })))
-  }
+  if (v.examples.length) out.push(beispielListe(v.examples.map(m => ({ ...m, from: m.sender })), weg > v.examples.length ? 'Die neuesten davon' : 'Diese Mails'))
   return out
 }
 

@@ -21,11 +21,12 @@ import (
 // Second copy: the backup once more, in a folder of the owner's choice (another drive, a network folder). It has the
 // same layout and can take the place of the backup folder. Its own <account>_files.jsonl says what is in it.
 //
-// Nothing in the copy is ever deleted or overwritten; there is no code here that does it:
+// Nothing in the copy is ever deleted or overwritten but what the owner confirmed (expire.go); there is no code here that does it:
 //   - A mail moved in the backup (re-sorting) is moved in the copy as well.
 //   - A mail gone from the backup stays in the copy.
 //   - A file goes into the copy only if it still has its recorded checksum, so a damaged one never gets there.
-//   - If a file with other content is in the way, that one is set aside as „<name>.frueher-<time>“.
+//   - If a file with other content is in the way, that one is set aside as „<name>.frueher-<time>“. Only what the program made from the .eml and makes anew goes: its
+//     text, and the ZIP once the attachments lie there as files (texts.go).
 //
 // The files besides the mails (duplicate index, state and logs of the re-sorting) are brought up to date too: logs only
 // grow; the state is replaced.
@@ -54,6 +55,8 @@ type copyConfig struct {
 	Accounts   map[string]*copyAccount `json:"accounts,omitempty"`
 	KeepMonths int                     `json:"keepMonths,omitempty"` // the backup folder keeps only this long (cold.go); 0: everything
 	CheckEvery string                  `json:"checkEvery,omitempty"` // how often its files are checked (copycheck.go); empty: monthly
+	LastMonths int                     `json:"lastMonths,omitempty"` // so long mails stay at the last place, the copy or without one this computer (expire.go); 0: for good
+	Stopped    bool                    `json:"stopped,omitempty"`    // by the owner: nothing is copied, moved or checked there until they let it go on
 }
 
 type copyAccount struct {
@@ -64,6 +67,10 @@ type copyAccount struct {
 	Mails      int    `json:"mails"`          // in the copy
 	Pending    int    `json:"pending"`        // mails not there yet, or not in their new folder
 	Held       int    `json:"held,omitempty"` // not copied because damaged in the backup
+
+	// The last time both sides were compared, so many were missing; what came later is counted on top while nothing is copied (countPending)
+	Open   int    `json:"open,omitempty"`
+	OpenAt string `json:"openAt,omitempty"`
 
 	// Mails that are only in the copy (cold.go)
 	Placed string `json:"placed,omitempty"` // day, period and records for which hot and cold were last put in order
@@ -86,6 +93,7 @@ type CopyStatus struct {
 	Dir        string `json:"dir"` // empty: no second copy
 	Running    bool   `json:"running"`
 	Waiting    bool   `json:"waiting"` // goes on by itself once the current run gets to it, or the backup ends
+	Stopped    bool   `json:"stopped"` // by the owner, until they let it go on
 	CompleteAt string `json:"completeAt,omitempty"`
 	TriedAt    string `json:"triedAt,omitempty"`
 	Error      string `json:"error,omitempty"`
@@ -94,6 +102,7 @@ type CopyStatus struct {
 	Held       int    `json:"held"`
 	SameDrive  bool   `json:"sameDrive"` // as the backup: no help if that drive fails
 
+	LastMonths int   `json:"lastMonths"` // the last place, the copy or without one the backup folder, keeps only this long; 0: everything
 	KeepMonths int   `json:"keepMonths"` // the backup folder keeps only this long; 0: everything
 	Cold       int   `json:"cold"`       // mails that are only in the copy
 	ColdBytes  int64 `json:"coldBytes"`
@@ -112,7 +121,7 @@ func (c CopyStatus) Behind() bool {
 	if c.Lost > 0 {
 		return true
 	}
-	if c.Error != "" {
+	if c.Error != "" || c.Stopped {
 		return c.Pending > 0 || c.CompleteAt == ""
 	}
 	return c.Pending > 0 && !c.Waiting
@@ -154,7 +163,7 @@ func (u *Upkeep) updateCopy(dir string, fn func(c *copyConfig)) {
 func (u *Upkeep) copyStatus(dataDir string) CopyStatus {
 	c := u.copySettings()
 	st := CopyStatus{Dir: c.Dir, CompleteAt: c.CompleteAt, TriedAt: c.TriedAt, Error: c.Error, SameDrive: sameDrive(c.Dir, dataDir),
-		KeepMonths: c.KeepMonths}
+		KeepMonths: c.KeepMonths, LastMonths: c.LastMonths, Stopped: c.Stopped}
 	for _, a := range c.Accounts {
 		st.Mails += a.Mails
 		st.Pending += a.Pending
@@ -220,15 +229,33 @@ func (u *Upkeep) SetCopyDir(dir string) error {
 	u.copyMu.Lock()
 	u.loadCopyLocked()
 	if dir != u.copy.Dir {
-		keep := u.copy.KeepMonths
-		if dir == "" {
-			keep = 0
+		keep, last := u.copy.KeepMonths, u.copy.LastMonths
+		if dir == "" || u.copy.Dir == "" { // the last place is another one now, and what holds there is for the owner to say
+			keep, last = 0, 0
 		}
-		u.copy = copyConfig{Dir: dir, Accounts: map[string]*copyAccount{}, KeepMonths: keep, CheckEvery: u.copy.CheckEvery}
+		u.copy = copyConfig{Dir: dir, Accounts: map[string]*copyAccount{}, KeepMonths: keep, CheckEvery: u.copy.CheckEvery, LastMonths: last}
 		err = writeJSON(u.c.CopyFile, u.copy)
 	}
 	u.copyMu.Unlock()
 	u.gate.Unlock()
+	if err != nil {
+		return err
+	}
+	u.restart()
+	return nil
+}
+
+// StopCopy stops everything that is done with the second copy, or lets it go on where it was. What is there already stays, and so do the settings; new mails wait.
+func (u *Upkeep) StopCopy(stop bool) error {
+	u.copyMu.Lock()
+	u.loadCopyLocked()
+	if u.copy.Dir == "" {
+		u.copyMu.Unlock()
+		return &StatusError{400, lang.T("Es ist keine zweite Kopie eingerichtet.")}
+	}
+	u.copy.Stopped = stop
+	err := writeJSON(u.c.CopyFile, u.copy)
+	u.copyMu.Unlock()
 	if err != nil {
 		return err
 	}
@@ -253,7 +280,7 @@ func (u *Upkeep) mayLeave(dir string) (int, error) {
 		return n, err
 	}
 	if dir == "" {
-		return n, &StatusError{400, lang.T("%s nur noch in der zweiten Kopie. Zuerst unter „Auf diesem Rechner behalten“ wieder „alle Mails“ wählen und warten, bis sie zurück sind.", mailsLie(n))}
+		return n, &StatusError{400, lang.T("%s nur noch in der zweiten Kopie. Zuerst bei „Wie lange Mails bleiben“ für diesen Rechner wieder „immer“ wählen und warten, bis sie zurück sind.", mailsLie(n))}
 	}
 	if k := missingIn(dir, cold); k > 0 {
 		from := was
@@ -336,6 +363,10 @@ func (u *Upkeep) copyAll(ctx context.Context, dataDir string, names []string, re
 	if c.Dir == "" || len(names) == 0 || ctx.Err() != nil {
 		return
 	}
+	if c.Stopped {
+		u.countPending(ctx, dataDir, names, c)
+		return
+	}
 	start := iso(u.c.Now())
 	mark, err := readMark(c.Dir)
 	if err != nil {
@@ -346,6 +377,12 @@ func (u *Upkeep) copyAll(ctx context.Context, dataDir string, names []string, re
 	if c.Error != "" { // within reach again
 		u.updateCopy(c.Dir, func(c *copyConfig) { c.Error = "" })
 	}
+	var jobs []*copyJob // first what is to be done, so that the progress knows all of it
+	defer func() {
+		for _, j := range jobs {
+			j.target.Close()
+		}
+	}()
 	for _, n := range names {
 		a := c.Accounts[n]
 		if a == nil {
@@ -354,7 +391,19 @@ func (u *Upkeep) copyAll(ctx context.Context, dataDir string, names []string, re
 		if a.Mark == mark.ID && a.Pending == 0 && (a.Held == 0 || !retry) && a.Stamp != "" && a.Stamp == stampOf(dataDir, n) {
 			continue
 		}
-		if err = u.copyAccount(ctx, dataDir, n, c.Dir, mark, a); err != nil {
+		var j *copyJob
+		if j, err = u.prepareCopy(ctx, dataDir, n, c.Dir, mark, a); err != nil || j == nil {
+			break
+		}
+		jobs = append(jobs, j)
+	}
+	all := u.copyTotal(ctx, dataDir, names, jobs)
+	for _, j := range jobs {
+		if ctx.Err() != nil {
+			break
+		}
+		if e := j.copy(ctx, dataDir, c.Dir, all); e != nil {
+			err = e
 			break
 		}
 	}
@@ -376,7 +425,7 @@ func (u *Upkeep) copyAll(ctx context.Context, dataDir string, names []string, re
 	})
 }
 
-// countPending: the copy is out of reach; how many mails were saved or moved since it was complete?
+// countPending: the copy is out of reach or stopped; how many mails does it lack, with those saved or moved since it was last compared?
 func (u *Upkeep) countPending(ctx context.Context, dataDir string, names []string, c copyConfig) {
 	for _, n := range names {
 		a := c.Accounts[n]
@@ -392,9 +441,13 @@ func (u *Upkeep) countPending(ctx context.Context, dataDir string, names []strin
 		if !u.touch(ctx, func() { states, err = LoadStates(StatesFileFor(dataDir, n)) }) || err != nil {
 			continue
 		}
-		a.Counted, a.Pending = stamp, 0
+		since := a.OpenAt
+		if since == "" { // from an earlier version, or never compared
+			since = a.CompleteAt
+		}
+		a.Counted, a.Pending = stamp, a.Open
 		for _, m := range states.All() {
-			if max(m.At, m.movedAt) > a.CompleteAt {
+			if max(m.since(), m.movedAt) > since { // the copy has a mail of which only the text is new
 				a.Pending++
 			}
 		}
@@ -406,7 +459,8 @@ func (u *Upkeep) countPending(ctx context.Context, dataDir string, names []strin
 type copyRun struct {
 	u            *Upkeep
 	account      string
-	source, root string // account folder in the backup and in the copy
+	source, root string  // account folder in the backup and in the copy
+	states       *States // records of the backup
 	target       *States
 	mu           sync.Mutex
 	held, failed int
@@ -415,87 +469,138 @@ type copyRun struct {
 	suffix       string // for files set aside
 }
 
-func (u *Upkeep) copyAccount(ctx context.Context, dataDir, account, dir string, mark copyMark, a *copyAccount) error {
+// copyJob is a copyRun with what is to be done: the mails the copy lacks.
+type copyJob struct {
+	*copyRun
+	mark  string
+	was   *copyAccount
+	stamp string // of the records of the backup when they were read
+	start string // when that was
+	open  []MailState
+	lost  int
+}
+
+// prepareCopy compares both sides and moves in the copy what was moved here. nil without an error: stopped.
+func (u *Upkeep) prepareCopy(ctx context.Context, dataDir, account, dir string, mark copyMark, a *copyAccount) (*copyJob, error) {
 	source, err := AccountRoot(dataDir, account)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	u.progress(stepCopy, account, 0, 0)
-	start := isoNow()
+	j := &copyJob{mark: mark.ID, was: a, start: isoNow()}
 	var states *States
-	var stamp string
 	if !u.touch(ctx, func() {
-		stamp = stampOf(dataDir, account)
+		j.stamp = stampOf(dataDir, account)
 		states, err = LoadStates(StatesFileFor(dataDir, account))
 	}) || err != nil {
-		return err
+		return nil, err
 	}
 	target, err := LoadStates(StatesFileFor(dir, account))
 	if err != nil {
-		return err
+		return nil, err
 	}
-	defer target.Close()
-	inner, cancel := context.WithCancel(ctx)
-	defer cancel()
-	r := &copyRun{u: u, account: account, source: source, root: filepath.Join(dir, account), target: target, cancel: cancel,
+	defer target.Close() // the next line opens it again
+	j.copyRun = &copyRun{u: u, account: account, source: source, root: filepath.Join(dir, account), states: states, target: target,
 		suffix: ".frueher-" + u.c.Now().Format("20060102-150405")}
-
 	all := states.All()
-	r.follow(inner, all)
-	if !u.relocate(inner, dataDir, account, states) { // before the state below says that nothing is left to do
-		return nil
+	j.follow(ctx, all)
+	if !u.relocate(ctx, dataDir, account, states) { // before the state below says that nothing is left to do
+		return nil, nil
 	}
-	var open []MailState
-	lost := 0
 	for _, m := range all {
 		if t, ok := target.Get(m.Path); !ok || !sameFiles(m, t) {
 			if m.cold { // nothing here to copy it from
-				lost++
+				j.lost++
 				continue
 			}
-			open = append(open, m)
+			j.open = append(j.open, m)
 		}
 	}
-	done := 0
-	u.progress(stepCopy, account, 0, len(open))
-	state := func(pending int) {
-		u.updateCopy(dir, func(c *copyConfig) {
-			x := *a
-			x.Mark, x.Mails, x.Pending, x.Held, x.Lost = mark.ID, target.Size(), pending, r.held, lost
-			if pending == 0 && r.failed == 0 && lost == 0 {
-				x.Stamp, x.Counted, x.CompleteAt = stamp, "", start
+	if len(j.open) > 0 { // for the case that it is stopped, or the program ends, before all of it is there
+		j.state(dir, len(j.open))
+	}
+	return j, nil
+}
+
+// state notes how far the copy of this account is.
+func (j *copyJob) state(dir string, pending int) {
+	j.u.updateCopy(dir, func(c *copyConfig) {
+		x := *j.was
+		x.Mark, x.Mails, x.Pending, x.Held, x.Lost = j.mark, j.target.Size(), pending, j.held, j.lost
+		x.Counted, x.Open, x.OpenAt = j.stamp, pending, j.start
+		if pending == 0 && j.failed == 0 && j.lost == 0 {
+			x.Stamp, x.Counted, x.CompleteAt = j.stamp, "", j.start
+		}
+		c.Accounts[j.account] = &x
+	})
+}
+
+// copyTotal: how far the copy is as a whole, with every account. Done is what it has already.
+func (u *Upkeep) copyTotal(ctx context.Context, dataDir string, names []string, jobs []*copyJob) *UpkeepProgress {
+	p := &UpkeepProgress{Step: stepCopy}
+	if len(jobs) == 0 {
+		return p
+	}
+	for _, n := range names {
+		u.touch(ctx, func() {
+			if a, err := u.agesOf(dataDir, n); err == nil {
+				p.Total += a.all.Mails
+				p.BytesTotal += a.all.Bytes
 			}
-			c.Accounts[account] = &x
 		})
 	}
-	state(len(open)) // for the case that the program ends in between
-	inParallel(inner, copyWorkers, open, func(m MailState) {
+	open, bytes := 0, int64(0)
+	for _, j := range jobs {
+		open += len(j.open)
+		for _, m := range j.open {
+			bytes += m.size()
+		}
+	}
+	p.Total, p.BytesTotal = max(p.Total, open), max(p.BytesTotal, bytes)
+	p.Done, p.Bytes = p.Total-open, p.BytesTotal-bytes
+	return p
+}
+
+// copy brings the mails there. all is the progress of all accounts and goes on with it.
+func (j *copyJob) copy(ctx context.Context, dataDir, dir string, all *UpkeepProgress) error {
+	inner, cancel := context.WithCancel(ctx)
+	defer cancel()
+	defer j.target.Close()
+	defer j.states.Close()
+	j.cancel = cancel
+	all.Account = j.account
+	if len(j.open) > 0 {
+		j.u.say(*all)
+	}
+	inParallel(inner, copyWorkers, j.open, func(m MailState) {
 		if inner.Err() != nil {
 			return
 		}
-		r.mail(inner, m)
-		r.mu.Lock()
-		done++
-		d := done
-		r.mu.Unlock()
-		if d%10 == 0 {
-			u.progress(stepCopy, account, d, len(open))
-		}
+		j.u.slow(inner)
+		j.mail(inner, m)
+		j.mu.Lock()
+		defer j.mu.Unlock()
+		all.Done++
+		all.Bytes += m.size()
+		j.u.say(*all)
 	})
-	if r.err == nil && inner.Err() == nil {
-		r.err = r.logs(inner, dataDir, dir)
+	if j.err == nil && inner.Err() == nil {
+		j.err = j.logs(inner, dataDir, dir)
 	}
 	left := 0
-	for _, m := range open {
-		if t, ok := target.Get(m.Path); !ok || !sameFiles(m, t) {
+	for _, m := range j.open {
+		if now, ok := j.states.Get(m.Path); ok { // with a text of the owner's
+			m = now
+		}
+		if t, ok := j.target.Get(m.Path); !ok || !sameFiles(m, t) {
 			left++
 		}
 	}
-	state(max(0, left-r.held))
-	if r.err == nil && lost > 0 {
-		return lang.Errorf("%s nur noch in der zweiten Kopie, sind dort aber nicht verzeichnet. Ist %s der richtige Ordner?", mailsLie(lost), dir)
+	j.state(dir, max(0, left-j.held))
+	if j.err == nil && j.lost > 0 {
+		return lang.Errorf("%s nur noch in der zweiten Kopie, sind dort aber nicht verzeichnet. Ist %s der richtige Ordner?", mailsLie(j.lost), dir)
 	}
-	return r.err
+	return j.err
 }
 
 func sameFiles(want, is MailState) bool {
@@ -561,7 +666,7 @@ func (r *copyRun) mail(ctx context.Context, m MailState) {
 		return
 	}
 	have, _ := r.target.Get(m.Path)
-	bad := false
+	bad, owned := false, false
 	for _, f := range m.Files {
 		if g, ok := have.file(f.Name); ok && g.Size == f.Size && g.Sum == f.Sum {
 			continue
@@ -573,10 +678,17 @@ func (r *copyRun) mail(ctx context.Context, m MailState) {
 			return
 		}
 		if err != nil || is.Size != f.Size || is.Sum != f.Sum {
-			bad = true
-			continue
+			if err != nil || !isText(f.Name) || !ownText(f, is, b) {
+				bad = true
+				continue
+			}
+			m, f, owned = m.ownedText(is), is, true // the owner changed it since the last check
 		}
-		if err := r.put(filepath.Join(to, filepath.FromSlash(f.Name)), b, f); err != nil {
+		var before *FileState
+		if g, ok := have.file(f.Name); ok && isText(f.Name) && !have.Own {
+			before = &g
+		}
+		if err := r.put(filepath.Join(to, filepath.FromSlash(f.Name)), b, f, before); err != nil {
 			if ctx.Err() == nil {
 				r.fail(err)
 			}
@@ -590,24 +702,55 @@ func (r *copyRun) mail(ctx context.Context, m MailState) {
 		r.u.reportHeld(ctx, r.account, r.source, m)
 		return
 	}
+	if owned && !r.u.touch(ctx, func() { r.states.Saved(m) }) {
+		return
+	}
 	if err := r.target.Saved(m); err != nil {
 		r.fail(err)
+		return
+	}
+	r.dropZip(to, have, m)
+}
+
+// dropZip: the attachments lie beside the text as files now, in the copy as in the backup, so the ZIP the copy has of them goes. Only the one that was copied there.
+func (r *copyRun) dropZip(folder string, had, m MailState) {
+	name := zipOf(had)
+	want, ok := had.file(name)
+	if _, still := m.file(name); !ok || still {
+		return
+	}
+	for _, f := range m.Files { // each of them has just been written, or was there
+		if fi, err := os.Stat(filepath.Join(folder, filepath.FromSlash(f.Name))); err != nil || fi.Size() != f.Size {
+			return
+		}
+	}
+	file := filepath.Join(folder, name)
+	if is, err := sumState(folder, name); err == nil && is.Size == want.Size && is.Sum == want.Sum {
+		os.Remove(file)
+	} else if err == nil {
+		setAside(file, r.suffix)
 	}
 }
 
-// put writes one file. It appears under its name only once it is complete.
-func (r *copyRun) put(file string, b []byte, f FileState) error {
+// put writes one file. It appears under its name only once it is complete. before: a version the program made itself, which goes; every other one is set aside.
+func (r *copyRun) put(file string, b []byte, f FileState, before *FileState) error {
 	if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
 		return err
 	}
 	if fi, err := os.Lstat(file); err == nil {
-		if fi.Size() == f.Size {
-			if is, err := os.ReadFile(file); err == nil && checksum(is) == f.Sum {
-				return nil // there already, only the record is missing
+		is, sum := []byte(nil), ""
+		if fi.Size() == f.Size || before != nil && fi.Size() == before.Size {
+			if is, err = os.ReadFile(file); err == nil {
+				sum = checksum(is)
 			}
 		}
-		if err := setAside(file, r.suffix); err != nil {
-			return err
+		if sum == f.Sum {
+			return nil // there already, only the record is missing
+		}
+		if before == nil || sum != before.Sum {
+			if err := setAside(file, r.suffix); err != nil {
+				return err
+			}
 		}
 	} else if !errors.Is(err, os.ErrNotExist) {
 		return err
@@ -657,7 +800,7 @@ func setAside(file, suffix string) error {
 // logs copies the files beside the account folder, so that the copy can take the place of the backup.
 func (r *copyRun) logs(ctx context.Context, dataDir, dir string) error {
 	for _, file := range []func(string, string) string{IndexFileFor, SortmapFileFor, SortlogFileFor, SortundoneFileFor, RestoredFileFor, KnownFileFor,
-		DeletedFileFor, VanishedFileFor} {
+		DeletedFileFor, VanishedFileFor, ExpiredFileFor} {
 		var b []byte
 		var err error
 		if !r.u.touch(ctx, func() { b, err = os.ReadFile(file(dataDir, r.account)) }) {

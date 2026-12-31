@@ -7,6 +7,7 @@ import (
 	"sync"
 	"time"
 
+	"mail-tools/internal/accounts"
 	"mail-tools/internal/home"
 )
 
@@ -31,6 +32,9 @@ type Upkeep struct {
 	wantCopyCheck bool          // the same for the second copy
 	portion       time.Duration // copyCheckPortion; shorter in tests
 
+	textPortion time.Duration     // the constant; shorter in tests
+	texts       map[string]string // records of the account folders whose texts all have the present form (texts.go); only for the run
+
 	heldMu sync.Mutex // reportHeld
 
 	copyMu     sync.Mutex
@@ -42,13 +46,22 @@ type Upkeep struct {
 
 	reachMu sync.Mutex
 	reach   *reachTry
+
+	agesMu sync.Mutex
+	ages   map[string]*accountAges // by account folder (ages.go)
+
+	expiry  expiry // the period of the last place (expire.go)
+	deleted func() // OnDeleted
 }
 
-// UpkeepConfig: DataDir is the backup folder, CopyFile holds the settings and state of the second copy (copy.json).
+// UpkeepConfig: DataDir is the backup folder, CopyFile holds the settings and state of the second copy (copy.json). Accounts says whose mails may expire (nil:
+// nobody's).
 type UpkeepConfig struct {
 	DataDir  func() (home.DataDir, error)
+	Accounts func() ([]accounts.Account, error)
 	CopyFile string
 	Now      func() time.Time
+	SlowCopy time.Duration // so long each mail takes on its way to the copy or out of the backup folder; to show it (cmd/demo)
 }
 
 // CheckEvery: the files are checked again this long after the last complete check.
@@ -58,32 +71,76 @@ const CheckEvery = 7 * 24 * time.Hour
 const (
 	stepRecord = "record"
 	stepCopy   = "copy"
+	stepTexts  = "texts" // the texts of mails saved before, or moved since, are written anew (texts.go)
 	stepCheck  = "check"
 	stepAway   = "away" // older mails leave the backup folder (cold.go)
 	stepBack   = "back" // and come back
 
 	stepCopyCheck = "copycheck"
+
+	stepExpired = "expired" // which mails are older than the period of the last place? (expire.go)
+	stepDelete  = "delete"  // those the owner confirmed go for good (expiredelete.go)
 )
 
 type upkeepRun struct {
 	cancel context.CancelFunc
 	done   chan struct{}
 	UpkeepProgress
+	pace pace
 }
 
-// UpkeepProgress: what the current run does.
+// UpkeepProgress: what the current run does. Done and Total are mails of this account, but of all accounts together while the copy is brought up to date
+// (Done: what it has already) and while mails leave the backup folder or come back.
 type UpkeepProgress struct {
-	Step    string `json:"step"`
-	Account string `json:"account,omitempty"`
-	Done    int    `json:"done"`
-	Total   int    `json:"total"`
+	Step       string `json:"step"`
+	Account    string `json:"account,omitempty"`
+	Done       int    `json:"done"`
+	Total      int    `json:"total"`
+	Bytes      int64  `json:"bytes,omitempty"` // the same in bytes, of the copy
+	BytesTotal int64  `json:"bytesTotal,omitempty"`
+	Left       int    `json:"left,omitempty"` // seconds, at the pace so far; 0: too early to say
+}
+
+// pace estimates how long a step still takes.
+type pace struct {
+	step   string
+	first  UpkeepProgress
+	last   time.Time
+	active time.Duration
+}
+
+const (
+	paceAfter = 10 * time.Second // and so many mails, before it says anything
+	paceMails = 20
+	paceGap   = time.Minute // a longer one was the computer asleep
+)
+
+func (e *pace) left(p UpkeepProgress, now time.Time) int {
+	if p.Total == 0 {
+		return 0
+	}
+	if e.step != p.Step || p.Done < e.first.Done {
+		*e = pace{step: p.Step, first: p, last: now}
+		return 0
+	}
+	e.active += min(now.Sub(e.last), paceGap)
+	e.last = now
+	done := p.Done - e.first.Done
+	if e.active < paceAfter || done < paceMails {
+		return 0
+	}
+	most := float64(p.Total-p.Done) / float64(done)
+	if b := p.Bytes - e.first.Bytes; b > 0 { // large mails may still come
+		most = max(most, float64(p.BytesTotal-p.Bytes)/float64(b))
+	}
+	return int(most * e.active.Seconds())
 }
 
 func NewUpkeep(c UpkeepConfig) *Upkeep {
 	if c.Now == nil {
 		c.Now = time.Now
 	}
-	return &Upkeep{c: c, portion: copyCheckPortion}
+	return &Upkeep{c: c, portion: copyCheckPortion, textPortion: textPortion}
 }
 
 // Kick starts a run that does whatever is due. check: the owner wants all files checked now, before anything else.
@@ -187,11 +244,26 @@ func (u *Upkeep) touch(ctx context.Context, fn func()) bool {
 }
 
 func (u *Upkeep) progress(step, account string, done, total int) {
+	u.say(UpkeepProgress{Step: step, Account: account, Done: done, Total: total})
+}
+
+func (u *Upkeep) say(p UpkeepProgress) {
 	u.mu.Lock()
 	if u.run != nil {
-		u.run.UpkeepProgress = UpkeepProgress{step, account, done, total}
+		p.Left = u.run.pace.left(p, time.Now())
+		u.run.UpkeepProgress = p
 	}
 	u.mu.Unlock()
+}
+
+// slow waits as long as the demo wants.
+func (u *Upkeep) slow(ctx context.Context) {
+	if u.c.SlowCopy > 0 {
+		select {
+		case <-ctx.Done():
+		case <-time.After(u.c.SlowCopy):
+		}
+	}
 }
 
 // backupAccountNames: every account with a backup in the folder, also one no longer in the list of accounts.
@@ -210,9 +282,9 @@ func backupAccountNames(dataDir string) ([]string, error) {
 	return out, nil
 }
 
-// work: first record what is not recorded yet (the copy takes only files whose state is known), then the copy, then older
-// mails leave the backup folder if the owner wants that (cold.go), then the check, and last a portion of the check of the
-// copy, which takes longest. A check the owner asked for (force) comes first, one of the copy (copyForce) as soon as the copy is up to date.
+// work: what the owner confirmed to delete goes first (expiredelete.go). Then record what is not recorded yet (the copy takes only files whose state is known),
+// then a portion of the texts that have to be written anew (texts.go), then the copy, then older mails leave the backup folder if the owner wants that (cold.go), then it looks what is too old for the last place (expire.go), then
+// the check, and last a portion of the check of the copy, which takes longest. A check the owner asked for (force) comes first, one of the copy (copyForce) as soon as the copy is up to date.
 func (u *Upkeep) work(ctx context.Context, force, copyForce bool) {
 	dd, err := u.c.DataDir()
 	if err != nil {
@@ -242,6 +314,7 @@ func (u *Upkeep) work(ctx context.Context, force, copyForce bool) {
 			return
 		}
 	}
+	u.deleteExpired(ctx, dd.Path)
 	for _, n := range names {
 		if never := readCheck(dd.Path, n).FinishedAt == ""; never {
 			u.checkAccount(ctx, dd.Path, n, stepRecord)
@@ -254,8 +327,16 @@ func (u *Upkeep) work(ctx context.Context, force, copyForce bool) {
 			force = true // the copy may take those mails now
 		}
 	}
+	if u.reformTexts(ctx, dd.Path, names) {
+		defer func() { // the rest right after this run
+			u.mu.Lock()
+			u.again = u.again || ctx.Err() == nil
+			u.mu.Unlock()
+		}()
+	}
 	u.copyAll(ctx, dd.Path, names, force)
 	u.place(ctx, dd.Path, names)
+	u.reckon(ctx, dd.Path, names)
 	u.checkCopies(ctx, dd.Path, names, true)
 	for _, n := range names {
 		if ctx.Err() == nil && readCheck(dd.Path, n).due(u.c.Now()) {
@@ -270,6 +351,7 @@ type UpkeepStatus struct {
 	Running *UpkeepProgress `json:"running"` // nil: nothing runs
 	Copy    CopyStatus      `json:"copy"`
 	Check   CheckStatus     `json:"check"`
+	Expiry  ExpiryStatus    `json:"expiry"`
 }
 
 func (u *Upkeep) Status() (*UpkeepStatus, error) {
@@ -286,13 +368,16 @@ func (u *Upkeep) Status() (*UpkeepStatus, error) {
 	waiting := u.paused || u.run != nil
 	u.mu.Unlock()
 	st.Copy = u.copyStatus(dd.Path)
-	st.Copy.Waiting = waiting
-	st.Copy.Running = st.Running != nil && st.Running.Step == stepCopy
+	st.Copy.Waiting = waiting && !st.Copy.Stopped
+	st.Copy.Running = st.Running != nil && st.Running.Step == stepCopy && !st.Copy.Stopped
 	names, err := backupAccountNames(dd.Path)
 	if err != nil && !os.IsNotExist(err) {
 		return nil, err
 	}
 	st.Check = checkStatus(dd.Path, names)
+	if st.Expiry, err = u.Expiry(); err != nil {
+		return nil, err
+	}
 	st.Copy.Check = u.copyCheckStatus(dd.Path, names, u.copySettings(), st.Check.Findings)
 	if err := u.coldStatus(&st.Copy, dd.Path, names); err != nil {
 		return nil, err
