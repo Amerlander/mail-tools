@@ -444,6 +444,73 @@ func TestAgentGesperrtePostfaecher(t *testing.T) {
 	}
 }
 
+// An approval opens the mailboxes of its request alone. A call for another one asks anew, and one that names none is about all it would look
+// into: the mailboxes of the agent, or those a dry run takes.
+func TestAgentFreigabeJePostfach(t *testing.T) {
+	f := agentServer(t)
+	f.passkey()
+	f.an(true)
+	neu := func(name, extra string) *mcp.ClientSession {
+		t.Helper()
+		m := f.signiert("POST", "/api/agenten", fmt.Sprintf(`{"name":%q,"accounts":[%q,%q]%s}`, name, f.info, f.privat, extra))
+		return f.sitzung(m["token"].(string))
+	}
+	cs := neu("Claude Code", `,"choice":"hour"`)
+	// asks: the call waits for an approval that would open these mailboxes; it gets the answer
+	asks := func(wie, tool string, args map[string]any, konten ...string) {
+		t.Helper()
+		ch := make(chan antwort, 1)
+		go func() { ch <- rufe(cs, tool, args) }()
+		q := f.anfrage()
+		if got := fmt.Sprint(q["accounts"]); got != fmt.Sprint(konten) || q["all"] != (len(konten) == 2) {
+			t.Errorf("%s %v would open %s, all: %v", tool, args, got, q["all"])
+		}
+		f.signiert("POST", "/api/anfragen/"+q["id"].(string), fmt.Sprintf(`{"antwort":%q}`, wie))
+		if a := <-ch; a.fehler {
+			t.Errorf("%s: %s", tool, a.text)
+		}
+	}
+	free := func(tool string, args map[string]any) map[string]any {
+		t.Helper()
+		m := f.ok(cs, tool, args)
+		if n := len(f.anfragen()); n != 0 {
+			t.Errorf("%s %v asked", tool, args)
+		}
+		return m
+	}
+	info, privat := map[string]any{"account": f.info}, map[string]any{"account": f.privat}
+
+	asks("free", "search_mails", f.nach("Kuchen"), f.info)
+	hits := mails(free("search_mails", f.nach("Kuchen Sonntag")))
+	free("read_mail", map[string]any{"id": hits[0]["id"]})
+	free("list_rules", info)
+	free("create_rule", map[string]any{"account": f.info, "conditions": bedingung("subject", "Kuchen"), "target_folder": "5 Lesen"})
+
+	// Whatever is about the other one asks, also through the id of a mail or a rule for all
+	befund, err := f.h.s.Search.ScopedSearch(search.NewScope([]string{f.privat}), search.Params{})
+	if err != nil || len(befund.Hits) != 1 {
+		t.Fatal(befund, err)
+	}
+	asks("once", "read_mail", map[string]any{"id": befund.Hits[0].Ref}, f.privat)
+	asks("once", "search_mails", map[string]any{"accounts": []string{f.info, f.privat}, "queries": []string{"Kuchen"}}, f.info, f.privat)
+	asks("once", "list_rules", nil, f.info, f.privat)
+	asks("once", "list_runs", nil, f.info, f.privat)
+	asks("once", "list_folders", privat, f.privat)
+	asks("once", "create_rule", map[string]any{"conditions": bedingung("subject", "Angebot"), "target_folder": "5 Lesen"}, f.info, f.privat)
+
+	// A dry run by itself takes only the accounts sorted on the server, and only those are asked for
+	asks("once", "dry_run", nil, f.info, f.privat)
+	if w := do(f.h, "PATCH", "/api/konten/"+f.privat, `{"method":"backup"}`, true); w.Code != 200 {
+		t.Fatalf("%d %s", w.Code, w.Body)
+	}
+	m := free("dry_run", nil)
+	if l := m["accounts"].([]any); len(l) != 1 || l[0].(map[string]any)["account"] != f.info {
+		t.Errorf("the dry run: %v", m)
+	}
+	free("dry_run_mails", map[string]any{"dry_run_id": m["dry_run_id"]})
+	free("apply_dry_run", map[string]any{"dry_run_id": m["dry_run_id"]})
+}
+
 // No tool lets an agent see another account, spam or trash, whatever it asks for.
 func TestAgentGrenzen(t *testing.T) {
 	f := agentServer(t)
@@ -772,7 +839,7 @@ func TestAgentSignaturen(t *testing.T) {
 		return "/api/passkeys/signatur/" + sig["id"].(string), sig["publicKey"]
 	}
 	frei := func() bool {
-		return strings.Contains(do(f.h, "GET", "/api/agenten", "", true).Body.String(), `"open":true`)
+		return strings.Contains(do(f.h, "GET", "/api/agenten", "", true).Body.String(), `"free":[{`)
 	}
 	andere := *f.key
 	andere.Origin = "http://localhost:4792"

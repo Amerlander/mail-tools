@@ -80,11 +80,23 @@ func (s *server) readTools(a *agentSitzung) {
 	gib(a, werkzeug[dryRunMailsIn]{name: "dry_run_mails", titel: "Mails of a dry run", gruppe: g,
 		beschreibung: "Lists the mails of one of your dry runs: those that would be moved, or with stay=true those that stay in the inbox.",
 		pruefen: func(c *aufruf, in *dryRunMailsIn) (*anfrage, error) {
-			if c.s.agentProbelauf(c.agent.ID, in.DryRunID) == nil {
+			d := c.s.agentProbelauf(c.agent.ID, in.DryRunID)
+			if d == nil {
 				return nil, errProbelauf
 			}
 			q := &anfrage{Titel: lang.T("Die Mails des Probelaufs ansehen?"), Kurz: lang.T("Mails des Probelaufs angesehen")}
-			return q, c.konto(q, &in.Account)
+			return q, c.kontenVon(q, &in.Account, func(account string) ([]string, error) {
+				names := []string{}
+				for _, name := range d.names {
+					if slices.Contains(c.gewaehlt(account), name) {
+						names = append(names, name)
+					}
+				}
+				if len(names) == 0 {
+					return nil, errors.New("This dry run did not look at any such account of yours. Make a new one.")
+				}
+				return names, nil
+			})
 		}, tun: toolDryRunMails})
 	gib(a, werkzeug[ohneRegelIn]{name: "senders_without_rule", titel: "Senders without a rule", gruppe: g,
 		beschreibung: "Lists who sent the mails that stay in the inbox because no rule applies to them, by sender, those with the most mails first: number of mails and a few subjects. " +
@@ -130,6 +142,7 @@ func (c *aufruf) konten(q *anfrage, names *[]string) error {
 	for _, name := range *names {
 		shown = append(shown, c.s.kontoName(name))
 	}
+	q.konten = *names
 	q.postfaecher(shown, len(c.scope.Accounts()))
 	list, err := c.s.Accounts.List()
 	if err != nil {
@@ -147,10 +160,26 @@ func (c *aufruf) konten(q *anfrage, names *[]string) error {
 	return nil
 }
 
-// gewaehlt: the account named, or all.
+// kontenVon: like konto, for a tool that without an account looks into some of them only (which): it asks for those and no others.
+func (c *aufruf) kontenVon(q *anfrage, name *string, which func(account string) ([]string, error)) error {
+	if err := c.konto(&anfrage{}, name); err != nil {
+		return err
+	}
+	names, err := which(*name)
+	if err != nil {
+		return err
+	}
+	return c.konten(q, &names)
+}
+
+// gewaehlt: the account named, or all this call is about. A call that names none is about all accounts of the agent; once it is let through,
+// about those the owner saw, whatever has changed since.
 func (c *aufruf) gewaehlt(name string) []string {
-	if name != "" {
+	switch {
+	case name != "":
 		return []string{name}
+	case c.frei != nil:
+		return slices.Clone(c.frei)
 	}
 	return c.scope.Accounts()
 }
@@ -210,7 +239,7 @@ func toolAccounts(_ context.Context, c *aufruf, _ struct{}) (any, error) {
 }
 
 type foldersIn struct {
-	Account string `json:"account,omitempty" jsonschema:"only this account (name from list_accounts)"`
+	Account string `json:"account,omitempty" jsonschema:"only this account (name from list_accounts). Left out: all of yours, and the user has to approve each"`
 }
 
 func toolFolders(_ context.Context, c *aufruf, in foldersIn) (any, error) {
@@ -408,6 +437,7 @@ func readPruefen(c *aufruf, in *readIn) (*anfrage, error) {
 	}
 	q.zeile(lang.T("Postfach"), c.s.kontoName(m.Account))
 	q.zeile(lang.T("Ordner"), m.Folder)
+	q.konten = []string{m.Account}
 	return q, nil
 }
 
@@ -476,7 +506,7 @@ func toolRead(_ context.Context, c *aufruf, in readIn) (any, error) {
 
 type rulesIn struct {
 	Which    string `json:"which,omitempty" jsonschema:"own (default) or all"`
-	Account  string `json:"account,omitempty" jsonschema:"only rules that apply to this account"`
+	Account  string `json:"account,omitempty" jsonschema:"only rules that apply to this account. Left out: those of all your accounts, and the user has to approve each"`
 	Contains string `json:"contains,omitempty" jsonschema:"only rules with this text in their id, condition or folder"`
 	Offset   int    `json:"offset,omitempty" jsonschema:"skip this many, for the next page"`
 }
@@ -660,7 +690,7 @@ func mitNext(m map[string]any, next int) map[string]any {
 
 type previewIn struct {
 	Conditions []conditionIn `json:"conditions,omitempty" jsonschema:"all of them have to hold, at most 10; the same as for create_rule"`
-	Account    string        `json:"account,omitempty" jsonschema:"only this account (name from list_accounts)"`
+	Account    string        `json:"account,omitempty" jsonschema:"only this account (name from list_accounts). Left out: all of yours, and the user has to approve each"`
 	In         string        `json:"applies_in,omitempty" jsonschema:"the folder the rule would apply in, as for create_rule"`
 	AllMails   bool          `json:"all_mails,omitempty" jsonschema:"with applies_in, instead of conditions: every mail in that folder"`
 }
@@ -784,13 +814,10 @@ func (c *aufruf) sortierKonten(account string) ([]string, error) {
 
 func dryRunPruefen(c *aufruf, in *dryRunIn) (*anfrage, error) {
 	q := &anfrage{Titel: lang.T("Einen Probelauf im Posteingang machen?"), Kurz: lang.T("Probelauf"), Tresor: true}
-	if err := c.konto(q, &in.Account); err != nil {
-		return nil, err
-	}
 	if err := pruefeDatum("since", in.Since); err != nil {
 		return nil, err
 	}
-	if _, err := c.sortierKonten(in.Account); err != nil {
+	if err := c.kontenVon(q, &in.Account, c.sortierKonten); err != nil {
 		return nil, err
 	}
 	if in.Since != "" {
@@ -964,10 +991,7 @@ const (
 
 func ohneRegelPruefen(c *aufruf, in *ohneRegelIn) (*anfrage, error) {
 	q := &anfrage{Titel: lang.T("Nachsehen, für welche Absender im Posteingang keine Regel gilt?"), Kurz: lang.T("Absender ohne Regel angesehen"), Tresor: true}
-	if err := c.konto(q, &in.Account); err != nil {
-		return nil, err
-	}
-	if _, err := c.sortierKonten(in.Account); err != nil {
+	if err := c.kontenVon(q, &in.Account, c.sortierKonten); err != nil {
 		return nil, err
 	}
 	q.zeile(lang.T("Dabei"), lang.T("wird nichts verschoben"))
@@ -1088,10 +1112,7 @@ func (c *aufruf) sicherKonten(account string) ([]string, error) {
 
 func fetchPruefen(c *aufruf, in *fetchIn) (*anfrage, error) {
 	q := &anfrage{Titel: lang.T("Neue Mails vom Mailserver holen?"), Kurz: lang.T("Neue Mails geholt"), Tresor: true}
-	if err := c.konto(q, &in.Account); err != nil {
-		return nil, err
-	}
-	if _, err := c.sicherKonten(in.Account); err != nil {
+	if err := c.kontenVon(q, &in.Account, c.sicherKonten); err != nil {
 		return nil, err
 	}
 	q.zeile(lang.T("Dabei"), lang.T("wird auf dem Server nichts gelöscht"))

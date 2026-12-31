@@ -3,6 +3,7 @@ package agents
 import (
 	"context"
 	"slices"
+	"strings"
 	"sync"
 	"time"
 
@@ -34,9 +35,15 @@ type Call struct {
 	Details []Detail
 	Vault   string // what asks for the vault afterwards, „Windows Hello“ (vault.WillAsk); empty: nothing
 	Subject any    // what exactly it would change, for the approval page (Service.Subject); nil: the details say it all
+
+	// The mailboxes it is about: they have to be free, and an approval opens these alone. A call that names none is about all of the agent's.
+	Accounts []string
+	All      bool // the agent has no others
 }
 
-func (c Call) key() string { return c.Agent.ID + "\x00" + c.Tool + "\x00" + c.Args }
+func (c Call) key() string {
+	return c.Agent.ID + "\x00" + c.Tool + "\x00" + c.Args + "\x00" + strings.Join(c.Accounts, "\x00")
+}
 
 // How a call was let through or not, for the log.
 const (
@@ -141,6 +148,27 @@ func (s *Service) open(l Level, at time.Time) bool {
 	return u.IsZero() || s.c.Now().Before(u)
 }
 
+// free: is the toolset unlocked in every one of these mailboxes? Under s.mu.
+func (s *Service) free(a Agent, toolset string, accounts []string) bool {
+	return len(accounts) > 0 && !slices.ContainsFunc(accounts, func(k string) bool {
+		at, ok := s.unlocked[a.ID][toolset][k]
+		return !ok || !s.open(a.Level(toolset), at)
+	})
+}
+
+// unlock opens a toolset in these mailboxes. Under s.mu.
+func (s *Service) unlock(a Agent, toolset string, accounts []string, at time.Time) {
+	if s.unlocked[a.ID] == nil {
+		s.unlocked[a.ID] = map[string]map[string]time.Time{}
+	}
+	if s.unlocked[a.ID][toolset] == nil {
+		s.unlocked[a.ID][toolset] = map[string]time.Time{}
+	}
+	for _, k := range accounts {
+		s.unlocked[a.ID][toolset][k] = at
+	}
+}
+
 // Allowed says whether an agent may still use a toolset at all: asked again before a result leaves the program.
 func (s *Service) Allowed(id, toolset string) error {
 	s.mu.Lock()
@@ -175,8 +203,14 @@ func (s *Service) Ask(ctx context.Context, c Call) (*Grant, error) {
 		return nil, err
 	}
 	c.Agent = a
-	level := a.Level(c.Toolset)
-	if level == Free {
+	if len(c.Accounts) == 0 {
+		c.Accounts, c.All = a.Accounts, true
+	}
+	if slices.ContainsFunc(c.Accounts, func(k string) bool { return !slices.Contains(a.Accounts, k) }) { // taken from it since the call came in
+		s.mu.Unlock()
+		return nil, errChanged
+	}
+	if a.Level(c.Toolset) == Free {
 		s.mu.Unlock()
 		return &Grant{How: HowNoPasskey}, nil
 	}
@@ -188,7 +222,7 @@ func (s *Service) Ask(ctx context.Context, c Call) (*Grant, error) {
 		s.mu.Unlock()
 		return nil, err
 	}
-	if at, ok := s.unlocked[a.ID][c.Toolset]; ok && s.open(level, at) {
+	if s.free(a, c.Toolset, c.Accounts) {
 		s.mu.Unlock()
 		return &Grant{How: HowUnlocked}, nil
 	}
@@ -333,7 +367,7 @@ func (s *Service) close(which func(*request) bool, why *Error) {
 // --- Answers
 
 const (
-	AnswerFree = "free" // opens the free time
+	AnswerFree = "free" // opens the free time, in the mailboxes of the request
 	AnswerOnce = "once" // this one call
 	AnswerDeny = "deny"
 )
@@ -350,7 +384,8 @@ type RequestState struct {
 	ID       string   `json:"id"`
 	Agent    string   `json:"agent"`
 	AgentID  string   `json:"agentId"`
-	Accounts []string `json:"accounts"` // what is free afterwards is free in all of them
+	Accounts []string `json:"accounts"` // the mailboxes an approval opens (Call.Accounts)
+	All      bool     `json:"all"`      // Call.All
 	Tool     string   `json:"tool"`
 	Title    string   `json:"title"`
 	Reason   string   `json:"reason,omitempty"` // in the words of the agent
@@ -401,7 +436,7 @@ func (s *Service) Requests() []RequestState {
 		if err != nil {
 			continue
 		}
-		out = append(out, RequestState{ID: r.id, Agent: a.Name, AgentID: a.ID, Accounts: a.Accounts, Tool: r.call.Tool, Title: r.call.Title, Reason: r.call.Reason,
+		out = append(out, RequestState{ID: r.id, Agent: a.Name, AgentID: a.ID, Accounts: r.call.Accounts, All: r.call.All, Tool: r.call.Tool, Title: r.call.Title, Reason: r.call.Reason,
 			Details: append([]Detail{}, r.call.Details...), // never null: the page counts them
 			At:      r.at.UTC().Format(time.RFC3339), Until: r.at.Add(s.c.KeepOpen).UTC().Format(time.RFC3339), Waiting: r.waiting > 0,
 			Opens: opens(a, r.call.Toolset), Vault: r.call.Vault, Subject: r.call.Subject != nil})
@@ -514,14 +549,11 @@ func (s *Service) Answer(id, answer string) (Outcome, error) {
 			return nil, nil
 		}
 		now := s.c.Now()
-		if s.unlocked[a.ID] == nil {
-			s.unlocked[a.ID] = map[string]time.Time{}
-		}
 		for _, o := range shown {
-			s.unlocked[a.ID][o.Toolset] = now
+			s.unlock(a, o.Toolset, r.call.Accounts, now)
 		}
-		for _, x := range slices.Clone(s.requests) { // the others that it covers need no answer any more
-			if x.call.Agent.ID == a.ID && slices.ContainsFunc(shown, func(o Opens) bool { return o.Toolset == x.call.Toolset }) {
+		for _, x := range slices.Clone(s.requests) { // the others whose mailboxes are all free now need no answer any more
+			if x.call.Agent.ID == a.ID && s.free(a, x.call.Toolset, x.call.Accounts) {
 				s.approve(x, &Grant{How: HowUnlock, once: &shared{}})
 			}
 		}

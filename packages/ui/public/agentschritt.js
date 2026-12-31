@@ -9,9 +9,9 @@ export const WAHL_SCHRITT = 'suggest'
 
 /** When the passkey asks, for each choice */
 const FRAGT = {
-  read: 'Mail-Tools fragt dich danach, wenn der Agent zum ersten Mal liest. Dann ist Lesen eine Stunde frei.',
-  suggest: 'Mail-Tools fragt dich danach, wenn der Agent zum ersten Mal liest, und dann vor jeder einzelnen Änderung.',
-  hour: 'Mail-Tools fragt dich danach einmal, dann arbeitet der Agent eine Stunde frei.',
+  read: 'Mail-Tools fragt dich danach, wenn der Agent zum ersten Mal in einem Postfach liest. Dann ist Lesen dort eine Stunde frei.',
+  suggest: 'Mail-Tools fragt dich danach, wenn der Agent zum ersten Mal in einem Postfach liest, und dann vor jeder einzelnen Änderung.',
+  hour: 'Mail-Tools fragt dich danach, wenn der Agent zum ersten Mal in ein Postfach möchte. Dann arbeitet er dort eine Stunde frei.',
   '': 'Mail-Tools fragt dich danach, wenn der Agent etwas möchte, das gerade nicht frei ist.',
 }
 

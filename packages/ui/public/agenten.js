@@ -187,7 +187,7 @@ const einzeln = new Set() // agents whose „Im Einzelnen“ is open: the sheets
 function agentBlatt(a) {
   const ohne = a.noPasskey
   const wirkt = t => (ohne && t.level !== 'off' ? 'free' : t.level)
-  const freie = a.toolsets.filter(t => t.open)
+  const freie = a.toolsets.flatMap(t => (t.free ?? []).map(f => ({ key: t.key, ...f }))) // a toolset may be free in some mailboxes only, and in each until another time
   const ungefragt = a.toolsets.filter(t => wirkt(t) === 'free')
   const gruppe = key => daten.toolsets.find(t => t.key === key)
   const namenVon = liste => new Intl.ListFormat('de').format(liste.map(t => `„${gruppe(t.key).label}“`))
@@ -225,9 +225,10 @@ function agentBlatt(a) {
   }), '')
   sperren.dataset.rolle = 'sperren'
   const bis = t => (t.until ? ` bis ${uhrzeit(t.until)}` : ', bis Mail-Tools endet')
-  const freiText = [...new Set(freie.map(bis))].map((zeit) => {
-    const liste = freie.filter(t => bis(t) === zeit)
-    return `${namenVon(liste)} ${liste.length === 1 ? 'ist' : 'sind'} frei${zeit}`
+  const wo = t => (t.accounts.length === a.accounts.length ? '' : ` in ${new Intl.ListFormat('de').format(t.accounts.map(kontoName))}`)
+  const freiText = [...new Set(freie.map(t => wo(t) + bis(t)))].map((gleich) => {
+    const liste = freie.filter(t => wo(t) + bis(t) === gleich)
+    return `${namenVon(liste)} ${liste.length === 1 ? 'ist' : 'sind'}${wo(liste[0])} frei${bis(liste[0])}`
   }).join('; ')
 
   const mehr = mehrMenue(`Mehr zu ${a.name}`, () => [

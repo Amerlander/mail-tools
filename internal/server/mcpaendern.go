@@ -321,6 +321,14 @@ func (c *aufruf) regelKonto(account string) error {
 	return nil
 }
 
+// regelKonten: the mailboxes a change of a rule is about, by the account it is for, before and after (empty: every one).
+func (c *aufruf) regelKonten(accounts ...string) []string {
+	if slices.Contains(accounts, "") {
+		return c.scope.Accounts()
+	}
+	return slices.Compact(accounts)
+}
+
 func (c *aufruf) bedingungen(in []conditionIn) ([]rules.Condition, error) {
 	var out []rules.Condition
 	for _, x := range in {
@@ -494,7 +502,7 @@ func newRulePruefen(c *aufruf, in *newRuleIn) (*anfrage, error) {
 		titel, konkret = lang.T("Neue Regel mit neuem Ordner speichern?"), []any{o, *o.New}
 	}
 	return &anfrage{Titel: titel, Kurz: lang.T("Neue Regel: ") + c.s.regelText(r) + zusatz(plan.Folder, in.AlsoThere),
-		Tresor: ortNeu(nil, r, in.AlsoThere), konkret: konkretAuchDa(konkret, in.AlsoThere)}, nil
+		Tresor: ortNeu(nil, r, in.AlsoThere), konkret: konkretAuchDa(konkret, in.AlsoThere), konten: c.regelKonten(in.Account)}, nil
 }
 
 func (in newRuleIn) rule(c *aufruf) (rules.OwnRule, error) {
@@ -658,7 +666,7 @@ func changeRulePruefen(c *aufruf, in *changeRuleIn) (*anfrage, error) {
 		titel = lang.T("Regel ändern und neuen Ordner anlegen?")
 	}
 	return &anfrage{Titel: titel, Kurz: lang.T("Regel ändern: ") + c.s.regelText(neu) + zusatz(plan.Folder, in.AlsoThere),
-		Tresor: ortNeu(r, neu, in.AlsoThere), konkret: konkretAuchDa(konkreteRegel(plan), in.AlsoThere)}, nil
+		Tresor: ortNeu(r, neu, in.AlsoThere), konkret: konkretAuchDa(konkreteRegel(plan), in.AlsoThere), konten: c.regelKonten(r.Account, o.Account)}, nil
 }
 
 var errRegelAnders = errors.New("The user changed or deleted this rule in the meantime, so nothing was done. Look at it with list_rules and make a new call if it is still needed.")
@@ -695,7 +703,8 @@ func toolChangeRule(ctx context.Context, c *aufruf, _ changeRuleIn) (any, error)
 }
 
 func deleteRulePruefen(c *aufruf, in *deleteRuleIn) (*anfrage, error) {
-	if _, err := c.eigeneRegel(&in.ID); err != nil {
+	r, err := c.eigeneRegel(&in.ID)
+	if err != nil {
 		return nil, err
 	}
 	plan, err := c.s.Rules().PlanDelete(in.ID)
@@ -703,7 +712,7 @@ func deleteRulePruefen(c *aufruf, in *deleteRuleIn) (*anfrage, error) {
 		return nil, err
 	}
 	c.antrag = &regelAntrag{change: plan}
-	return &anfrage{Titel: lang.T("Regel löschen?"), Kurz: lang.T("Regel löschen: ") + c.s.fassungText(plan.Before), konkret: konkreteRegel(plan)}, nil
+	return &anfrage{Titel: lang.T("Regel löschen?"), Kurz: lang.T("Regel löschen: ") + c.s.fassungText(plan.Before), konkret: konkreteRegel(plan), konten: c.regelKonten(r.Account)}, nil
 }
 
 func toolDeleteRule(_ context.Context, c *aufruf, in deleteRuleIn) (any, error) {
@@ -731,6 +740,7 @@ func applyPruefen(c *aufruf, in *applyIn) (*anfrage, error) {
 	if d == nil {
 		return nil, errProbelauf
 	}
+	q := &anfrage{Tresor: true}
 	n, konten := 0, []string{}
 	for _, name := range d.names {
 		if !c.scope.Account(name) {
@@ -738,6 +748,7 @@ func applyPruefen(c *aufruf, in *applyIn) (*anfrage, error) {
 		}
 		if m := d.plans[name].Moved; m > 0 {
 			n += m
+			q.konten = append(q.konten, name)
 			konten = append(konten, fmt.Sprintf("%s (%s)", c.s.kontoName(name), zahl(m)))
 		}
 	}
@@ -748,7 +759,7 @@ func applyPruefen(c *aufruf, in *applyIn) (*anfrage, error) {
 		return nil, fuerAgenten(err)
 	}
 	c.antrag = &verschiebeAntrag{c.agent.ID, d.id}
-	q := &anfrage{Titel: lang.T("%s verschieben?", mailsZahl(n)), Kurz: lang.T("%s verschieben", mailsZahl(n)), Tresor: true}
+	q.Titel, q.Kurz = lang.T("%s verschieben?", mailsZahl(n)), lang.T("%s verschieben", mailsZahl(n))
 	q.postfaecher(konten, len(c.scope.Accounts()))
 	q.zeile(lang.T("Probelauf"), d.expiresAt.Local().Format(lang.T("gültig bis 15:04 Uhr")))
 	return q, nil
@@ -873,7 +884,7 @@ func (s *server) laufKonten(runs []agents.Run) string {
 // --- Earlier runs
 
 type runsIn struct {
-	Account string `json:"account,omitempty" jsonschema:"only this account (name from list_accounts)"`
+	Account string `json:"account,omitempty" jsonschema:"only this account (name from list_accounts). Left out: all of yours, and the user has to approve each"`
 	Offset  int    `json:"offset,omitempty" jsonschema:"skip this many, for the next page"`
 }
 

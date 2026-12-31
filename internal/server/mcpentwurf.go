@@ -146,11 +146,11 @@ func (c *aufruf) entwurfAnfrage(a *entwurfAntrag) (*anfrage, error) {
 	if c.s.drafts.File == "" {
 		return nil, errors.New("This Mail-Tools cannot write drafts.")
 	}
+	konten := []string{a.account}
+	if a.bisher != nil && a.bisher.Account != a.account {
+		konten = append(konten, a.bisher.Account)
+	}
 	if !envPassword() {
-		konten := []string{a.account}
-		if a.bisher != nil && a.bisher.Account != a.account {
-			konten = append(konten, a.bisher.Account)
-		}
 		missing, err := c.s.Vault.Missing(konten)
 		if err != nil {
 			return nil, err
@@ -160,7 +160,7 @@ func (c *aufruf) entwurfAnfrage(a *entwurfAntrag) (*anfrage, error) {
 		}
 	}
 	c.antrag = a
-	q := &anfrage{Titel: lang.T("Neue Mail als Entwurf ablegen?"), Kurz: entwurfText(a), Tresor: true, konkret: []any{a.account, a.draft}}
+	q := &anfrage{Titel: lang.T("Neue Mail als Entwurf ablegen?"), Kurz: entwurfText(a), Tresor: true, konkret: []any{a.account, a.draft}, konten: konten}
 	switch {
 	case a.bisher != nil:
 		q.Titel, q.konkret = lang.T("Entwurf ändern?"), []any{a.account, a.draft, a.bisher.Key, a.bisher.Version}

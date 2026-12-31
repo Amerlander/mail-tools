@@ -879,13 +879,13 @@ rules and sort by them. They never send or delete a mail. Off by default.
 - **New rules:** `senders_without_rule` gives an agent in one call who sent the mails no rule applies to, with their number and a few subjects. Mails that stay for
   another reason (a group switched off, a star) are not in it, nor are senders the owner has hidden on the overview. People the owner has written to from the agent's accounts are left out
   and only counted; before the first backup nobody can tell who they are, so there they are in it. The list the assistant works with leaves them out as well, unless it looks for one of them.
-- **One choice per agent** says what it may do. It can be changed at any time, and an approval for reading lasts one hour in each:
+- **One choice per agent** says what it may do. It can be changed at any time, and an approval for reading lasts one hour in each, in the mailboxes the agent asked for:
 
   | Choice | Search and read | Drafts, rules, sorting |
   | --- | --- | --- |
   | „Nur lesen“ | passkey, then free for 1 hour | off |
   | „Vorschlagen“ (recommended) | passkey, then free for 1 hour | passkey for each single change, which the approval page shows first |
-  | „Eine Stunde frei arbeiten“ | one approval opens everything for 1 hour | opened by the same approval |
+  | „Eine Stunde frei arbeiten“ | one approval opens everything in these mailboxes for 1 hour | opened by the same approval |
 
   The choices are `Choices` in `internal/agents`. An agent whose levels are none of them shows „Eigene Einstellung“ with what holds. So do agents from before
   the choices with one hour for everything: they still ask twice, once for reading and once for the first change (`oneApproval` in `agents.json` is the
@@ -902,10 +902,17 @@ rules and sort by them. They never send or delete a mail. Off by default.
 - **Searching:** `search_mails` has to name the mailboxes it searches (`accounts`), and takes up to ten searches at once (`queries`), of which a mail has to fit one (`search.Params.AnyOf`), and a period.
   The approval page shows each mailbox and each search for itself, how many of the agent's mailboxes those are („2 von 6“, „alle 6“), and the period or that there is none („ohne Grenze“).
   Mailboxes that are closed to the agent stand there greyed with a no-entry sign („Gesperrt“), at every request that is about mailboxes, with a link to the dialog that opens them. The agent learns nothing of them. When its mailboxes change, its open
-  requests end and it is told to ask anew. „Mit Passkey freigeben“ still opens reading in all
-  mailboxes of the agent, which the sentence above the buttons says.
+  requests end and it is told to ask anew.
+- **An approval opens the mailboxes of its request and no others.** For any other the agent asks anew; the sentence above the buttons says which they are. Every tool says which mailboxes a call is about (`anfrage.konten` in `internal/server/mcp.go`,
+  `Call.Accounts` in `internal/agents`), and the call goes through without asking only if all of them are free. The rule:
+  - a call that names a mailbox, a mail, a run or a draft is about the mailbox of that (a draft that moves: about both);
+  - one that names none is about all it would look into: `list_rules`, `list_folders`, `preview_rule` and `list_runs` about all mailboxes of the agent, `dry_run` and `senders_without_rule` about those sorted on the server, `fetch_new_mails` about those that are backed up,
+    `dry_run_mails` about those of the dry run, `apply_dry_run` about those in which mails would move. The agent is told to name the mailbox, so that it need not ask for all;
+  - a change of a rule is about the mailbox the rule is for, before and after the change, and a rule for all mailboxes about all.
+
+  Each mailbox counts its own time from its approval, and „Einstellungen › Programm“ says which are free until when. A mailbox taken from the agent and given back asks again.
 - **Approving:** a notification opens the page „Anfragen von Agenten“ with what the agent wants. „Mit Passkey freigeben“ opens the
-  toolset for its time, „Nur dieses Mal“ approves this one request, „Ablehnen …“ refuses it. A call waits for 3 minutes; an approval that comes
+  toolset for its time in the mailboxes of the request, „Nur dieses Mal“ approves this one request, „Ablehnen …“ refuses it. A call waits for 3 minutes; an approval that comes
   later counts for the same request for 15 minutes.
   - Every tool takes a `reason`: why the agent needs the call. Page and notification show it as the words of the agent. It is not in the log, because it may come out of a mail.
   - „Ablehnen …“ asks what the agent should know, and can decline its other open requests as well. The agent gets the note as the answer to its call, or with its next try if it no longer waits.

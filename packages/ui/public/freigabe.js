@@ -21,14 +21,17 @@ let stoerung = false
 
 const liste = namen => new Intl.ListFormat('de').format(namen)
 
-/** What „Mit Passkey freigeben“ opens and for how long, in a sentence */
+/** What „Mit Passkey freigeben“ opens, for how long and in which mailboxes: those of the request, which stand above if they are more than two */
 function satz(q) {
   if (!q.opens.length) return 'Die Freigabe gilt nur für diese eine Anfrage. Beim nächsten Mal fragt der Agent wieder.'
   const teile = Object.entries(FREI).map(([stufe, text]) => [q.opens.filter(o => o.level === stufe), text]).filter(([l]) => l.length)
     .map(([l, text]) => `${liste(l.map(o => `„${o.label}“`))} ${text}`)
   const konten = q.accounts.map(kontoName)
-  const wo = konten.length === 1 ? `im Postfach ${konten[0]}` : konten.length === 2 ? `in den Postfächern ${liste(konten)}` : `in allen ${zahl(konten.length)} Postfächern dieses Agenten`
-  return `„Mit Passkey freigeben“ macht für ${q.agent} ${liste(teile)}, ${wo}. „Nur dieses Mal“ gilt allein für diese Anfrage.`
+  const wo = konten.length === 1 ? `im Postfach ${konten[0]}` : konten.length === 2 ? `in den Postfächern ${liste(konten)}`
+    : q.all ? `in allen ${zahl(konten.length)} Postfächern dieses Agenten` : `in den ${zahl(konten.length)} Postfächern oben`
+  const einmal = '„Nur dieses Mal“ gilt allein für diese Anfrage.'
+  return q.all ? `„Mit Passkey freigeben“ macht für ${q.agent} ${liste(teile)}, ${wo}. ${einmal}`
+    : `„Mit Passkey freigeben“ macht für ${q.agent} ${liste(teile)}, aber nur ${wo}. Für jedes andere fragt ${q.agent} neu. ${einmal}`
 }
 
 /**

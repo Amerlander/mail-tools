@@ -63,6 +63,7 @@ Not part of this plan: that the interface itself asks for the passkey before mov
   which the next point rules out for levels set one by one: the owner chooses it knowingly, it needs the passkey, and the approval page names all that it opens.
 - **Two separate unlocks per agent,** one for reading and drafts, one for changes. Otherwise a passkey given for a search would also allow
   an hour of moving mails. The first change therefore asks again and shows its content.
+- **Since then: an unlock is for the mailboxes of the request,** no longer for all of the agent (`docs/program.md` “Agents”). The page offers no choice between these and all (owner).
 - **Different times within one unlock:** each toolset counts its own time from the approval. A toolset set to *every time* neither opens
   the others nor is opened by them. The approval page names what it opens and for how long.
 - **Without a passkey:** none has to be set up (owner). A switch per agent, „Ohne Passkey“, turns it off for all its toolsets. The page

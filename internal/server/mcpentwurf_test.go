@@ -173,7 +173,7 @@ func TestAgentEntwurfAendern(t *testing.T) {
 		}
 		return q, inhalt["entwurf"].(map[string]any), jsonOf(t, stringBytes(a.text))
 	}
-	id := mails(f.ok(cs, "search_mails", map[string]any{"query": "Wann kommt"}))[0]["id"]
+	id := mails(f.ok(cs, "search_mails", f.nach("Wann kommt")))[0]["id"]
 	_, _, out := tu("draft_reply", map[string]any{"id": id, "text": "Morgen."})
 	key := out["draft_id"]
 	q, e, out := tu("change_draft", map[string]any{"id": key, "text": "Guten Tag,\n\nam Freitag.", "cc": []string{"dora@example.org"}})
@@ -194,7 +194,7 @@ func TestAgentEntwurfAendern(t *testing.T) {
 
 	// By the id the search gives it
 	f.sichern()
-	id = mails(f.ok(cs, "search_mails", map[string]any{"query": "Freitag"}))[0]["id"]
+	id = mails(f.ok(cs, "search_mails", f.nach("Freitag")))[0]["id"]
 	tu("change_draft", map[string]any{"id": id, "cc": []string{}, "subject": "Re: Kacheln für Carla"})
 	if l = f.entwuerfe("Entwürfe"); len(l) != 1 || l[0].Cc != nil || l[0].Subject != "Re: Kacheln für Carla" || !strings.HasPrefix(l[0].Text, "Guten Tag,") {
 		t.Errorf("by the id of the search: %d", len(l))

@@ -243,6 +243,73 @@ func TestChoiceLoosens(t *testing.T) {
 	}
 }
 
+// An approval opens the mailboxes of its request and no others, in every toolset it opens.
+func TestUnlockByMailbox(t *testing.T) {
+	f := start(t)
+	f.passkey()
+	n := f.signed(f.s.Add(Change{Name: ptr("Claude Code"), Accounts: &[]string{"info", "privat", "verein"}, Choice: ptr("hour")})).(NewAgent)
+	a, _ := f.s.Authenticate(n.Token)
+	at := func(toolset, args string, accounts ...string) Call {
+		c := in(a, toolset, args)
+		c.Accounts = accounts
+		return c
+	}
+	expect := func(what, how string, c Call) {
+		t.Helper()
+		if h := f.how(c); h != how {
+			t.Errorf("%s: %s", what, h)
+		}
+		for _, r := range f.s.Requests() {
+			f.s.Deny(r.ID, "", false)
+		}
+	}
+	first, covered, other := f.ask(at("read", "1", "info", "privat")), f.ask(at("read", "2", "privat")), make(chan answer)
+	f.open(2)
+	other = f.ask(at("read", "1", "verein")) // the same arguments, another mailbox: another request
+	rs := f.open(3)
+	i := slices.IndexFunc(rs, func(r RequestState) bool { return len(r.Accounts) == 2 })
+	if i < 0 || !slices.Equal(rs[i].Accounts, []string{"info", "privat"}) || rs[i].All {
+		t.Fatalf("the requests: %+v", rs)
+	}
+	f.signed(f.s.Answer(rs[i].ID, AnswerFree))
+	for _, ch := range []chan answer{first, covered} {
+		if x := <-ch; x.err != nil || x.g.How != HowUnlock {
+			t.Errorf("covered by the approval: %+v", x)
+		}
+	}
+	if r := f.open(1)[0]; !slices.Equal(r.Accounts, []string{"verein"}) {
+		t.Errorf("still open: %+v", r)
+	}
+	f.s.Deny(f.open(1)[0].ID, "", false)
+	if x := <-other; x.err != errDenied {
+		t.Errorf("the mailbox nobody approved: %+v", x)
+	}
+	expect("one of them", HowUnlocked, at("read", "3", "info"))
+	expect("sorting there", HowUnlocked, at("sort", "3", "privat"))
+	expect("another one", HowTimeout, at("read", "3", "verein"))
+	expect("one more", HowTimeout, at("read", "3", "info", "verein"))
+	expect("none named is all", HowTimeout, at("read", "3"))
+
+	f.later(30 * 60e9)
+	f.how(at("read", "4", "verein"))
+	f.free()
+	expect("all of them, approved one after the other", HowUnlocked, at("read", "5"))
+	if l := f.state(a.ID).Toolsets[0].Free; len(l) != 2 || !slices.Equal(l[0].Accounts, []string{"verein"}) || !slices.Equal(l[1].Accounts, []string{"info", "privat"}) || l[0].Until <= l[1].Until {
+		t.Errorf("free times: %+v", l)
+	}
+	f.later(31 * 60e9)
+	expect("each for its own time", HowTimeout, at("read", "6", "info"))
+	expect("the later one", HowUnlocked, at("read", "6", "verein"))
+
+	// Taken from the agent and given back: it asks again
+	f.signed(f.s.Update(a.ID, Change{Accounts: &[]string{"info"}}))
+	if _, err := f.s.Ask(t.Context(), at("read", "7", "verein")); err != errChanged {
+		t.Errorf("a mailbox it no longer has: %v", err)
+	}
+	f.signed(f.s.Update(a.ID, Change{Accounts: &[]string{"info", "verein"}}))
+	expect("given back", HowTimeout, at("read", "7", "verein"))
+}
+
 // Stricter while an hour runs: it ends at once for what is to ask every time. A single level changed makes settings of its own.
 func TestLeavingAChoice(t *testing.T) {
 	f := start(t)

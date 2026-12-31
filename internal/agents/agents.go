@@ -63,7 +63,8 @@ func (l Level) until(at time.Time) time.Time {
 	return time.Time{}
 }
 
-// Toolset is a group of tools with one level. An approval for one opens the others with the same Unlock, each for its own time.
+// Toolset is a group of tools with one level. An approval for one opens the others with the same Unlock, each for its own time and all of
+// them only in the mailboxes the request was about.
 type Toolset struct {
 	Key    string    `json:"key"`
 	Label  lang.Text `json:"label"`
@@ -93,13 +94,13 @@ type Choice struct {
 
 // Choices from the strictest to the loosest.
 var Choices = []Choice{
-	{Key: "read", Label: "Nur lesen", Hint: "Suchen, lesen und Probeläufe machen. Keine Entwürfe, keine Änderungen. Den Passkey braucht er einmal, dann liest er eine Stunde frei.",
+	{Key: "read", Label: "Nur lesen", Hint: "Suchen, lesen und Probeläufe machen. Keine Entwürfe, keine Änderungen. Nach einer Freigabe mit dem Passkey liest er eine Stunde frei, in den Postfächern, nach denen er gefragt hat.",
 		Levels: map[string]Level{"read": Hour, "drafts": Off, "rules": Off, "sort": Off}},
 	{Key: "suggest", Label: "Vorschlagen", Recommended: true,
-		Hint:   "Auch Entwürfe schreiben, Regeln ändern und sortieren. Jede Änderung siehst du vorher und gibst sie einzeln mit dem Passkey frei. Lesen darf er nach einer Freigabe eine Stunde.",
+		Hint:   "Auch Entwürfe schreiben, Regeln ändern und sortieren. Jede Änderung siehst du vorher und gibst sie einzeln mit dem Passkey frei. Lesen darf er nach einer Freigabe eine Stunde, in den Postfächern, nach denen er gefragt hat.",
 		Levels: map[string]Level{"read": Hour, "drafts": Always, "rules": Always, "sort": Always}},
 	{Key: "hour", Label: "Eine Stunde frei arbeiten",
-		Hint:   "Alles nach einer einzigen Freigabe mit dem Passkey, auch Mails verschieben, ohne dass du jede Änderung vorher siehst. Nach einer Stunde fragt er wieder.",
+		Hint:   "Alles nach einer einzigen Freigabe mit dem Passkey, auch Mails verschieben, ohne dass du jede Änderung vorher siehst. Nach einer Stunde fragt er wieder, für ein weiteres Postfach sofort.",
 		Levels: map[string]Level{"read": Hour, "drafts": Hour, "rules": Hour, "sort": Hour}, OneApproval: true},
 }
 
@@ -206,8 +207,8 @@ type Service struct {
 	c  Config
 	mu sync.Mutex // the files and everything below
 
-	unlocked map[string]map[string]time.Time // agent -> toolset -> approved at
-	kept     map[string]approval             // requests answered after the call had stopped waiting: approved once, or declined with a note
+	unlocked map[string]map[string]map[string]time.Time // agent -> toolset -> mailbox -> approved at
+	kept     map[string]approval                        // requests answered after the call had stopped waiting: approved once, or declined with a note
 	requests []*request
 	pending  map[string]*pending // signatures asked for
 
@@ -237,7 +238,7 @@ func New(c Config) *Service {
 	if c.KeyName == "" {
 		c.KeyName = "Mail-Tools"
 	}
-	return &Service{c: c, unlocked: map[string]map[string]time.Time{}, kept: map[string]approval{}, pending: map[string]*pending{},
+	return &Service{c: c, unlocked: map[string]map[string]map[string]time.Time{}, kept: map[string]approval{}, pending: map[string]*pending{},
 		log: callLog{file: filepath.Join(c.Dir, "agents-log.jsonl")}}
 }
 
@@ -625,9 +626,9 @@ func (s *Service) settle(before, after Agent) {
 		if old == now {
 			continue
 		}
-		if at, ok := s.unlocked[after.ID][t.Key]; ok && (!s.open(old, at) || !now.timed() || now.rank() > old.rank()) {
-			delete(s.unlocked[after.ID], t.Key)
-		}
+		maps.DeleteFunc(s.unlocked[after.ID][t.Key], func(_ string, at time.Time) bool {
+			return !s.open(old, at) || !now.timed() || now.rank() > old.rank()
+		})
 		if now == Off || now == Free { // nothing left to answer; a waiting call looks again
 			s.close(func(r *request) bool { return r.call.Agent.ID == after.ID && r.call.Toolset == t.Key }, errChanged)
 		}
@@ -635,6 +636,9 @@ func (s *Service) settle(before, after Agent) {
 	if !slices.Equal(before.Accounts, after.Accounts) { // what an open request shows may no longer be true
 		s.close(func(r *request) bool { return r.call.Agent.ID == after.ID }, errChanged)
 		s.dropKept(after.ID)
+		for _, open := range s.unlocked[after.ID] { // a mailbox taken from it asks again, should it come back
+			maps.DeleteFunc(open, func(k string, _ time.Time) bool { return !slices.Contains(after.Accounts, k) })
+		}
 	}
 }
 
@@ -683,10 +687,36 @@ func (s *Service) dropKept(id string) {
 // --- What the page shows
 
 type ToolsetState struct {
-	Key   string `json:"key"`
-	Level Level  `json:"level"`           // as set, also while NoPasskey overrides it
-	Open  bool   `json:"open,omitempty"`  // approved and still free
-	Until string `json:"until,omitempty"` // until then; empty with Open: until Mail-Tools closes
+	Key   string     `json:"key"`
+	Level Level      `json:"level"`          // as set, also while NoPasskey overrides it
+	Free  []FreeTime `json:"free,omitempty"` // approved and still free, those that end last first
+}
+
+// FreeTime of a toolset. Mailboxes approved at different times have one each.
+type FreeTime struct {
+	Accounts []string `json:"accounts"`
+	Until    string   `json:"until,omitempty"` // empty: until Mail-Tools closes
+}
+
+// freeTimes of a toolset. Under s.mu.
+func (s *Service) freeTimes(a Agent, toolset string) []FreeTime {
+	out, l := []FreeTime{}, a.Level(toolset)
+	for _, k := range a.Accounts {
+		if !s.free(a, toolset, []string{k}) {
+			continue
+		}
+		until := ""
+		if u := l.until(s.unlocked[a.ID][toolset][k]); !u.IsZero() {
+			until = u.UTC().Format(time.RFC3339)
+		}
+		i := slices.IndexFunc(out, func(f FreeTime) bool { return f.Until == until })
+		if i < 0 {
+			i, out = len(out), append(out, FreeTime{Until: until})
+		}
+		out[i].Accounts = append(out[i].Accounts, k)
+	}
+	slices.SortStableFunc(out, func(x, y FreeTime) int { return strings.Compare(y.Until, x.Until) })
+	return out
 }
 
 type AgentState struct {
@@ -735,14 +765,7 @@ func (s *Service) State() (State, error) {
 		o := AgentState{ID: a.ID, Name: a.Name, CreatedAt: a.CreatedAt, Accounts: a.Accounts, Choice: a.Choice(), NoPasskey: a.NoPasskey, Apart: a.apart(), LastCall: last[a.ID],
 			Blocked: len(keys.Passkeys) == 0 && a.needsPasskey(), Connected: a.ConnectedAt != "" || last[a.ID] != ""}
 		for _, t := range Toolsets {
-			ts := ToolsetState{Key: t.Key, Level: a.set(t.Key)}
-			if at, ok := s.unlocked[a.ID][t.Key]; ok && s.open(a.Level(t.Key), at) {
-				ts.Open = true
-				if u := a.Level(t.Key).until(at); !u.IsZero() {
-					ts.Until = u.UTC().Format(time.RFC3339)
-				}
-			}
-			o.Toolsets = append(o.Toolsets, ts)
+			o.Toolsets = append(o.Toolsets, ToolsetState{Key: t.Key, Level: a.set(t.Key), Free: s.freeTimes(a, t.Key)})
 		}
 		st.Agents = append(st.Agents, o)
 	}
