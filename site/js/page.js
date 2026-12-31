@@ -1,8 +1,7 @@
 // The page around the film: words, scrolling, and what one can press.
 import { World } from './world.js'
-import { Film, END, STEPS, placeAt, TIDY, HOME, FIND } from './film.js'
-import { clamp, lerp, span, smooth, inOut, light, project, add } from './math.js'
-import { PLINTH } from './world.js'
+import { Film, END, STEPS, placeAt, TIDY } from './film.js'
+import { clamp, lerp, span, smooth, inOut, light } from './math.js'
 import { FOLDERS, MAILS, NINA, TOTAL, YEARS, LETTER, REPLY as ANSWER, search, marked } from './mails.js'
 import { DE, SAY, PICKS, GOES } from './words.js'
 
@@ -272,7 +271,7 @@ function tick(now) {
     const r = el.getBoundingClientRect(), p = end ? span(at - END, .42, .72) : smooth(film.intro, .12, .9), leave = end ? 0 : at
     state.titles.push({ el, at: [r.left, r.top - leave * view[1] * .3], z: +el.dataset.gl, ink: PALE.map(v => v ** .4545), show: p, gone: end ? 0 : smooth(at, .34, .56) })
   }
-  world.render(state); name()
+  world.render(state)
   if (still) canvas.classList.remove('change')
   counter()
   // a slower computer gets a simpler picture, not a slower one, and stills where even that is too much
@@ -319,22 +318,10 @@ function follow(goal) {
   root.classList.toggle('filming', scrollY < paperTop - view[1] * .35)
   // the bar takes the colour of what lies under it
   const inPaper = paperTop - 40 <= scrollY && tops.at(-1)[0] - 40 > scrollY
-  const now = inPaper ? 'paper' : at < 2.34 ? 'night' : at < 3.5 ? 'day' : at < 6.95 ? 'vault' : at < END ? 'gold' : 'fir'
+  const now = inPaper ? 'paper' : at < 2.34 ? 'night' : at < 3.58 ? 'day' : at < 6.95 ? 'vault' : at < END ? 'gold' : 'fir'
   if (now !== tone) { tone = now; document.body.dataset.tone = now }
   if (film) { typing(at); if (step !== TIDY) reset() }
   tour()
-}
-// which of the two is the original and which the copy, said beside them
-const tags = [[$('#tag-original'), () => add(PLINTH, [0, .1, .8])], [$('#tag-copy'), () => add(film.copyAt, [0, 1, 0])]]
-function name() {
-  const on = step === HOME && T > 4.02 && T < 4.7
-  for (const [el, where] of tags) {
-    el.classList.toggle('on', on)
-    if (T < 3.8 || T > 5) continue
-    const [x, y] = project(world.vp, where())
-    const half = el.offsetWidth / 2 + 10
-    el.style.left = clamp((x + 1) / 2 * view[0], half, view[0] - half - 34) + 'px'; el.style.top = (1 - y) / 2 * view[1] + 'px'
-  }
 }
 
 // whoever gets into a text with the keyboard that is not on the picture yet is taken there
@@ -384,6 +371,9 @@ function look(query) {
   }
 }
 field.addEventListener('input', () => { askedBy = true; look(field.value) })
+// one types over the word the page has typed; the key for the search puts the keyboard of a phone away, so that one sees the letters
+field.addEventListener('focus', () => setTimeout(() => { if (!askedBy) field.select() }))
+field.addEventListener('keydown', e => { if (e.key === 'Enter') field.blur() })
 $$('[data-try]').forEach(b => b.addEventListener('click', () => { askedBy = true; field.value = b.textContent; look(field.value); field.focus({ preventScroll: true }) }))
 // until somebody types, the page does
 function typing(at) {

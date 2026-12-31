@@ -144,13 +144,32 @@ the program file, `packages/ui/public/lizenzen.txt`. After a change of `go.mod`:
 JavaScript without a build or a library; `.github/workflows/pages.yml` publishes the folder when it changes on `main`. To look at it, serve the
 folder with any static web server, such as `python -m http.server -d site 4860`; opened as a file it shows only its pictures.
 
-The page is one continuous film that follows the scroll position, drawn live with WebGL2:
+The page begins with a film, drawn live with WebGL2, that tells in six steps what Mail-Tools is: a clean inbox, and an archive of all mails that belongs to the reader.
+
+| Step | In `index.html` | Shows |
+| --- | --- | --- |
+| 1 | `#top` | the flood; one letter is yellow, the one from Nina |
+| 2 | `#look` | the dry run: the letters line up and get their stamps |
+| 3 | `#sort` | the tidy shelf, with the button that takes the run back |
+| 4 | `#copy` | only the archive, filling year by year. That these are copies is said by the text, and there is only one yellow letter in the picture |
+| 5 | `#find` | the search, which one can try |
+| 6 | `#file` | the letter as a file, `.eml` and `.md` |
+
+An ordinary page follows: what happens to every new mail and the choice for each mailbox, the check of the backup, the AI (which is not in the film), and the rest. The film comes
+back once at the end („One mail left. Go and answer Nina.“).
+
+The page stops at the steps itself (`js/page.js`), without the browser's scroll snapping, which jumped back after slow swipes and pulled the page up further down:
+
+- One swipe, one stroke on the touchpad, one flick of the wheel or one key is one step, however long it glides on. The next one counts only once the film has arrived.
+- Turning back is possible at any time, and the dots at the edge lead anywhere.
+- Between two steps the film runs at its own pace, never on the finger. `SCRIPT` in `js/film.js` says which second shows which place in it, `STEPS` where it stops.
+
 
 | File | Holds |
 | --- | --- |
 | `index.html`, `js/words.js` | the English texts, the German ones; in `js/words.js` also the mails and rules one can try („You can always see why …“) |
-| `js/page.js` | scrolling, texts, the search, the Undo button, the rule of a mail, the tour of the program |
-| `js/film.js` | the camera, the light and the way of the letters, all from the place in the film (`SHOTS`, `LIGHTS`) |
+| `js/page.js` | the steps and the scrolling, texts, the search, the Undo button, the choice for each mailbox, the rule of a mail, the tour of the program |
+| `js/film.js` | the camera, the light and the way of the letters, all from the place in the film (`SCRIPT`, `SHOTS`, `LIGHTS`) |
 | `js/world.js`, `js/shaders.js` | the renderer: letters, shelf, archive, shadows, depth of field |
 | `js/mails.js` | the invented senders and mails; the search runs over them |
 
@@ -158,9 +177,9 @@ The program uses the last two rows and `js/math.js` as well, for its opening fil
 away from it. After a change to the renderer look at both.
 
 `?lang=de` or `?lang=en` picks the language, `?level=0` to `3` pins the quality of the picture (0 is the best) that otherwise adapts to the
-computer. With reduced motion, after the pause button, or on a computer that is too slow for it, the film becomes stills; without WebGL2 or JavaScript the pictures
-`img/top.jpg` and following stand for it (`-tall` for phones). They are screenshots of the film without its texts and need
-taking again when a scene changes.
+computer. With reduced motion, after the pause button, or on a computer that is too slow for it, the steps become stills; without WebGL2 or JavaScript the pictures
+`img/top.jpg` and following stand for it, one for each step and `download.jpg` for the end (`-tall` for phones). They are screenshots of the film without its texts, in English, 1600 × 1000 and
+720 × 1410, and need taking again when a scene changes. `share.jpg` (1200 × 630) is the picture that others see when they get a link to the page.
 
 The screens of the program (`img/*.webp`) stand in `index.html` in both languages, the English ones as `*-en.webp`. `style.css` displays those in the language of the page, and the browser
 only loads what is displayed; so the script in the head sets the language before the first picture is there, and changing it loads each picture once at most.
