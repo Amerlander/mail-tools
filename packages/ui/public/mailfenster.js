@@ -97,12 +97,15 @@ export function mailLeser({ box, titel, ordner = false, hole, vomServer }) {
 // --- The list at its side
 /**
  * oeffne(i) shows the mail at this place, counted over all groups. setze(gruppen, i, …): [{ titel, ordner?, konto?, mails, wo? (whose, below the title), anzahl? (if not
- * all are loaded yet) }], with rows at least up to i; laden(offset) resolves to { mails, noch } for the last group, noch are left then. markiere(i): that one is open.
+ * all are loaded yet), wahl? (where mails have a tick: { an(mail) -> bool, setze(mail, an), angebot (unticked from the start) }) }], with rows at least up to i;
+ * laden(offset) resolves to { mails, noch } for the last group, noch are left then. markiere(i): that one is open. zeigeWahl(i): its tick has changed.
+ * leertaste(): the space bar on the open mail, where it has a tick.
  */
-export function seitenliste(oeffne) {
+export function seitenliste(oeffne, leertaste = null) {
   const element = el('nav', { className: 'mf-liste', attrs: { 'aria-label': 'Mails' } })
   let alle = [] // { mail, gruppe }
   let zeilen = []
+  const zahlen = new Map() // group -> where its number stands
   let offen = 0
   let ul = null
   let nachladen = null
@@ -127,9 +130,29 @@ export function seitenliste(oeffne) {
     const k = el('button', { type: 'button', className: 'mf-zeile', tabIndex: -1, title: `${mail.from}\n${betreff(mail)}` },
       avatar(name || adresse, ordnerFarbe(gruppe.ordner ?? '', gruppe.konto)),
       el('span', { className: 'mf-von' }, name || adresse || '(ohne Absender)'), el('span', { className: 'mf-datum' }, mail.date ? tagLang(mail.date) : ''),
-      el('span', { className: 'mf-betreff' }, betreff(mail)))
+      el('span', { className: 'mf-betreff' }, betreff(mail)), gruppe.wahl ? el('span', { className: 'mf-wahl' }) : '')
     k.addEventListener('click', () => oeffne(i))
     return k
+  }
+
+  /** Only what the owner changed says so in its row: taken out, or added where nothing was ticked */
+  function zeigeZeile(i) {
+    const { mail, gruppe: { wahl } } = alle[i]
+    if (!wahl) return
+    const an = wahl.an(mail)
+    zeilen[i].classList.toggle('abgewaehlt', !an && !wahl.angebot)
+    zeilen[i].querySelector('.mf-wahl').textContent = an === !wahl.angebot ? '' : an ? 'kommt mit' : 'bleibt liegen'
+  }
+
+  function zeigeZahl({ mails, wahl, anzahl }) {
+    const an = wahl ? mails.filter(wahl.an).length : mails.length
+    return an < mails.length && (an || !wahl.angebot) ? `${zahl(an)} von ${zahl(mails.length)}` : zahl(anzahl ?? mails.length)
+  }
+
+  function zeigeWahl(i) {
+    const { gruppe } = alle[i]
+    zeigeZeile(i)
+    zahlen.get(gruppe).textContent = zeigeZahl(gruppe)
   }
 
   /** Adds the rows that are missing up to bis */
@@ -137,13 +160,16 @@ export function seitenliste(oeffne) {
     for (const x of alle.slice(zeilen.length, bis)) {
       const i = zeilen.length
       if (alle[i - 1]?.gruppe !== x.gruppe) {
-        const { titel, ordner, konto, mails, wo, anzahl } = x.gruppe
+        const { titel, ordner, konto, wo } = x.gruppe
+        const n = el('span', { className: 'zahl' }, zeigeZahl(x.gruppe))
+        zahlen.set(x.gruppe, n)
         ul = el('ul')
-        mehr.before(el('div', { className: 'mf-gruppe' }, el('h3', {}, ordner === undefined ? '' : ordnerSymbol(ordner, konto), titel), el('span', { className: 'zahl' }, zahl(anzahl ?? mails.length)),
+        mehr.before(el('div', { className: 'mf-gruppe' }, el('h3', {}, ordner === undefined ? '' : ordnerSymbol(ordner, konto), titel), n,
           wo ? el('span', { className: 'unterzeile' }, wo) : ''), ul)
       }
       zeilen.push(zeile(x, i))
       ul.append(el('li', {}, zeilen[i]))
+      zeigeZeile(i)
     }
     const n = alle.length - zeilen.length || rest
     mehr.hidden = !n
@@ -153,6 +179,7 @@ export function seitenliste(oeffne) {
   function setze(gruppen, i = 0, { titel = '', hinweis = '', laden = null, noch = 0 } = {}) {
     alle = gruppen.flatMap(gruppe => gruppe.mails.map(mail => ({ mail, gruppe })))
     zeilen = []
+    zahlen.clear()
     nachladen = laden
     rest = noch
     element.replaceChildren(titel ? el('p', { className: 'mf-titel' }, titel) : '', hinweis ? el('p', { className: 'hinweis' }, hinweis) : '', mehr)
@@ -169,16 +196,27 @@ export function seitenliste(oeffne) {
     zeilen[i].scrollIntoView({ block: 'nearest' })
   }
 
-  element.addEventListener('keydown', (e) => {
+  /** The arrows, Home and End, also from what stands below the mail */
+  function taste(e) {
     const nach = { ArrowDown: offen + 1, ArrowUp: offen - 1, Home: 0, End: zeilen.length - 1 }[e.key]
     if (nach === undefined || e.ctrlKey || e.altKey || e.metaKey) return
     e.preventDefault()
     if (nach < 0 || nach >= zeilen.length || nach === offen) return
     oeffne(nach)
     zeilen[nach].focus()
-  })
+  }
+  element.addEventListener('keydown', taste)
 
-  return { element, setze, markiere, mail: i => alle[i], anzahl: () => alle.length, zeile: i => zeilen[i] }
+  // On the row that is open the space bar has nothing to open, so it ticks. A button is pressed when the key goes up, so that is held back, too
+  const aufOffener = e => e.key === ' ' && leertaste && alle[offen]?.gruppe.wahl && e.target === zeilen[offen]
+  element.addEventListener('keydown', (e) => {
+    if (!aufOffener(e)) return
+    e.preventDefault()
+    if (!e.repeat) leertaste()
+  })
+  element.addEventListener('keyup', (e) => { if (aufOffener(e)) e.preventDefault() })
+
+  return { element, setze, markiere, zeigeWahl, taste, mail: i => alle[i], anzahl: () => alle.length, zeile: i => zeilen[i] }
 }
 
 /** „Mail 3 von 12 · Vorige · Nächste“ in box, where there is no room for the list: oeffne(i) as in seitenliste, zurListe shows it there */
@@ -198,7 +236,7 @@ const titel = el('h2', { id: 'mf-titel', tabIndex: -1 })
 const pager = el('div', { className: 'un-blaettern' })
 const box = el('div', { id: 'mf-mail', className: 'mail-ansicht', tabIndex: 0, attrs: { role: 'region', 'aria-labelledby': 'mf-titel' } })
 const knoepfe = el('div', { className: 'dialog-knoepfe' })
-const liste = seitenliste((i) => { zeige(i); if (dlg.classList.contains('zeigt-liste')) { zeigeListe(false); titel.focus() } })
+const liste = seitenliste((i) => { zeige(i); if (dlg.classList.contains('zeigt-liste')) { zeigeListe(false); titel.focus() } }, () => waehle())
 const dlg = el('dialog', { className: 'mail-dialog mail-fenster', attrs: { 'aria-labelledby': 'mf-titel' } },
   el('div', { className: 'mf-flaeche' }, liste.element, el('div', { className: 'mf-offen' }, titel, pager, box)),
   el('div', { className: 'mail-dialog-fuss' }, knoepfe))
@@ -233,10 +271,26 @@ function zeige(i) {
   leser.zeige(fuer.get(m))
 }
 
+/** Ticks the open mail or takes its tick away, in the list behind the window, too */
+function waehle() {
+  const { mail, gruppe: { wahl } } = liste.mail(stelle)
+  wahl.setze(mail, !wahl.an(mail))
+  liste.zeigeWahl(stelle)
+  knoepfe.querySelector('.mf-haken input').checked = wahl.an(mail)
+}
+
+function haken(mail, wahl) {
+  const h = el('input', { type: 'checkbox', checked: wahl.an(mail) })
+  h.addEventListener('change', waehle)
+  h.addEventListener('keydown', (e) => { if (!SCHMAL.matches) liste.taste(e) }) // after a click here the arrows still go on
+  return el('label', { className: 'haken mf-haken', title: 'In der Liste daneben auch mit der Leertaste' }, h, 'Mit verschieben')
+}
+
 function zeigeKnoepfe() {
   const { mail, gruppe } = liste.mail(stelle)
   knoepfe.replaceChildren(
     auf.seite ? knopf(auf.seite.text, () => { const { tun } = auf.seite; dlg.close(); tun() }) : el('span'),
+    gruppe.wahl ? haken(mail, gruppe.wahl) : '',
     ...[gruppe.knoepfe?.(mail, zeigeKnoepfe) ?? []].flat().filter(Boolean),
     knopf('Schließen', schliesseMails, ''))
 }

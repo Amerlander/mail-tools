@@ -21,7 +21,7 @@ export function nachOrdner(mails) {
 /**
  * Lists that share one filter field. zuerst (gruppe): how many rows before „Weitere“. A mail: { from, subject, rule?, content?, date?, star?, hinweis?, source? (the folder it lies in),
  * way? (where it lies and the folders it passes), via? (those it passed) }. One the mail window can find (mailfenster.js) opens there, with the others at its side.
- * wahl makes groups with waehlbar selectable: { an(mail) -> bool, setze(mails, an) }.
+ * wahl makes groups with waehlbar selectable, in the rows and in the mail window: { an(mail) -> bool, setze(mails, an) }.
  */
 export function mailListen(wahl = null) {
   const gruppen = []
@@ -110,6 +110,17 @@ export function mailListen(wahl = null) {
       for (const h of liste.querySelectorAll('input')) h.checked = alle.checked
     })
 
+    /** The tick of a mail that is open in the window */
+    const imFensterWahl = waehlbar ? {
+      an: wahl.an, angebot,
+      setze(m, an) {
+        waehle([m], an)
+        const h = liste.children[treffer.indexOf(m)]?.querySelector('input')
+        if (h) h.checked = an
+      },
+    } : null
+
+    /** The heading: how many are ticked */
     function kopf() {
       const gefiltert = treffer.length < mails.length ? ` · ${zahl(treffer.length)} Treffer` : ''
       const an = waehlbar ? mails.filter(wahl.an).length : 0
@@ -150,7 +161,7 @@ export function mailListen(wahl = null) {
       liste.children[treffer.indexOf(zuletzt)]?.querySelector('.ml-oeffnen').focus()
     }
 
-    const g = { element, filtere, danach, fuerFenster: () => ({ titel, ordner, konto, mails: treffer.filter(m => oeffenbar(m, konto)), knoepfe: imFenster }) }
+    const g = { element, filtere, danach, fuerFenster: () => ({ titel, ordner, konto, mails: treffer.filter(m => oeffenbar(m, konto)), knoepfe: imFenster, wahl: imFensterWahl }) }
     gruppen.push(g)
     filtere()
     return element

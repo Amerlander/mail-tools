@@ -417,6 +417,8 @@ find them there, is the one used.
 - **The mail window** (`mailfenster.js`) shows the mails something is about over the page, so that nobody leaves it to look at them: the list at the side, the open mail beside it, and the arrow keys go through the list.
   The subject in every list of mails opens it (`mailliste.js`: comparison, runs, rules, setup, drafts of rules, mails too old, requests of agents), so do the examples of a rule and „Ansehen“ on the overview and
   at the runs. Below the mail stands what the list has for it („Falscher Ordner“), and the way to the page that has more („Rückgängig machen …“, „Im Archiv weitersuchen“). Up to 900 px the list and the mail take turns.
+  Where the mails of a list have ticks (comparison, setup, draft of rules), „Mit verschieben“ below the open mail is the same tick; in the list at the side the space bar sets it, and a mail that was taken out says „bleibt liegen“ there
+  (`wahl` of a group). A mail that was not ticked from the start says „kommt mit“ once it is.
   A list names a mail by its Message-ID or its folder in the backup, and `GET /api/suche/stelle` finds it in the index. One that is not backed up yet comes from the mail server, but only on a click, stays unread there and is not
   saved (`POST /api/suche/holen`, `internal/server/mailansicht.go`). The dialog of „Unbestätigt“ and „Zum Durchgehen“ is the same window with something to decide.
 - **Addresses:** a page is `#postfaecher`, a part of it `#postfaecher?laeufe` or `#postfaecher?automatik` (`data-teil` in the page; it is unfolded and scrolled to). Addresses of
