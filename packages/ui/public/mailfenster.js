@@ -16,8 +16,8 @@ export const oeffenbar = (m, konto) => !!(m.hole || m.doc || kontoVon(m, konto) 
 
 // --- One open mail
 /**
- * Shows one mail after the other in box, its subject in titel. A mail: { subject, from, account }; hole(mail) resolves to the message (/api/suche/mail/{id}) or to
- * null if it is not backed up, vomServer(mail) loads it from the mail server (false: it cannot). ordner: say in which folder of the backup it lies.
+ * Shows one mail after the other in box, its subject in titel. A mail: { subject, from, account }; hole(mail, vorbei) resolves to the message (/api/suche/mail/{id}) or to
+ * null if it is not backed up; vorbei() says that the owner has leafed on, so nobody needs it any more. vomServer(mail) loads it from the mail server (false: it cannot). ordner: say in which folder of the backup it lies.
  */
 export function mailLeser({ box, titel, ordner = false, hole, vomServer }) {
   let dran = 0 // an answer for another mail than the one wanted by now is dropped
@@ -51,7 +51,7 @@ export function mailLeser({ box, titel, ordner = false, hole, vomServer }) {
     if (geladen.has(mail)) return zeichne(geladen.get(mail), mail.notiz)
     const uhr = setTimeout(warte, box.children.length ? 200 : 0) // leafing on, the mail before stays until the next one is there
     try {
-      const m = await hole(mail)
+      const m = await hole(mail, () => nr !== dran)
       if (nr !== dran) return
       if (m) zeichne(m, mail.notiz)
       else if (vomServer(mail)) bieteLaden(mail, 'Diese Mail ist noch nicht im Backup. Mail-Tools kann sie vom Mailserver holen, dort bleibt sie ungelesen.')
@@ -206,10 +206,10 @@ document.body.append(dlg)
 
 const leser = mailLeser({
   box, titel, ordner: true,
-  hole: async (m) => {
+  hole: async (m, vorbei) => {
     if (m.hole) return m.hole()
-    const id = m.doc || (await api(`/api/suche/stelle?${new URLSearchParams({ account: m.account, messageId: m.messageId ?? '', path: m.path ?? '' })}`)).id
-    return id ? api(`/api/suche/mail/${id}`) : null
+    m.doc ||= (await api(`/api/suche/stelle?${new URLSearchParams({ account: m.account, messageId: m.messageId ?? '', path: m.path ?? '' })}`)).id
+    return m.doc && !vorbei() ? api(`/api/suche/mail/${m.doc}`) : null
   },
   vomServer: m => m.messageId && (() => api('/api/suche/holen', { method: 'POST', body: { account: m.account, messageId: m.messageId, folder: m.folder } })),
 })
