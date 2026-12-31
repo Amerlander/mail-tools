@@ -130,7 +130,7 @@ W2 before W3, W3 before W4. W1 stands alone.
 - [ ] **W5:** Signed updates (“Decisions”).
   - [x] The program takes only signed releases (`internal/update/sign.go`), and says why it refuses one. `go run ./cmd/demo --update` shows both.
   - [x] `go run ./cmd/release` and a workflow that only makes a draft. Tried with the published 1.0.1: all six files are the same when built here, the app for the Mac but for its seal.
-  - [ ] **Owner:** the two keys are made (`go run ./cmd/release keys`), backed up, and the main one is in the vault. Without them in `internal/update/release-keys.txt` there is no release.
+  - [x] The two keys are made (`go run ./cmd/release keys`) and backed up, and the main one is in the vault (owner, 2026-12-31).
   - [ ] **Owner:** the next release is published this way. 1.0.0 and 1.0.1 still take it, since its files have the same names; from then on every update needs the signature.
 
   Done when: an installed 1.0.1 has updated itself to the first signed release.

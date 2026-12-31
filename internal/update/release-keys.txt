@@ -1,2 +1,4 @@
 # The public keys whose signature a release has to carry (sign.go). Written by go run ./cmd/release keys; what the names mean and what to do when a
 # key is lost or stolen: docs/program.md "Releases und Updates". The secret halves are never in this repository or on GitHub.
+main nEurRgbXvGsZHLGDZseF9DWDahlDFSCNJA0Y0C6VMSE=
+spare qwe8Vl+QrJbF1Cu5jNrTo+ggxTK3vdTxjPiFke9ZTic=
