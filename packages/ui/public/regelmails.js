@@ -2,7 +2,7 @@
 // from the log of the runs (internal/server/regelmails.go), the mails of a rule when it is opened.
 import { el, api, kontoName, mails, tagLang } from './gemeinsam.js'
 import { mailListen } from './mailliste.js'
-import { korrekturFeld } from './korrektur.js'
+import { korrekturFeld, korrekturImFenster } from './korrektur.js'
 
 let zahlen = null // { since, rules: { id: { account: n } } }, null if they could not be loaded
 
@@ -62,6 +62,6 @@ function zeige(box, liste, konto) {
     listen.filter(liste.length),
     ...[...gruppen.values()].sort((a, b) => b.length - a.length).map(x => listen.gruppe({
       titel: x[0].folder, ordner: x[0].folder, konto: x[0].account, mails: x, hinweis: mehrere ? kontoName(x[0].account) : '',
-      feld: m => korrekturFeld(m, null, `sortiert ${tagLang(m.runId)}`),
+      feld: m => korrekturFeld(m, null, `sortiert ${tagLang(m.runId)}`), imFenster: korrekturImFenster,
     })))
 }

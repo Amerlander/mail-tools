@@ -1506,6 +1506,23 @@ func (s *Service) MailID(account, messageID string) (int64, error) {
 	return id, err
 }
 
+// MailAt: the ID of the mail with this folder of its own in the backup (relative to the account, with "/"), for GetMessage; 0 if the index has none there.
+func (s *Service) MailAt(account, dir string) (int64, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	d := s.bereit()
+	if d == nil {
+		return 0, nil
+	}
+	var id int64
+	// docs_eml finds it: the .eml lies in dir, and "0" comes right after "/"
+	err := d.QueryRowContext(context.Background(), `SELECT id FROM docs WHERE account = ? AND eml > ? AND eml < ? AND dir = ? LIMIT 1`, account, dir+"/", dir+"0", dir).Scan(&id)
+	if err == sql.ErrNoRows {
+		return 0, nil
+	}
+	return id, err
+}
+
 // Reveal: Explorer mit markierter .eml oeffnen (Pfad nur aus der Datenbank, geprueft)
 func (s *Service) Reveal(id string) error {
 	abs, _, err := s.EmlFile(id)

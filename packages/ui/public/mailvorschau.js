@@ -1,4 +1,4 @@
-// An open mail (search.Message), as the search and the dialog of „Unbestätigt“ (unbestaetigt.js) show it. Data only via textContent/el(),
+// An open mail (search.Message), as the search, the mail window (mailfenster.js) and the dialog of „Unbestätigt“ (unbestaetigt.js) show it. Data only via textContent/el(),
 // the mail's HTML only in an iframe without script (sandbox), from a route with a strict CSP.
 import { el, api, kontoName, tagLang, wann } from './gemeinsam.js'
 import { symbol } from './symbole.js'
@@ -86,7 +86,7 @@ export function kopfzeilen(m, { ordner = true } = {}) {
   zeile('An', h.to)
   zeile('Cc', h.cc)
   zeile('Datum', datumLang(h.date))
-  if (ordner) zeile('Ordner', ordnerMarke(m.folder, { konto: m.account, text: `${kontoName(m.account)} / ${ordnerText(m.folder)}` }))
+  if (ordner && m.folder) zeile('Ordner', ordnerMarke(m.folder, { konto: m.account, text: `${kontoName(m.account)} / ${ordnerText(m.folder)}` }))
   else zeile('Postfach', kontoName(m.account))
   if (m.cold) zeile('Liegt', 'nur in der zweiten Kopie')
   return kopf

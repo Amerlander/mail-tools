@@ -170,6 +170,7 @@ type andereRegel struct {
 }
 
 type regelBeispiel struct {
+	ID      int64  `json:"id,omitempty"` // in the search index; an agent gets none
 	Account string `json:"account"`
 	Folder  string `json:"folder"` // in the backup
 	From    string `json:"from"`
@@ -492,7 +493,7 @@ func (s *server) regelTreffer(ctx context.Context, rule *rules.Rule, suche mails
 		}
 		if len(v.Examples) < regelBeispiele {
 			m := probe[i]
-			b := regelBeispiel{Account: m.Account, Folder: m.Folder, From: strings.TrimSpace(m.Msg.From), Subject: m.Msg.Subject, Date: m.Date}
+			b := regelBeispiel{ID: m.ID, Account: m.Account, Folder: m.Folder, From: strings.TrimSpace(m.Msg.From), Subject: m.Msg.Subject, Date: m.Date}
 			if e.jetzt != nil {
 				b.Rule = e.jetzt.ID
 			}

@@ -96,7 +96,7 @@ func gruppeNimmt(p *sorter.Plan, rs []*rules.Rule, group string) (out []gruppenM
 	for _, q := range p.Sources {
 		for _, it := range q.Items {
 			if of[it.RuleID] {
-				out = append(out, gruppenMail{it.RuleID, sorter.Mail{From: it.From, Subject: it.Subject, Date: it.Date}})
+				out = append(out, gruppenMail{it.RuleID, sorter.Mail{MessageID: it.MessageID, From: it.From, Subject: it.Subject, Date: it.Date}})
 			}
 		}
 	}

@@ -737,6 +737,7 @@ dialog.regel-dialog { width: min(50rem, calc(100% - 32px)); max-height: calc(100
 .re-beispiele li { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 4fr) max-content; gap: 12px; color: var(--muted); }
 .re-beispiele span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .re-betreff { color: var(--text); }
+.re-beispiele .ml-oeffnen { padding: 0; vertical-align: top; }
 @media (max-width: 620px) {
   .re-bedingung, .re-bedingung:has(> .leise[hidden]) { grid-template-columns: 3.2em minmax(0, 1fr) max-content; row-gap: 8px; }
   .re-bedingung .re-wert { grid-column: 2 / -1; grid-row: 2; }
@@ -821,6 +822,43 @@ dialog.mail-dialog[open] { display: flex; flex-direction: column; }
 .mail-dialog-fuss > .dialog-knoepfe { margin-top: 0; }
 .mail-dialog-fuss .dialog-knoepfe > :first-child { margin-right: auto; }
 @media (max-width: 620px) { dialog.mail-dialog { padding: 18px 16px; } .mail-dialog-fuss { margin-inline: -16px; padding-inline: 16px; } }
+
+/* The mail window (mailfenster.js): the mails of the list at the side of the one that is open. One mail alone has no list, and in a narrow window the list
+   and the mail take turns */
+dialog.mail-fenster { width: min(80rem, calc(100% - 32px)); height: min(56rem, calc(100dvh - 32px)); }
+dialog.mail-fenster.einzeln { width: min(56rem, calc(100% - 32px)); height: min(50rem, calc(100dvh - 32px)); }
+.mf-flaeche { flex: 1 1 0; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(17rem, 22rem) minmax(0, 1fr); }
+.mf-offen { min-width: 0; min-height: 0; display: flex; flex-direction: column; padding-left: 20px; }
+.mf-offen > h2 { flex: none; margin-bottom: 10px; max-height: 5.2em; overflow-y: auto; overflow-wrap: anywhere; }
+.mf-liste { min-width: 0; margin: -20px 0 -14px -24px; padding: 16px 8px; border-right: 1px solid var(--line); overflow-y: auto; scrollbar-width: thin; }
+.mf-liste ul { list-style: none; margin: 0; padding: 0; }
+.mf-liste > :is(.mf-titel, .hinweis) { margin: 0; padding: 2px 10px 6px; font-size: var(--t-neben); }
+.mf-titel { font-weight: 600; }
+.mf-liste > .hinweis { padding-top: 0; }
+.mf-liste > .leise { margin: 8px 10px; }
+.mf-gruppe { display: grid; grid-template-columns: minmax(0, 1fr) max-content; align-items: center; gap: 0 8px; padding: 10px 10px 6px; }
+.mf-gruppe h3 { display: flex; align-items: center; gap: 8px; min-width: 0; margin: 0; font-size: var(--t-neben); overflow-wrap: anywhere; }
+.mf-gruppe .zahl { color: var(--muted); font-size: var(--t-klein); }
+.mf-gruppe .unterzeile { grid-column: 1 / -1; }
+button.mf-zeile { display: grid; grid-template-columns: 32px minmax(0, 1fr) max-content; gap: 0 10px; justify-content: stretch; width: 100%; padding: 7px 10px; border: 0; background: none; font-size: var(--t-neben); font-weight: 400; text-align: left; }
+button.mf-zeile > .avatar { grid-row: 1 / 3; width: 32px; height: 32px; font-size: var(--t-klein); }
+.mf-von, .mf-betreff { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mf-von { font-weight: 600; }
+.mf-datum { color: var(--muted); font-size: var(--t-klein); font-variant-numeric: tabular-nums; }
+.mf-betreff { grid-column: 2 / -1; color: var(--muted); }
+button.mf-zeile[aria-current] { background: var(--gewaehlt); }
+button.mf-zeile[aria-current] :is(.mf-betreff, .mf-datum) { color: var(--text); }
+@media (min-width: 901px) { .mail-fenster .un-blaettern { display: none; } }
+.einzeln > .mf-flaeche { grid-template-columns: minmax(0, 1fr); }
+.einzeln .mf-liste { display: none; }
+.einzeln .mf-offen { padding-left: 0; }
+@media (max-width: 900px) {
+  .mf-flaeche { grid-template-columns: minmax(0, 1fr); }
+  .mf-offen { padding-left: 0; }
+  .mf-liste { margin-right: -24px; border: 0; }
+  .mail-fenster:not(.zeigt-liste) .mf-liste, .zeigt-liste .mf-offen { display: none; }
+}
+@media (max-width: 620px) { .mf-liste { margin: -18px -16px -14px; } }
 
 /* The folders of an account (ordnerwahl.js) */
 dialog.ordner-dialog { width: min(46rem, calc(100% - 32px)); max-height: calc(100dvh - 32px); overflow-y: auto; }
@@ -1019,6 +1057,12 @@ label.ml-zeile:hover { background: linear-gradient(var(--weich), var(--weich)) 0
 .ohne-datum .ml-datum { display: none; }
 .ml-zeile > span:not(.avatar) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .ml-von { font-weight: 600; }
+/* The subject opens the mail (mailfenster.js), and so does the row where it has no tick */
+button.ml-oeffnen { display: inline; max-width: 100%; min-height: 0; padding: 2px 0; border: 0; border-radius: 3px; background: none; font-size: inherit; font-weight: inherit; line-height: inherit; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+button.ml-oeffnen:hover:not(:disabled) { background: none; }
+:is(.ml-oeffnen:hover, .ml-zeile.geht:hover .ml-oeffnen) { text-decoration: underline; text-underline-offset: .2em; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); }
+.ml-zeile.geht { cursor: pointer; }
+.ml-zeile.geht:hover { background: linear-gradient(var(--weich), var(--weich)) 0 0 / 100% 100%; box-shadow: -8px 0 var(--weich), 8px 0 var(--weich); }
 .ml-weg { display: block; white-space: normal; overflow-wrap: anywhere; color: var(--muted); font-size: var(--t-klein); } /* the folders a mail passes: the last one counts, so it wraps */
 .ml-weg strong { color: var(--text); }
 .ml-adresse { margin-left: 8px; }

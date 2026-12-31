@@ -60,7 +60,7 @@ func TestVorschlaege(t *testing.T) {
 	}
 
 	// Looking at it before: in the backup, and from the mail server
-	if w := do(h, "GET", "/api/vorschlaege/mail?account="+name+"&messageId=%3Cm10@test%3E", "", true); w.Code != 200 || jsonOf(t, w.Body)["id"].(float64) == 0 {
+	if w := do(h, "GET", "/api/suche/stelle?account="+name+"&messageId=%3Cm10@test%3E", "", true); w.Code != 200 || jsonOf(t, w.Body)["id"].(float64) == 0 {
 		t.Errorf("in the backup: %d %s", w.Code, w.Body)
 	}
 	if w := do(h, "POST", "/api/unbestaetigt/mail", fmt.Sprintf(`{"account":%q,"messageId":"<m10@test>","suggested":true}`, name), true); w.Code != 200 || !strings.Contains(w.Body.String(), "Halle geschlossen") {

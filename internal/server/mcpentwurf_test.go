@@ -221,6 +221,22 @@ func TestAgentEntwurfAendern(t *testing.T) {
 	if l := f.lies(filepath.Join(filepath.Dir(f.h.s.Accounts.File), "agents-log.jsonl")); strings.Contains(l, "Kacheln") || strings.Contains(l, "carla") {
 		t.Errorf("out of a mail in the log: %s", l)
 	}
+	// The owner looks at it there, as it was written last, and nobody has to open the vault for it
+	w := do(f.h, "GET", fmt.Sprint("/api/agenten/entwuerfe/", key), "", true)
+	if w.Code != 200 {
+		t.Fatalf("looking at it: %d %s", w.Code, w.Body)
+	}
+	m := jsonOf(t, w.Body)
+	if h := m["headers"].(map[string]any); h["subject"] != "Re: Kacheln für Carla" || !strings.Contains(fmt.Sprint(h["to"]), "carla@example.org") || !strings.HasPrefix(m["text"].(string), "Guten Tag,") ||
+		m["account"] != f.info || m["origin"] != nil || m["rules"] != nil {
+		t.Errorf("the draft to look at: %v", m)
+	}
+	if w := do(f.h, "GET", fmt.Sprint(m["frame"], "?images=0"), "", true); w.Code != 200 || !strings.Contains(w.Body.String(), "am Freitag.") {
+		t.Errorf("its body: %d %s", w.Code, w.Body)
+	}
+	if w := do(f.h, "GET", "/api/agenten/entwuerfe/nichts", "", true); w.Code != 404 {
+		t.Errorf("an unknown draft: %d", w.Code)
+	}
 	weg := fmt.Sprintf("/api/agenten/entwuerfe/%s/postfach", key)
 	if w := do(f.h, "POST", weg, `{"konto":"`+f.privat+`"}`, true); w.Code != 409 || !strings.Contains(w.Body.String(), "Entwurfsordner") {
 		t.Errorf("without a drafts folder there: %d %s", w.Code, w.Body)

@@ -41,13 +41,18 @@ type Known struct {
 	Content Draft     // as it was written last
 	Version string    // names this version
 	At      time.Time // when it was written
+
+	id string // Message-ID of this version
 }
+
+// Mail is the draft as it was written, without what the owner has changed since.
+func (k Known) Mail() []byte { return k.Content.raw(k.id, k.At) }
 
 func (e entry) known() (Known, bool) {
 	if e.Key == "" || e.Content == nil {
 		return Known{}, false
 	}
-	return Known{Key: e.Key, Agent: e.Agent, Account: e.Account, Content: *e.Content, Version: e.Draft, At: e.At}, true
+	return Known{Key: e.Key, Agent: e.Agent, Account: e.Account, Content: *e.Content, Version: e.Draft, At: e.At, id: e.ID}, true
 }
 
 // Known: the drafts that can be changed, by their keys.

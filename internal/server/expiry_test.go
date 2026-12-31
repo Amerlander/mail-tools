@@ -2,6 +2,7 @@ package server
 
 import (
 	"fmt"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -75,6 +76,12 @@ func TestExpiredMailsOverAPI(t *testing.T) {
 	list := do(h, "GET", "/api/backup/expired?id="+q.ID+"&account="+name, "", true)
 	if x := jsonOf(t, list.Body)["mails"].([]any); len(x) != 1 || x[0].(map[string]any)["subject"] != "Gartenplan" {
 		t.Errorf("list: %v", x)
+	} else { // each can be looked at before
+		q := url.Values{"account": {name}, "path": {x[0].(map[string]any)["path"].(string)}}
+		id := jsonOf(t, do(h, "GET", "/api/suche/stelle?"+q.Encode(), "", true).Body)["id"]
+		if w := do(h, "GET", fmt.Sprint("/api/suche/mail/", id), "", true); w.Code != 200 || !strings.Contains(w.Body.String(), "Gartenplan") {
+			t.Errorf("by its folder in the backup: %v, %d %s", id, w.Code, w.Body)
+		}
 	}
 
 	post(fmt.Sprintf(`{"id":%q,"answer":"delete","accounts":[%q]}`, q.ID, name), 400, "ausdrücklich")

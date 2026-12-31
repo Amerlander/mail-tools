@@ -414,6 +414,11 @@ find them there, is the one used.
   folder (`folders.json` of the rules); subfolders share the colour of their top folder. The accent colour is only for the main action.
 - **„⋯“** holds the rarer actions of a row or page: test the connection, edit, change the password, remove; check a backup completely;
   undo a run; rebuild the index; download a mail, show it in the backup folder, restore it.
+- **The mail window** (`mailfenster.js`) shows the mails something is about over the page, so that nobody leaves it to look at them: the list at the side, the open mail beside it, and the arrow keys go through the list.
+  The subject in every list of mails opens it (`mailliste.js`: comparison, runs, rules, setup, drafts of rules, mails too old, requests of agents), so do the examples of a rule and „Ansehen“ on the overview and
+  at the runs. Below the mail stands what the list has for it („Falscher Ordner“), and the way to the page that has more („Rückgängig machen …“, „Im Archiv weitersuchen“). Up to 900 px the list and the mail take turns.
+  A list names a mail by its Message-ID or its folder in the backup, and `GET /api/suche/stelle` finds it in the index. One that is not backed up yet comes from the mail server, but only on a click, stays unread there and is not
+  saved (`POST /api/suche/holen`, `internal/server/mailansicht.go`). The dialog of „Unbestätigt“ and „Zum Durchgehen“ is the same window with something to decide.
 - **Addresses:** a page is `#postfaecher`, a part of it `#postfaecher?laeufe` or `#postfaecher?automatik` (`data-teil` in the page; it is unfolded and scrolled to). Addresses of
   earlier versions (`#ablauf`, `#einstellungen/konten`, `#sortieren`, `#sortieren/laeufe`, `#zeitplan`, `#einstellungen/programm?zeitplan`, `#einstellungen/agenten`, …) still lead there, through `ALIAS` in `navigation.js`: tray, notifications and bookmarks use them.
 - **List of runs** (under „Postfächer“, `GET /api/laeufe`, `internal/server/laufliste.go`): one row per run somebody started, with all its accounts, how many mails went to which folders, „Ansehen“ and
@@ -424,8 +429,9 @@ find them there, is the one used.
     included, are one row each, what is older one row a month; the month the seven days reach into ends before them („1. bis 23. Dezember“). A run alone in its time keeps its usual row, and one under way stands alone. By hand, tray, agent and mails the owner moved: always a row each.
   - **A day** names each error once, with how often and when last, and is marked „Fehler“ only if its last run failed. „Rückgängig“ takes back all of its runs that were not taken back yet: with one sign-in for each account, the newest run first, so that a
     mail moved twice gets back to where it was at first. If one account fails, the others still go back. **A month** has no „Rückgängig“ for all of it, and no errors.
-  - **„Ansehen“** of such a row lists what ran by itself on these days (`#postfaecher?zeitraum=2026-12-01..2026-12-23`), each run with its own undo, also those that moved mails in the backup alone.
-  - **„Seit deinem letzten Besuch“** above the rows counts as the overview does (below) and opens the same list.
+  - **„Ansehen“** of a row opens its mails in the mail window. „Rückgängig machen …“ there leads to the page of these runs; for what ran by itself on some days (`#postfaecher?zeitraum=2026-12-01..2026-12-23`) it has each run with its own
+    undo, also those that moved mails in the backup alone. Where there are only such, „Ansehen“ opens that page at once.
+  - **„Seit deinem letzten Besuch“** above the rows counts as the overview does (below) and opens the same mails.
 - **Chart above the runs:** mails sorted per day in the last 30 days, read from `moves.jsonl` without undone runs, with what was filed in the backup, stacked by area: the top folders, in their colours. The legend has the
   numbers of all days, or of the day one points at; pressing an area leaves it alone in the chart, on its own scale. The scale follows the
   usual days; a bar far above them is cut, shows a gap and carries its number. Numbers of
@@ -959,6 +965,8 @@ rules and sort by them. They never send or delete a mail. Off by default.
 - **Another version of a draft:** `change_draft` changes text, subject, recipients or the account of a draft the same agent wrote in the last 30 days, named by the `draft_id` it got or by the id the search gives the draft. The approval page shows the
   whole mail as it will be. A mail on the server cannot be changed, so the new version is written first and the former one then goes to the trash of its account (`internal/drafts/change.go`); without a trash nothing is changed. That works in every
   mailbox, whatever its method (`imapx.PutAway`). Once the owner has edited the draft, it is theirs: the agent is refused. A mail program may save it under another Message-ID then, and Mail-Tools no longer finds it.
+- **Looking at a draft:** in the log „Entwurf ansehen“ shows it in the mail window, as the agent wrote it last (`GET /api/agenten/entwuerfe/{key}`, from `drafts.json`, so nobody has to open the vault). What the owner has
+  changed since is only in the mail program. „Mails ansehen“ does the same for the mails an agent moved.
 - **Into another mailbox:** in the log each draft has „In anderes Postfach …“ at its newest change. It goes there as it lies in the mail program, with what the owner has changed or attached; only the sender becomes that of the other mailbox. An agent whose
   accounts do not include that one can no longer change it.
 - **Taking it back:** every change gives a notification, also in the free time and without a passkey. A click on it opens the log under „Einstellungen ›
@@ -1019,7 +1027,7 @@ dem Zeitplan kommt als Windows-Benachrichtigung. Für die Meldung, dass ein Agen
 - `packages/ui/public`: `index.html` is the frame, each area a page of its own (`uebersicht.html`, `postfaecher.html`, `regeln.html`, `archiv.html`,
   `einstellungen.html`, `newsletter.html`, `agenten.html`, `einrichtung.html`) that `app.js` puts into it before the modules start: `navigation.js` (areas and views), `gemeinsam.js` (server
   requests, messages, dialog, shared state), `leiste.js` (sidebar), `syncknopf.js` (the button that synchronises one mailbox or all), `bausteine.js` (folder marks, bars, avatars, „⋯“ menu), `auftakt.js` (plays the opening film, which is `auftaktfilm.js`), `symbole.js` (icons),
-  `diagramm.js` (chart), `mailliste.js` (lists of mails by folder), `mailvorschau.js` (an open mail, for the search and `unbestaetigt.js`, the dialog of „Unbestätigt“ and „Zum Durchgehen“) and one module per task (`uebersicht.js` with `durchgehen.js`, `postfaecher.js` for the mailboxes with `sicht.js` (which view), `methode.js`, `sichern.js`,
+  `diagramm.js` (chart), `mailliste.js` (lists of mails by folder), `mailvorschau.js` (an open mail, for the search and the mail window), `mailfenster.js` (that window, also for `unbestaetigt.js`, the dialog of „Unbestätigt“ and „Zum Durchgehen“) and one module per task (`uebersicht.js` with `durchgehen.js`, `postfaecher.js` for the mailboxes with `sicht.js` (which view), `methode.js`, `sichern.js`,
   `sortieren.js` and `zeitplan.js`, `neusortieren.js` with `ordnerbaum.js` for which mails are sorted again, `vergleich.js` for the folders now and afterwards, `newsletter.js`, `regeln.js`,
   `regeleditor.js` for the dialog of an own rule, opened from all of them and the search,
   `dateien.js` for second copy and file check, `fristen.js` for how long mails stay, `alter.js` for their age and space, `abgelaufen.js` for the question about mails that are too old for the last place, `abgleichfrage.js` for what the full match asks on the overview and at the mailbox, `abgleichantworten.js` for what becomes of the answers, `abgleichen.js` for the comparison of backup and mailbox with `nachsortieren.js`, `regelhinweis.js` for the hint after a change of the rules, `suche.js`, `konten.js` for adding and editing accounts, `kurz.js` for a run, `fassung.js` for a new version, `bilder.js` for the switch for images in the backup, `agenten.js` for the agents, `agentschritt.js` for the first one, `freigabe.js` for what they ask for, `passkey.js`).

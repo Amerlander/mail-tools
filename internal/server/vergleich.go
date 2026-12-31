@@ -338,7 +338,7 @@ func (s *server) resortVorschauGet(w http.ResponseWriter, r *http.Request) {
 		for i, it := range p.Items {
 			from, to := zaehle(path.Dir(it.Rel)), zaehle(it.ToMailbox)
 			b.move(from, to)
-			k.Mails = append(k.Mails, vorschauMail{ID: i, Folder: to, From: it.From, Subject: it.Subject, Source: from})
+			k.Mails = append(k.Mails, vorschauMail{ID: i, Folder: to, From: it.From, Subject: it.Subject, Source: from, Path: it.Rel})
 		}
 		out.Accounts = append(out.Accounts, k)
 	}

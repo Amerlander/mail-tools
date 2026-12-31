@@ -8,7 +8,8 @@ import { beimZeigen, merkeAngaben, sichtbar } from './navigation.js'
 import { apiMitPasskey, keinPasskeyHier, nachLocalhost } from './passkey.js'
 import { WAHL_SCHRITT, kopierKnopf, zeigeAgentSchritt } from './agentschritt.js'
 import { SYSTEM } from './system.js'
-import { macheLaeufeRueckgaengig } from './sortieren.js'
+import { macheLaeufeRueckgaengig, zeigeLaeufe } from './sortieren.js'
+import { oeffneMails } from './mailfenster.js'
 
 const HIER = 'einstellungen/programm'
 const STUFEN = [
@@ -412,9 +413,16 @@ const legeUm = (e, andere) => aktion(async () => {
 })
 
 /** Of a draft: the button, and where it lies by now */
+/** The draft as the agent wrote it last, in the mail window; it comes from drafts.json, so nobody has to open the vault */
+async function zeigeEntwurf(e) {
+  const mail = await api(`/api/agenten/entwuerfe/${e.entwurf.key}`)
+  await oeffneMails({ gruppen: [{ titel: 'Entwurf', mails: [{ subject: mail.headers.subject, from: mail.headers.from, account: mail.account, hole: () => mail,
+    notiz: `Der Entwurf, wie ${e.agent} ihn zuletzt geschrieben hat. Er liegt in ${kontoName(mail.account)} unter den Entwürfen und ist nicht verschickt. Was du dort daran änderst, steht hier nicht.` }] }] })
+}
+
 function entwurfAktion(e) {
   const andere = konten().filter(k => k.name !== e.entwurf.konto)
-  return [andere.length ? knopf('In anderes Postfach …', legeUm(e, andere)) : '',
+  return [knopf('Entwurf ansehen', guard(() => zeigeEntwurf(e))), andere.length ? knopf('In anderes Postfach …', legeUm(e, andere)) : '',
     e.entwurf.konto !== e.change.draft.account ? el('span', { className: 'unterzeile' }, `liegt jetzt in ${kontoName(e.entwurf.konto)}`) : '']
 }
 
@@ -429,7 +437,7 @@ function protokollZeile(e) {
     el('td', { className: 'ag-aufruf', attrs: { 'data-label': 'Aufruf' } }, el('div', {}, e.what || e.tool, was, e.what ? el('span', { className: 'unterzeile' }, e.tool) : '')),
     el('td', { attrs: { 'data-label': 'Freigabe' } }, el('div', { className: nein ? 'warnung' : '' }, WIE[e.how] ?? e.how,
       e.failed && !nein ? el('span', { className: 'unterzeile warnung' }, 'mit Fehler beendet') : '')),
-    el('td', { className: 'aktionen' }, zurueck, e.entwurf ? entwurfAktion(e) : '', e.stand ? el('span', { className: zurueck ? 'unterzeile' : 'hinweis' }, e.stand) : ''))
+    el('td', { className: 'aktionen' }, e.change?.runs?.length ? knopf('Mails ansehen', guard(() => zeigeLaeufe(e.change.runs))) : '', zurueck, e.entwurf ? entwurfAktion(e) : '', e.stand ? el('span', { className: zurueck ? 'unterzeile' : 'hinweis' }, e.stand) : ''))
 }
 
 let protokollGezeigt = ''

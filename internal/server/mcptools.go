@@ -742,6 +742,9 @@ func toolPreview(ctx context.Context, c *aufruf, in previewIn) (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	for i := range v.Examples {
+		v.Examples[i].ID = 0 // that of the page; an agent finds a mail by the ids search_mails gives it
+	}
 	out := map[string]any{"mails_it_catches": v.Total, "compared_with_other_rules": v.Checked, "decided_before_by_an_own_rule": v.Earlier,
 		"rules_that_sort_them_now": v.Other, "examples": v.Examples, "note": fremd}
 	if v.Newest > 0 {

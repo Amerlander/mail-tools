@@ -192,10 +192,14 @@
   </dialog>
 
   <!-- The mails of a new sender, and whether that sender is genuine; also those of „Zum Durchgehen“ (unbestaetigt.js) -->
-  <dialog id="unbestaetigt-dialog" class="mail-dialog" aria-labelledby="un-titel">
-    <h2 id="un-titel" tabindex="-1"></h2>
-    <div id="un-blaettern" class="un-blaettern" hidden></div>
-    <div id="un-mail" class="mail-ansicht" role="region" aria-labelledby="un-titel" tabindex="0"></div>
+  <dialog id="unbestaetigt-dialog" class="mail-dialog mail-fenster" aria-labelledby="un-titel">
+    <div id="un-flaeche" class="mf-flaeche">
+      <div class="mf-offen">
+        <h2 id="un-titel" tabindex="-1"></h2>
+        <div id="un-blaettern" class="un-blaettern" hidden></div>
+        <div id="un-mail" class="mail-ansicht" role="region" aria-labelledby="un-titel" tabindex="0"></div>
+      </div>
+    </div>
     <div class="mail-dialog-fuss">
       <p id="un-fehler" class="gefahr-text" role="alert" hidden></p>
       <p id="un-frage" class="hinweis"></p>

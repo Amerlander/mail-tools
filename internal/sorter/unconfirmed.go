@@ -2,9 +2,12 @@ package sorter
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
+	"errors"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -237,7 +240,11 @@ func LoadAside(ctx context.Context, c Client, m AsideMail) (raw []byte, err erro
 	if len(uids) == 0 {
 		return nil, &GoneError{m.Dest}
 	}
-	err = c.FetchWhole(ctx, m.Dest, uids[len(uids)-1:], maxLoadSize, func(mails [][]byte) bool {
+	return loadWhole(ctx, c, m.Dest, uids[len(uids)-1])
+}
+
+func loadWhole(ctx context.Context, c Client, folder string, uid uint32) (raw []byte, err error) {
+	err = c.FetchWhole(ctx, folder, []uint32{uid}, maxLoadSize, func(mails [][]byte) bool {
 		raw = mails[0]
 		return false
 	})
@@ -245,6 +252,41 @@ func LoadAside(ctx context.Context, c Client, m AsideMail) (raw []byte, err erro
 		err = lang.Error("Der Mailserver gibt diese Mail nicht heraus, oder sie ist zu groß.")
 	}
 	return raw, err
+}
+
+// ErrNowhere: LoadAnywhere has found the mail in no folder.
+var ErrNowhere = errors.New("the mail is in no folder")
+
+// LoadAnywhere gives a mail as it lies on the server, in whichever folder, where it stays unread. It looks in those first that likely names, then in
+// the inbox, and last in spam and trash.
+func LoadAnywhere(ctx context.Context, c Client, messageID string, likely func(folder string) bool) ([]byte, error) {
+	folders, err := c.ListFolders(ctx)
+	if err != nil {
+		return nil, err
+	}
+	rank := func(f FolderInfo) int {
+		switch {
+		case likely(f.Path):
+			return 0
+		case sameFolder(f.Path, inbox):
+			return 1
+		case IsSpam(folders, f.Path) || IsTrash(folders, f.Path):
+			return 3
+		}
+		return 2
+	}
+	order := slices.DeleteFunc(slices.Clone(folders), func(f FolderInfo) bool { return f.NoMails })
+	slices.SortStableFunc(order, func(a, b FolderInfo) int { return cmp.Compare(rank(a), rank(b)) })
+	for _, f := range order {
+		found, err := c.FindIDs(ctx, f.Path, []string{messageID})
+		if err != nil {
+			return nil, err
+		}
+		if uids := found[messageID]; len(uids) > 0 {
+			return loadWhole(ctx, c, f.Path, uids[len(uids)-1])
+		}
+	}
+	return nil, ErrNowhere
 }
 
 // AsideMail is a mail that was set aside and, by the log, still lies where it was put.

@@ -498,6 +498,7 @@
   "Die Mail liegt nicht mehr in %q.": "The mail is no longer in %q.",
   "Die Mail liegt nicht mehr in „%s“. Du hast sie wohl schon selbst verschoben oder gelöscht.": "The mail is no longer in “%s”. You have probably moved or deleted it yourself already.",
   "Die Mail liegt nicht mehr in „%s“. Du hast sie wohl schon selbst verschoben oder gelöscht. Geändert wurde nichts.": "The mail is no longer in “%s”. You have probably moved or deleted it yourself already. Nothing was changed.",
+  "Die Mail liegt nicht mehr im Postfach. Du hast sie wohl schon selbst gelöscht.": "The mail is no longer in the mailbox. You have probably deleted it yourself already.",
   "Die Mail liegt schon in diesem Ordner.": "The mail is already in this folder.",
   "Die Mail-Datei liegt nicht mehr dort (verschoben oder gelöscht). Index aktualisieren.": "The mail file is no longer there (moved or deleted). Update the index.",
   "Die Mails des Probelaufs ansehen?": "Look at the mails of the dry run?",

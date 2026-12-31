@@ -17,6 +17,7 @@ import (
 
 // RuleMail is a mail in the backup as far as a simple rule looks at it (sender, recipient, subject).
 type RuleMail struct {
+	ID              int64 // for GetMessage
 	Account, Folder string
 	Msg             rules.Message
 	File            string // the .eml; only for the newest ones, empty if it is no longer there
@@ -48,7 +49,7 @@ func (s *Service) mailsMatching(ctx context.Context, account string, allowed fun
 	if err != nil {
 		return nil, err
 	}
-	q, args := `SELECT account, folder, eml, subject, sender_name, sender_addr, recipients, date_ts FROM docs`, []any{}
+	q, args := `SELECT id, account, folder, eml, subject, sender_name, sender_addr, recipients, date_ts FROM docs`, []any{}
 	if account != "" {
 		q, args = q+` WHERE account = ?`, append(args, account)
 	}
@@ -63,7 +64,7 @@ func (s *Service) mailsMatching(ctx context.Context, account string, allowed fun
 		var m RuleMail
 		var name, addr string
 		var ts sql.NullInt64
-		if err := rows.Scan(&m.Account, &m.Folder, &m.eml, &m.Msg.Subject, &name, &addr, &m.Msg.To, &ts); err != nil {
+		if err := rows.Scan(&m.ID, &m.Account, &m.Folder, &m.eml, &m.Msg.Subject, &name, &addr, &m.Msg.To, &ts); err != nil {
 			return nil, err
 		}
 		where := [2]string{m.Account, m.Folder}

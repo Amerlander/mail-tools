@@ -11,6 +11,7 @@ import { geloeschtText } from './loeschfrist.js'
 import { starteKurz, nachKurz } from './kurz.js'
 import { oeffneRegel } from './regeleditor.js'
 import { suchen } from './suche.js'
+import { oeffneVonAbsender } from './mailfenster.js'
 import { echtText, oeffneUnbestaetigt } from './unbestaetigt.js'
 import { zeigeVorschlaege } from './durchgehen.js'
 import { zeigeAbgleichFragen } from './abgleichfrage.js'
@@ -166,7 +167,7 @@ function ergebnisZeile(e) {
       el('span', { className: 'hinweis' }, !e.undone ? `${kontoName(e.account)}, ${wann(e.runs[0])}`
         : nurSichern ? `${kontoName(e.account)}: Die Mails liegen wieder im Posteingang. Das Postfach wird jetzt nur gesichert, sonst kämen sie beim nächsten Lauf wieder in ihre Ordner.`
           : `${kontoName(e.account)}: Die Mails liegen wieder im Posteingang.`)),
-    el('div', { className: 'aktion-liste' }, e.undone ? nochmal : [knopf('Ansehen', () => zeigeLaeufe(runs), ''), zurueck]))
+    el('div', { className: 'aktion-liste' }, e.undone ? nochmal : [knopf('Ansehen', guard(() => zeigeLaeufe(runs)), ''), zurueck]))
 }
 
 const hin = (href, text) => el('a', { className: 'knopf', href }, text)
@@ -291,13 +292,15 @@ function neuKnoepfe(a, wer) {
   const spam = benannt(knopf('Spam', () => tu(spam, false)()), `Spam: ${wer}`)
   return [ansehen, spam, mehrMenue(`Mehr zu ${wer}`, () => [
     { text: echtText(a), hinweis: a.own ? 'Ohne Regel, weil es deine eigene Adresse ist.' : 'Die Mails kommen in den Posteingang, neue bleiben auch dort.', tun: tu(ansehen, true) },
-    { text: 'Im Archiv suchen', tun: () => suchen(a.address) }])]
+    alleMails(a)])]
 }
 
+const alleMails = a => ({ text: 'Alle Mails des Absenders', tun: guard(() => oeffneVonAbsender(a.address, suchen)) })
+
 const oftKnoepfe = (a, wer) => [
+  benannt(knopf('Ansehen', guard(() => oeffneVonAbsender(a.address, suchen)), ''), `Ansehen: ${wer}`),
   benannt(knopf('Regel anlegen', aktion(() => regelFuer(a)), ''), `Regel anlegen: ${wer}`),
   mehrMenue(`Mehr zu ${wer}`, () => [
-    { text: 'Im Archiv suchen', tun: () => suchen(a.address) },
     { text: 'Nicht mehr melden', hinweis: 'Sortiert wird wie bisher.', tun: aktion(() => setzeAbsender('ausblenden', { address: a.address, name: a.name })) },
     { text: 'Als Spam markieren', hinweis: 'Alle Mails dieser Adresse kommen ab dem nächsten Lauf in den Spam.', tun: aktion(() => alsSpam(a)) }])]
 
@@ -432,7 +435,12 @@ function zeigeSortiert() {
   $('#ue-sortiert').replaceChildren(
     el('p', { className: 'ue-neu', attrs: { role: 'status' } }, el('strong', {}, s.count ? `${mails(s.count)} sortiert` : 'Nichts Neues sortiert'),
       el('span', { className: 'hinweis' }, s.seenAt ? `seit du zuletzt nachgesehen hast (${wann(s.seenAt)})` : 'heute')),
-    s.count ? benannt(knopf('Ansehen', () => zeigeSeit(s), ''), `Ansehen: ${mails(s.count)}, die sortiert wurden`) : el('a', { className: 'knopf leise', href: '#postfaecher?laeufe' }, 'Alle Läufe'), balken)
+    s.count ? benannt(knopf('Ansehen', guard(async () => {
+      await zeigeSeit(s)
+      if (!sichtbar('uebersicht')) return
+      await lade() // they are seen
+      fokusRetten($('#ue-titel'))
+    }), ''), `Ansehen: ${mails(s.count)}, die sortiert wurden`) : el('a', { className: 'knopf leise', href: '#postfaecher?laeufe' }, 'Alle Läufe'), balken)
 }
 
 async function regelFuer(a) {
@@ -565,7 +573,7 @@ function zeigeErgebnis() {
     el('p', {}, el('strong', {}, `${wort}${teile.length ? `: ${teile.join(', ')}` : ''}.`)),
     l.errors?.length ? el('ul', {}, l.errors.map(f => el('li', {}, fehlerText(f)))) : '',
     moved ? el('p', {}, rueckgaengig(l) ? `Verschoben: ${rueckgaengig(l)}. ` : '',
-      knopf(rueckgaengig(l) ? 'Mails ansehen' : 'Mails ansehen oder rückgängig machen', () => zeigeLaeufe(laufRuns(l)))) : '')
+      knopf(rueckgaengig(l) ? 'Mails ansehen' : 'Mails ansehen oder rückgängig machen', guard(() => zeigeLaeufe(laufRuns(l))))) : '')
 }
 
 // The answers to the questions of the full match turn into what becomes of them (abgleichfrage.js)

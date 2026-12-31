@@ -99,6 +99,7 @@ type entwurfMail struct {
 	From      string `json:"from"`
 	Subject   string `json:"subject"`
 	Date      string `json:"date,omitempty"`
+	MessageID string `json:"messageId,omitempty"` // names it for mailStelle
 
 	via []sorter.Hop // by rules for folders: where it passes, and the rule that puts it there
 }
@@ -759,7 +760,7 @@ func vergleiche(vorher, nachher *sorter.Plan, zieleVorher, ziele zielNamen, rege
 				continue
 			}
 			m := entwurfMail{ID: len(mails), Folder: ziele.name(it.Dest), NewFolder: slices.Contains(nachher.ToCreate, it.Dest), Rule: it.RuleID,
-				From: it.From, Subject: it.Subject, Date: isoZeit(it.Date), Key: keys[it.RuleID], via: it.Via}
+				From: it.From, Subject: it.Subject, Date: isoZeit(it.Date), MessageID: midVon(it.MessageID), Key: keys[it.RuleID], via: it.Via}
 			if m.Key == "" { // put aside by Mail-Tools itself
 				m.Key = platzKey(places, rules.UnconfirmedKey)
 			}
@@ -775,7 +776,7 @@ func vergleiche(vorher, nachher *sorter.Plan, zieleVorher, ziele zielNamen, rege
 		}
 	}
 	for _, it := range heute {
-		mails = append(mails, entwurfMail{ID: -1, Was: zieleVorher.name(it.Dest), Rule: it.RuleID, From: it.From, Subject: it.Subject, Date: isoZeit(it.Date)})
+		mails = append(mails, entwurfMail{ID: -1, Was: zieleVorher.name(it.Dest), Rule: it.RuleID, From: it.From, Subject: it.Subject, Date: isoZeit(it.Date), MessageID: midVon(it.MessageID)})
 		k.Stay++
 	}
 	slices.SortFunc(mails, func(a, b entwurfMail) int {

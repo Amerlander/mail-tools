@@ -134,6 +134,7 @@ type regelWechsel struct {
 }
 
 type wechselMail struct {
+	ID      int64  `json:"id"` // in the search index
 	Account string `json:"account"`
 	Sender  string `json:"sender"`
 	Subject string `json:"subject"`
@@ -345,7 +346,7 @@ func (s *server) regelWirkung(ctx context.Context, src rules.Source, p rules.Pla
 		}
 		v.Moves[j].N++
 		if len(v.Examples) < regelBeispiele {
-			v.Examples = append(v.Examples, wechselMail{m.Account, strings.TrimSpace(m.Msg.From), m.Msg.Subject, m.Date, from, to})
+			v.Examples = append(v.Examples, wechselMail{m.ID, m.Account, strings.TrimSpace(m.Msg.From), m.Msg.Subject, m.Date, from, to})
 		}
 	}
 	slices.SortStableFunc(v.Moves, func(a, b regelWechsel) int { return cmp.Compare(b.N, a.N) })
