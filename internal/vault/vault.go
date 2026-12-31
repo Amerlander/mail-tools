@@ -60,6 +60,9 @@ func newKeyName() (string, error) {
 	return fmt.Sprintf("mail-tools-%x", b), nil
 }
 
+// ErrExists is what Init says of a vault that is there already (errors.Is): it stays as it is.
+var ErrExists = lang.Error("vault.json existiert schon (zum Neuanlegen die Datei loeschen)")
+
 // Why Windows Hello gave no signature (errors.Is), as far as it matters for what to do next
 var (
 	ErrHelloMissing  = lang.Error("Windows Hello ist nicht eingerichtet")
@@ -379,7 +382,7 @@ func (v *Vault) Init(mode string) (string, error) {
 		return "", err
 	}
 	if existing != nil {
-		return "", lang.Error("vault.json existiert schon (zum Neuanlegen die Datei loeschen)")
+		return "", ErrExists
 	}
 	v.mu.Lock()
 	v.key = nil

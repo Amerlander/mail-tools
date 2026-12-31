@@ -50,7 +50,7 @@ func TestMasterAnlegenSetzenLesen(t *testing.T) {
 	if msg != "Tresor angelegt (Modus master)." {
 		t.Error(msg)
 	}
-	if _, err := v.Init("master"); err == nil || !strings.Contains(err.Error(), "existiert schon") {
+	if _, err := v.Init("master"); !errors.Is(err, ErrExists) {
 		t.Errorf("zweites Init: %v", err)
 	}
 	must(t, v.Set("a", umlautPW))

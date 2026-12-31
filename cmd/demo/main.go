@@ -996,7 +996,7 @@ func kontenAnlegen(t *ohneTest, store *accounts.Store, v *vault.Vault, sender st
 	if v.HelloSign != nil { // --hello wartet
 		mode = "hello"
 	}
-	if _, err := v.Init(mode); err != nil && !strings.Contains(err.Error(), "existiert schon") {
+	if _, err := v.Init(mode); err != nil && !errors.Is(err, vault.ErrExists) { // there from an earlier demo with --dir
 		return fmt.Errorf("Tresor: %w", err)
 	}
 	konten := map[string]any{}
