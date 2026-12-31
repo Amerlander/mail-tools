@@ -369,7 +369,7 @@ label.haken { flex-direction: row; align-items: center; gap: 8px; min-height: 30
 .pille.neutral { background: var(--weich); color: var(--muted); }
 .pille.lauf { background: var(--aktiv); color: var(--on-aktiv); }
 .pille + .unterzeile { margin-top: 4px; }
-.inhalt-pille { line-height: 19px; }
+.inhalt-pille { position: relative; line-height: 19px; } /* relative: its .sr-only text is placed in it, or it would make the page wider where a cell cuts the pill off */
 
 /* What happened or needs attention: a sheet of its own, tinted where it is about a state */
 #meldung, .fassung, .ergebnis, .fortschritt, #chk-ergebnis, .ue-probleme { border: 1px solid var(--line); border-radius: var(--r-blatt); padding: 11px 16px; background: var(--card); }
@@ -1410,7 +1410,7 @@ button.pf-wahl { width: 100%; max-width: 15rem; justify-content: flex-start; pad
   button.pf-wahl { max-width: none; }
   #pf-sync { width: 100%; }
   .vg-tabelle :is(th, td):first-child { width: 100%; min-width: 0; }
-  .vg-tabelle th:first-child { white-space: normal; }
+  .vg-tabelle th:first-child { max-width: 0; white-space: normal; } /* max-width: takes what the numbers leave, a longer folder name ends in “…” */
   .vg-tabelle .vg-rest { display: none; }
   .vg-tabelle :is(th, td).zahl { min-width: 3.4rem; padding-left: 8px; }
   .vg-mails > td { padding-left: 0; }
