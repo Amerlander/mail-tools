@@ -262,7 +262,7 @@ func (x *accountDeletion) batch(part []ExpiredMail) error {
 		case g.begun:
 		case x.on != nil && x.on.has(it.Key):
 			x.out.Server++
-		case x.stopped, x.on == nil, local == "", exists(local) && !onlyOurs(local, m, false), !x.onlyOursInCopy(g):
+		case x.stopped, x.on == nil, local == "", m.Own, exists(local) && !onlyOurs(local, m, false), !x.onlyOursInCopy(g):
 			x.out.Kept++
 		default:
 			if !noted {
@@ -465,6 +465,7 @@ func onlyOurs(folder string, m MailState, inCopy bool) bool {
 			}
 			ok = fi.Size() == f.Size
 		}
+		ok = ok || name == zipOf(m) // left behind when its attachments became files
 		if !ok && !slices.ContainsFunc(m.Files, func(f FileState) bool {
 			rest, ok := strings.CutPrefix(name, f.Name)
 			return ok && (strings.HasPrefix(rest, ".frueher-") || rest == ".mt-tmp")

@@ -21,9 +21,9 @@ Settings › Privacy & Security. From then on, Mail-Tools updates itself from th
 
 - **Sorts by rules you can read,** in your inbox and in other folders too. It starts with a dry run that moves nothing. Every run can be undone,
   and each mail says why it went where it went. About a hundred rules come with it; you change, switch off or add your own.
-- **Backs up every mail in open files:** the original (`.eml`), its text (`.md`) and the attachments as a ZIP beside them. So you can read and
-  search your archive without Mail-Tools too, in Obsidian or a text editor, for example. You choose the folder, and a second drive if you want
-  one. The files are checked every week.
+- **Backs up every mail in open files:** the original (`.eml`), its text (`.md`) and the attachments beside them. So you can read and search
+  your archive without Mail-Tools too, for example in Obsidian, which shows sender, date and folder as properties and opens the attachments.
+  Notes you add to a text stay. You choose the folder, and a second drive if you want one. The originals are checked every week.
 - **Does as much as you want, for each mailbox:** only back it up, sort only the backup, or sort the mailbox too. It runs by itself beside your
   clock, as often as you like.
 - **Frees space on your mail server, if you want:** mails older than 1, 2, 3 or 5 years are deleted there and stay in your backup. It asks you

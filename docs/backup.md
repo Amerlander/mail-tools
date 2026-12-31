@@ -10,7 +10,7 @@ Konten kommen aus `accounts.json` im Datenordner von Mail-Tools (alle außer den
 2. `backup.config.json` im Datenordner von Mail-Tools mit `{ "dataDir": "..." }` (relativer Pfad gilt relativ zum Datenordner; die Datei ist nicht im Git und wird nicht automatisch angelegt)
 3. `MAIL` im Datenordner von Mail-Tools
 
-Darin pro Konto: `<konto>/<IMAP-Ordnerpfad>/<Mail-Ordner>/` mit `<name>.eml`, `<name>.md`, `assets/` und bei Anhängen `<name>.zip`,
+Darin pro Konto: `<konto>/<IMAP-Ordnerpfad>/<Mail-Ordner>/` mit `<name>.eml`, `<name>.md`, `assets/` und bei Anhängen `attachments/` (“The text and the attachments”),
 dazu `<konto>_state.json` (Zustand), `<konto>_index.jsonl` (Duplikat-Index) und die Dateien des Nachsortierens.
 Ein IMAP-Ordnername, der aus dem Kontoordner herausführen würde (`..`), wird nicht gesichert.
 
@@ -86,9 +86,26 @@ Ordner ohne `.eml` (sehr alte Sicherungen nur mit `.md`) kennt der Index nicht; 
 **When a mail counts as saved:** if it was written in this run, or its index entry points to a folder that still exists and holds an `.eml`. A draft or a version in the trash does not vouch for the mail that was sent, nor a version in the trash for the current draft or for another version in the trash (see “Drafts”).
 If the folder is missing, the mail is saved anew and the entry updated. If saving or the entry fails, a folder begun is removed and the mail counts as not saved.
 
-**Markdown** (`markdown.go`): Die `.md` ist nur zum Anschauen, kein Code liest sie. Kopf mit Mailbox, From, To, Subject, Date und Anhängen (`[Dateiname](cid)`), darunter der Text.
-HTML-Mails gehen durch html-to-markdown (vorher fallen `<style>` und Stylesheet-Links weg), Mails ohne HTML bekommen den Text unverändert; scheitert die Umwandlung, steht der Text da.
-Alte `.md` bleiben unangetastet.
+**The text and the attachments** (`markdown.go`, `texts.go`): the `.eml` is the mail. The `.md` and the files beside it are made from it, to be read in Obsidian or any editor; the program itself reads only the `.eml`.
+
+- **Properties:** the `.md` begins with a YAML head: `subject`, `from`, `to` and `cc` (lists), `date` (`2026-10-31T08:15:00`, the time on this computer; left out if the mail has no valid one), `folder` (in the backup, with `/`),
+  `account` (the name of its folder) and, if the provider noted one, `spam`. The names are English in every language, so that a search in Obsidian does not depend on it. Every text is quoted, so nothing in a mail can add a property.
+- **Attachments** are files in `attachments/`, and the line `**Attachments:**` under the head links them (`./attachments/<name>`). Names are made safe for Windows, Mac and links; the same name twice gets a number. An image that stands in the
+  text lies there too, without a link. An attachment without a name, such as a forwarded mail, gets one (`attachment.eml`) and is linked.
+- **What stays in a ZIP** (`<name>.zip`, linked as “name (ZIP)”): files that run something when they are opened (`staysPacked`: programs, scripts, web pages, SVG, Office files with macros …), so that a click in a note never starts what a stranger
+  sent, and those the system does not let be written, as a virus scanner does.
+- **Body:** HTML goes through html-to-markdown (`<style>` and stylesheet links are dropped before), a mail without HTML keeps its text as it is, also if the conversion fails.
+
+**Mails saved before** (`reformTexts` in `texts.go`) had a list instead of the properties, links without a target, and all attachments in the ZIP. The upkeep brings them into the present form by itself, before it copies: three mails at a
+time, three minutes in a row, and the next run follows at once while something is left. A backup or re-sorting pauses it, and after a restart it goes on where it was.
+
+- The `.eml` is only read, and has to match its record; a damaged one is left to the check. The body of the `.md` stays word for word, also with images loaded then.
+- The ZIP goes only if it is as recorded and each of its files lies in `attachments/` with the same content. Otherwise it stays.
+- Until then a mail is backed up, checked, copied and searched like every other, so a backup may be converted in part, or not at all. A mail that is only in the second copy keeps the former form until it comes back.
+- When a mail moves, the next upkeep corrects the property `folder`, and nothing else.
+
+**Changes of the owner in a `.md`** stay for good: a text that was changed is never written anew, neither by the conversion nor after a move (its `folder` then names the former one, and the attachments of a mail from before stay in the ZIP). For mails from before there were records, a `.md` later than its `.eml` counts as changed unless it says exactly what
+the program would write. What the check makes of it is under “File check”.
 
 **Images on the internet and `assets/`** (`images.go`): the backup loads none unless the owner has switched on „Bilder aus dem Internet laden“ („Einstellungen › Programm“), because whoever loads one
 tells the sender that the address exists and the mail arrived. Off is the default, also for installations from before the switch, whose backup had always loaded them. The choice is `backup-images.json` in
@@ -101,8 +118,6 @@ Switched on, the images (`http`/`https` only) of newly saved mails go into the m
 - **anything on this computer or in the home network** (`internal/publicnet`, also used for unsubscribing): what counts is the address the connection really goes to, also after a redirect. There is no way through a proxy.
 
 Switching it off stops a running backup from loading more. `data:` images (also `cid:` images, which are put in when the mail is parsed) stay in the `.md` either way. Local paths in a mail are never read. `assets/` is always created.
-
-**ZIP:** `<name>.zip` enthält alle Anhänge mit Dateinamen (Namen bereinigt wie die Ordnernamen). Ohne solche Anhänge entsteht keine ZIP.
 
 ## The rules at the backup (`byrules.go`, `filing.go`, `resort.go`)
 
@@ -322,7 +337,7 @@ numbers as well: a copy that takes the place of the backup may lack the newest m
 ## File check and second copy (`upkeep.go`, `filestate.go`, `check.go`, `copy.go`, `copycheck.go`, `repair.go`)
 
 Both work in the background after every backup, re-sorting and undo, one minute after the program starts and every ten minutes when
-something is due. One run at a time: first record what is not recorded yet, then the copy, then the check, last a portion of the
+something is due. One run at a time: first record what is not recorded yet, then bring texts into the present form (“Mails saved before”), then the copy, then the check, last a portion of the
 check of the second copy; a check started by hand comes first. They never hold up a backup or re-sorting: those pause them (within one file) and let them go on afterwards. A restart of the
 program does not wait for them either; they go on where they were.
 
@@ -331,7 +346,8 @@ backup writes the line when it saves the mail, with the checksum of the `.eml` t
 from before there were records are taken down once as they are; that run is the first check. Only appended to:
 `{"path","id","at","files":[{"n","s","h","m"}]}`, `{"path","from","at"}` (moved by re-sorting), `{"path","gone":true,"at"}` (accepted as
 missing), `{"path","cold":true|false,"at"}` (only in the second copy, or here again; with `id` and `files`
-the mail is recorded anew at the same time).
+the mail is recorded anew at the same time). The first kind may also say of the `.md` that it has the present form (`"form":2`), which folder it names (`"in"`) and that the owner changed it (`"own":true`);
+`"since"` is the first `at` of a mail that was recorded anew only for its text. Earlier versions of the program pass over these.
 
 **Check:** reads every recorded file and compares. By itself once a week, or with „Jetzt prüfen“. It repairs nothing by itself. Kinds:
 
@@ -339,6 +355,8 @@ the mail is recorded anew at the same time).
   sent under its Message-ID do not stand in for each other.
 - *damaged*: unreadable, empty, no longer the same mail, or other content although the modification time is as before.
 - *changed*: other content, written later.
+
+**A `.md` the owner changed is no finding:** other content, written later, and not only zeros. The check records it as it is now, marked as the owner's, and the second copy takes it over. A `.md` that is gone, or has other content under its former time, is reported like every other file, and so is any change to the `.eml` or an attachment.
 
 A folder moved by hand is recognised by its key. An `.eml` that is empty or only zeros is never recorded as intact. Findings are in
 `<konto>_check.json` (at most 500 per account, the rest is counted), on the overview and under „Backup“, with the place of the
@@ -365,7 +383,7 @@ in `copy.json` in the data folder of Mail-Tools. Nothing in it is overwritten, a
 
 - A file is copied only if it still has its recorded checksum. A mail with a damaged file is held back and reported at once.
 - A mail moved by re-sorting, or when folders were brought together, is moved in the copy too. A mail gone from the backup stays in the copy.
-- If a file with other content is in the way (an accepted change), it is set aside as `<name>.frueher-<time>`.
+- If a file with other content is in the way (an accepted change), it is set aside as `<name>.frueher-<time>`. Only a text the program made itself gives way to the converted one, and its ZIP goes as it did in the backup; every version of the owner is set aside.
 - A file gets its name only once it is complete and on the drive (`<name>.mt-tmp` until then).
 - Index and logs (re-sorting, restored mails, mails found on the server) only grow; if the one in the backup is not a continuation, the former one is set aside. Only
   `<konto>_state.json` and `<konto>_folders.json` are replaced.
@@ -447,11 +465,12 @@ a mail is ever deleted in the backup, and never by itself: the owner confirms th
   for so long stays, and the sheet says of which. If the match asks whether too many mails are gone, its pass does not count until the answer.
 - Without a Message-ID the key comes from the content, and some servers write that anew each time. Such a mail is only on the list if it was recognised on the server once (`<konto>_known.jsonl`).
 - The records of the backup have it. What only the records of the copy know, because somebody deleted it in the backup folder by hand, is not asked about.
+- The owner did not change its `.md`: what they wrote there exists nowhere else.
 
 **The question** (`expired.json` beside `copy.json`, with its list in `expired-<id>.jsonl`; on this computer only) is on the overview, one for all mailboxes. „Später“ and a confirmation both put the next one off for a month, unless the period changes. One that waits for a month gets a new list. It is worked out by the upkeep
 after every backup, at most once a day unless a pass or the setting changed.
 
-**Deleting** is the first step of an upkeep run. Each mail is looked at again: still the same `.eml`, still not on the server, nothing but its own files in its folder. If not, it stays, and the next question decides. Then, in this order:
+**Deleting** is the first step of an upkeep run. Each mail is looked at again: still the same `.eml`, still not on the server, nothing but its own files in its folder, and a `.md` the owner never changed: a mail with notes is not even on the list. If not, it stays, and the next question decides. Then, in this order:
 
 1. Its line goes into `<konto>_expired.jsonl` and onto the drive.
 2. Its folder here is renamed to `MAIL/.mt-umzug/<n>` and removed, and its record becomes `gone`.

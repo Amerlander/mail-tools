@@ -2,6 +2,7 @@ package search
 
 import (
 	"encoding/base64"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -84,5 +85,29 @@ func TestRevealAttachments(t *testing.T) {
 	if err := s.RevealAttachments(id); err != nil {
 		t.Fatal(err)
 	}
-	eq(t, "calls", calls, []string{`explorer.exe /select,"` + mail + `"`, `explorer.exe /select,"` + zip + `"`})
+	file := filepath.Join(filepath.Dir(mail), AttachDir, "Rechnung-2024-0815.pdf")
+	os.Mkdir(filepath.Dir(file), 0o755)
+	if err := errors.Join(os.WriteFile(file, []byte("%PDF"), 0o644), s.RevealAttachments(id)); err != nil {
+		t.Fatal(err)
+	}
+	eq(t, "calls", calls, []string{`explorer.exe /select,"` + mail + `"`, `explorer.exe /select,"` + zip + `"`, `explorer.exe /select,"` + file + `"`})
+}
+
+// A mail that was attached to one of the backup is no mail of its own, also not once the .eml it came with is gone.
+func TestAttachedMailIsNoMail(t *testing.T) {
+	dir := t.TempDir()
+	for _, d := range []string{"assets", AttachDir, "Ablage"} {
+		os.Mkdir(filepath.Join(dir, d), 0o755)
+	}
+	of := func(name string) bool {
+		entries, err := os.ReadDir(dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return AttachmentsOfLostMail(entries, name)
+	}
+	eq(t, "a folder of the mailbox of that name", of(AttachDir), false)
+	os.WriteFile(filepath.Join(dir, "x.md"), nil, 0o644)
+	eq(t, "attachments", of(AttachDir), true)
+	eq(t, "another folder", of("Ablage"), false)
 }

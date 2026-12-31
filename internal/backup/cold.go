@@ -249,7 +249,7 @@ func mailTime(m MailState, now time.Time) time.Time {
 			return t
 		}
 	}
-	if t, ok := parseISO(m.At); ok {
+	if t, ok := parseISO(m.since()); ok {
 		return t
 	}
 	return now
@@ -605,6 +605,12 @@ func (p *placing) away(ctx context.Context, m MailState) error {
 		}
 		is, err := mailStateOf(local, m.Path, m.ID)
 		if err != nil || !sameFiles(m, is) || len(is.Files) != len(m.Files) { // changed, or something of the owner's in it
+			if kind, _, own := verifyText(local, m); err == nil && kind == "" && own != nil { // the copy gets their text first
+				p.states.Saved(m.ownedText(*own))
+				p.mu.Lock()
+				p.again = true
+				p.mu.Unlock()
+			}
 			return
 		}
 		tmp := p.tmp()
@@ -627,19 +633,27 @@ func (p *placing) away(ctx context.Context, m MailState) error {
 func (p *placing) back(ctx context.Context, m MailState) error {
 	folder, local := SafeJoin(p.coldRoot, m.Path), SafeJoin(p.root, m.Path)
 	files := map[string][]byte{}
+	var own *FileState
 	stuck := folder == "" || local == ""
 	for _, want := range m.Files {
 		if ctx.Err() != nil || stuck {
 			break
 		}
 		b, is, err := readState(folder, want.Name)
-		if err != nil || is.Size != want.Size || is.Sum != want.Sum {
+		switch {
+		case err == nil && is.Size == want.Size && is.Sum == want.Sum:
+		case err == nil && isText(want.Name) && ownText(want, is, b): // the owner wrote into it there
+			own = &is
+		default:
 			if _, err := readMark(p.dir); err != nil {
 				return err
 			}
 			stuck = true
 		}
 		files[want.Name] = b
+	}
+	if own != nil {
+		m = m.ownedText(*own)
 	}
 	var failed error
 	p.u.touch(ctx, func() {
@@ -654,6 +668,12 @@ func (p *placing) back(ctx context.Context, m MailState) error {
 		}
 		if failed == nil && !stuck {
 			failed = p.u.setCold(p.dataDir, p.account, p.states, m, false)
+			if failed == nil && own != nil {
+				failed = p.states.Saved(m)
+				p.mu.Lock()
+				p.again = true // for the records of the copy
+				p.mu.Unlock()
+			}
 		}
 		if stuck {
 			p.mu.Lock()

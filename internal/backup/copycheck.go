@@ -492,7 +492,7 @@ func (r *copyCheck) repair(ctx context.Context, folder string, m MailState, file
 		if !r.noteRepair(ctx, m.Path) {
 			return false, nil
 		}
-		if err := r.write.put(filepath.Join(folder, filepath.FromSlash(name)), b, want); err != nil {
+		if err := r.write.put(filepath.Join(folder, filepath.FromSlash(name)), b, want, nil); err != nil {
 			return false, err
 		}
 	}

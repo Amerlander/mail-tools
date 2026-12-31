@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"mail-tools/internal/mailparse"
+	"mail-tools/internal/search"
 )
 
 // File check: does every backed-up mail still look as recorded (filestate.go)? Reads only; it repairs nothing
@@ -28,7 +29,7 @@ import (
 const (
 	KindMissing = "missing" // the mail, or a file of it, is gone
 	KindDamaged = "damaged" // unreadable, or other content without anybody having written to it
-	KindChanged = "changed" // written to after it was saved
+	KindChanged = "changed" // written to after it was saved; not the text of the mail, that is the owner's (ownText)
 )
 
 const (
@@ -179,7 +180,7 @@ func (u *Upkeep) walkMails(ctx context.Context, root string) (mails, unreadable 
 			continue
 		}
 		for _, e := range entries {
-			if e.IsDir() {
+			if e.IsDir() && !search.AttachmentsOfLostMail(entries, e.Name()) {
 				stack = append(stack, path.Join(rel, e.Name()))
 			}
 		}
@@ -187,13 +188,25 @@ func (u *Upkeep) walkMails(ctx context.Context, root string) (mails, unreadable 
 	return
 }
 
-// verify compares a mail folder with its record. kind "" means it is as recorded.
+// verify compares a mail folder with its record. kind "" means it is as recorded, or the owner wrote into its text, which is no finding.
 func verify(folder string, m MailState) (kind string, files []string) {
+	kind, files, _ = verifyText(folder, m)
+	return kind, files
+}
+
+// verifyText is verify that also says what the text is now if the owner changed it (nil: they did not).
+func verifyText(folder string, m MailState) (kind string, files []string, own *FileState) {
 	missing, damaged := false, false
 	for _, want := range m.Files {
 		is, err := sumState(folder, want.Name)
 		if err == nil && is.Size == want.Size && is.Sum == want.Sum {
 			continue
+		}
+		if err == nil && isText(want.Name) {
+			if b, now, err := readState(folder, want.Name); err == nil && ownText(want, now, b) {
+				own = &now
+				continue
+			}
 		}
 		files = append(files, want.Name)
 		switch {
@@ -209,13 +222,21 @@ func verify(folder string, m MailState) (kind string, files []string) {
 	}
 	switch {
 	case len(files) == 0:
-		return "", nil
+		return "", nil, own
 	case damaged:
-		return KindDamaged, files
+		return KindDamaged, files, own
 	case missing:
-		return KindMissing, files
+		return KindMissing, files, own
 	}
-	return KindChanged, files
+	return KindChanged, files, own
+}
+
+// ownedText is the mail recorded with the text as the owner left it, so that the second copy takes it and the next check compares with it.
+func (m MailState) ownedText(is FileState) MailState {
+	m.Since = m.since()
+	m = m.with(is)
+	m.Own = true
+	return m
 }
 
 // sameKey: a mail without Message-ID has a key made from its content, which changes with every byte; there it says
@@ -377,7 +398,10 @@ func (u *Upkeep) checkAccount(ctx context.Context, dataDir, account, step string
 	check := func(m MailState) {
 		u.touch(ctx, func() {
 			folder := SafeJoin(root, m.Path)
-			kind, files := verify(folder, m)
+			kind, files, own := verifyText(folder, m)
+			if own != nil && !m.outdated() { // else reform says whose it is: the program itself may have been cut off after writing it
+				states.Saved(m.ownedText(*own))
+			}
 			if kind == KindMissing && !there[pfadSchluessel(m.Path)] {
 				mu.Lock()
 				elsewhere := slices.ContainsFunc(present[m.ID], func(o MailState) bool { return sameMail(m, o) })

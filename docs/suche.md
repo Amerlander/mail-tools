@@ -21,7 +21,7 @@ Tests: `go test ./internal/search` (Fixture-Mails im Temp-Ordner).
 | `fuzzysort.go` | Nachbau der Teilfolge aus dem fuzzysort-Fork (`prepare`, `go` ohne Tippfehler, gleiche Reihenfolge bei Gleichstand) |
 | `folders.go` | `IsSpamFolder`, `IsTrashFolder`, zusammengeführter Ordnerbaum über Konten (`FolderKey`, `MergeFolders`) |
 | `message.go` | Vorschau: `.eml` parsen, HTML bereinigen (bluemonday), Pfadschutz, CSP |
-| `attachments.go` | The attachments of an open mail: what the browser shows or downloads, and their ZIP in the backup |
+| `attachments.go` | The attachments of an open mail: what the browser shows or downloads, and their files in the backup |
 | `files.go` | Attachments: their names, whose text is read, reading it, states and counts |
 | `authnote.go` | Whether the own mail provider confirms a sender, one rule per provider |
 | `learn.go`, `places.go` | Learns where any other provider puts its note, and the file that keeps the places |
@@ -366,8 +366,7 @@ IMAP-Namen wie `INBOX.Spam` ebenfalls. Spam ist standardmäßig ausgeblendet, de
   PDFs, pictures (PNG, JPEG, GIF, WebP, BMP) and plain text open in a new tab (`opens` in the preview), everything else is a download, HTML and SVG
   too: they could run a script at the address of the interface. The content decides, not the type the mail claims; it is sent with that type and `nosniff`.
   A mail loaded from the mail server („Unbestätigt“) has its own address for them (`files`), from memory.
-- `POST /api/suche/mail/{id}/reveal?anhaenge=1`, the button beside „Anhänge“, selects the ZIP of the attachments in the folder of the mail, or the
-  `.eml` if there is none.
+- `POST /api/suche/mail/{id}/reveal?anhaenge=1`, the button beside „Anhänge“, selects the first file in `attachments/` of the mail, else the ZIP, else the `.eml`.
 - HTML wird mit bluemonday und einer strengen Allowlist bereinigt; die Umformungen (Links, Bilder, CSS) macht vorher ein eigener Durchgang über dieselben Tokens (`golang.org/x/net/html`):
   kein `script`, `iframe`, `object`, `embed`, `form`, `input`, `svg`, `meta`, `base`, `link`, keine Event-Attribute; Links nur `http`, `https`, `mailto`,
   immer mit `rel="noopener noreferrer" target="_blank"`. Remote-Bilder und `url(...)`/`@import` in CSS sind ohne `images=1` entfernt;

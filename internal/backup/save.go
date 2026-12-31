@@ -90,13 +90,6 @@ func isJSSpace(r rune) bool {
 	return r >= 0x2000 && r <= 0x200A
 }
 
-func splitAtLastDot(s string) (string, string) {
-	if i := strings.LastIndexByte(s, '.'); i >= 0 {
-		return s[:i], s[i+1:]
-	}
-	return s, ""
-}
-
 // DateString wie dateString in ImapClient.js: Datum aus toISOString (UTC), Uhrzeit aus toTimeString (lokal);
 // ohne Datum "NO VALID DATE".
 func DateString(m *mailparse.Mail) string {
@@ -175,7 +168,7 @@ func SaveIfNotExist(ctx context.Context, msg *Message, root string, o SaveOption
 		if exists(legacyFolder) {
 			return SavedOld
 		}
-		if writeMailFolder(ctx, msg, legacyFolder, title, o) {
+		if writeMailFolder(ctx, msg, root, legacyFolder, title, o) {
 			return SavedOld
 		}
 		return NotSaved
@@ -259,7 +252,7 @@ func SaveIfNotExist(ctx context.Context, msg *Message, root string, o SaveOption
 	if o.saving != nil {
 		o.saving(key)
 	}
-	if !writeMailFolder(ctx, msg, folder, name, o) {
+	if !writeMailFolder(ctx, msg, root, folder, name, o) {
 		return NotSaved
 	}
 	if !known || !trash {
@@ -279,9 +272,9 @@ func SaveIfNotExist(ctx context.Context, msg *Message, root string, o SaveOption
 	return Saved
 }
 
-// writeMailFolder schreibt einen neuen Mail-Ordner (.md, .eml, ggf. .zip). Bei Fehler wird der angefangene Ordner
-// entfernt.
-func writeMailFolder(ctx context.Context, msg *Message, folder, fileBase string, o SaveOptions) bool {
+// writeMailFolder schreibt einen neuen Mail-Ordner (Anhaenge, .md, .eml, ggf. .zip). Bei Fehler wird der angefangene Ordner
+// entfernt. root is the account folder.
+func writeMailFolder(ctx context.Context, msg *Message, root, folder, fileBase string, o SaveOptions) bool {
 	angelegt := false
 	err := func() error {
 		if err := os.MkdirAll(filepath.Dir(folder), 0o755); err != nil {
@@ -291,14 +284,15 @@ func writeMailFolder(ctx context.Context, msg *Message, folder, fileBase string,
 			return err
 		}
 		angelegt = true
-		md := MailMarkdown(ctx, msg, filepath.Join(folder, "assets"), o.imagesOf(msg))
+		links, _, packed := unpack(folder, attachmentsOf(msg.Mail), fileBase+".zip")
+		md := mailText(ctx, msg.Mail, filepath.Base(root), relVon(root, filepath.Dir(folder)), links, filepath.Join(folder, "assets"), o.imagesOf(msg))
 		if err := os.WriteFile(filepath.Join(folder, fileBase+".md"), []byte(md), 0o644); err != nil {
 			return err
 		}
 		if err := writeOnDrive(filepath.Join(folder, fileBase+".eml"), msg.Source); err != nil {
 			return err
 		}
-		return writeZip(filepath.Join(folder, fileBase+".zip"), msg.Mail.Attachments)
+		return writeZip(filepath.Join(folder, fileBase+".zip"), packed)
 	}()
 	if err != nil {
 		o.Log.log(lang.T("Mail nicht gespeichert (%s): %v", filepath.Base(folder), err))
@@ -322,15 +316,8 @@ func writeOnDrive(file string, b []byte) error {
 	return errors.Join(err, f.Sync(), f.Close())
 }
 
-// writeZip packt die Anhaenge mit Dateinamen in eine ZIP (Namen bereinigt wie in Node). Ohne solche Anhaenge
-// entsteht keine Datei.
-func writeZip(file string, atts []*mailparse.Attachment) error {
-	var list []*mailparse.Attachment
-	for _, a := range atts {
-		if a != nil && a.Filename != "" && len(a.Content) > 0 {
-			list = append(list, a)
-		}
-	}
+// writeZip packs the attachments that do not lie beside the text as files (unpack in texts.go). Without any there is no ZIP.
+func writeZip(file string, list []attachment) error {
 	if len(list) == 0 {
 		return nil
 	}
@@ -343,10 +330,9 @@ func writeZip(file string, atts []*mailparse.Attachment) error {
 		return flate.NewWriter(out, flate.BestCompression)
 	})
 	for _, a := range list {
-		base, ext := splitAtLastDot(a.Filename)
-		w, err := zw.CreateHeader(&zip.FileHeader{Name: sanitizeFilename(base) + "." + sanitizeFilename(ext), Method: zip.Deflate, Modified: time.Now()})
+		w, err := zw.CreateHeader(&zip.FileHeader{Name: a.name, Method: zip.Deflate, Modified: time.Now()})
 		if err == nil {
-			_, err = w.Write(a.Content)
+			_, err = w.Write(a.data)
 		}
 		if err != nil {
 			zw.Close()

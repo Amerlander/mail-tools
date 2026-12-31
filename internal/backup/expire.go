@@ -485,7 +485,7 @@ func (u *Upkeep) expiredOf(ctx context.Context, dataDir string, k accounts.Accou
 	old := slices.DeleteFunc(states.All(), func(m MailState) bool {
 		day := path.Base(m.Path) // begins with the date of the mail, but the Date line decides
 		t, dated := atMidnight(day[:min(len(day), 10)])
-		return !dated || !t.Before(limit.AddDate(0, 0, 2)) || m.eml() == "" || on.has(m.ID)
+		return !dated || !t.Before(limit.AddDate(0, 0, 2)) || m.eml() == "" || m.Own || on.has(m.ID) // Own: the owner's words are in its text
 	})
 	u.progress(stepExpired, k.Name, 0, len(old))
 	var mu sync.Mutex

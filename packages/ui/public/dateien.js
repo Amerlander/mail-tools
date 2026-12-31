@@ -228,7 +228,9 @@ function zeigePruefung() {
   const n = c.findings.length + c.more
   const zeilen = []
   if (r) {
-    const was = r.step === 'record' ? 'Vermerkt einmal, wie die gesicherten Dateien jetzt aussehen.' : 'Vergleicht die Dateien mit ihrem Zustand beim Sichern.'
+    const was = r.step === 'record' ? 'Vermerkt einmal, wie die gesicherten Dateien jetzt aussehen.'
+      : r.step === 'texts' ? 'Bringt die Texte der Mails (.md) auf den neuen Stand, zum Beispiel für Obsidian. Die Mails selbst bleiben, wie sie sind.'
+        : 'Vergleicht die Dateien mit ihrem Zustand beim Sichern.'
     zeilen.push(el('p', { attrs: { 'aria-live': 'polite' } }, was), balken(r, 'Dateiprüfung'), el('p', { className: 'laufzeit' }, wo(r), stand(r)))
   } else if (!c.finishedAt) {
     zeilen.push(el('p', {}, 'Beginnt nach der ersten Sicherung.'))
@@ -258,7 +260,7 @@ $('#dp-pruefen').addEventListener('click', aktion(async () => {
 }))
 
 const ART = { missing: ['fehlt', 'gefahr'], damaged: ['beschädigt', 'gefahr'], changed: ['verändert', 'warn'] }
-const DATEI = [[/\.eml$/i, 'die Mail selbst (.eml)'], [/^assets\//, 'Bilder'], [/\.zip$/i, 'Anhänge (.zip)'], [/\.md$/i, 'Textansicht (.md)']]
+const DATEI = [[/^attachments\//, 'Anhänge'], [/\.eml$/i, 'die Mail selbst (.eml)'], [/^assets\//, 'Bilder'], [/\.zip$/i, 'Anhänge (.zip)'], [/\.md$/i, 'Textansicht (.md)']]
 const dateien = f => [...new Set(f.files.map(n => DATEI.find(([re]) => re.test(n))?.[1] ?? n))].join(', ')
 
 function befund(f) {
@@ -282,7 +284,7 @@ function befundKopie(f) {
   const [wort, farbe] = ART[f.kind]
   const teile = f.path.split('/')
   const name = teile.pop()
-  const mailWeg = f.files.some(n => /\.eml$/i.test(n))
+  const mailWeg = f.files.some(n => /^[^/]+\.eml$/i.test(n)) // not one that was attached
   return el('li', {},
     el('div', { className: 'dp-kopf' }, el('strong', {}, f.subject || name), el('span', { className: `pille ${farbe}` }, wort)),
     el('span', { className: 'unterzeile' }, [f.from, kontoName(f.account), teile.join(' / ')].filter(Boolean).join(' · ')),

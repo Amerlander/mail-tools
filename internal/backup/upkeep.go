@@ -32,6 +32,9 @@ type Upkeep struct {
 	wantCopyCheck bool          // the same for the second copy
 	portion       time.Duration // copyCheckPortion; shorter in tests
 
+	textPortion time.Duration     // the constant; shorter in tests
+	texts       map[string]string // records of the account folders whose texts all have the present form (texts.go); only for the run
+
 	heldMu sync.Mutex // reportHeld
 
 	copyMu     sync.Mutex
@@ -68,6 +71,7 @@ const CheckEvery = 7 * 24 * time.Hour
 const (
 	stepRecord = "record"
 	stepCopy   = "copy"
+	stepTexts  = "texts" // the texts of mails saved before, or moved since, are written anew (texts.go)
 	stepCheck  = "check"
 	stepAway   = "away" // older mails leave the backup folder (cold.go)
 	stepBack   = "back" // and come back
@@ -136,7 +140,7 @@ func NewUpkeep(c UpkeepConfig) *Upkeep {
 	if c.Now == nil {
 		c.Now = time.Now
 	}
-	return &Upkeep{c: c, portion: copyCheckPortion}
+	return &Upkeep{c: c, portion: copyCheckPortion, textPortion: textPortion}
 }
 
 // Kick starts a run that does whatever is due. check: the owner wants all files checked now, before anything else.
@@ -279,7 +283,7 @@ func backupAccountNames(dataDir string) ([]string, error) {
 }
 
 // work: what the owner confirmed to delete goes first (expiredelete.go). Then record what is not recorded yet (the copy takes only files whose state is known),
-// then the copy, then older mails leave the backup folder if the owner wants that (cold.go), then it looks what is too old for the last place (expire.go), then
+// then a portion of the texts that have to be written anew (texts.go), then the copy, then older mails leave the backup folder if the owner wants that (cold.go), then it looks what is too old for the last place (expire.go), then
 // the check, and last a portion of the check of the copy, which takes longest. A check the owner asked for (force) comes first, one of the copy (copyForce) as soon as the copy is up to date.
 func (u *Upkeep) work(ctx context.Context, force, copyForce bool) {
 	dd, err := u.c.DataDir()
@@ -322,6 +326,13 @@ func (u *Upkeep) work(ctx context.Context, force, copyForce bool) {
 		if u.recheck(ctx, dd.Path, n) {
 			force = true // the copy may take those mails now
 		}
+	}
+	if u.reformTexts(ctx, dd.Path, names) {
+		defer func() { // the rest right after this run
+			u.mu.Lock()
+			u.again = u.again || ctx.Err() == nil
+			u.mu.Unlock()
+		}()
 	}
 	u.copyAll(ctx, dd.Path, names, force)
 	u.place(ctx, dd.Path, names)

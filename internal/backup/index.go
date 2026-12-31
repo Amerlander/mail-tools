@@ -2,7 +2,7 @@
 // portiert aus packages/backup (service.js, fetch-and-backup-email.js, ImapClient.js, backup-index.js, resort.js).
 //
 // Ablage wie in Node: <Datenordner>/<konto>/<IMAP-Ordnerpfad>/<Mailordner>/ mit <name>.eml, <name>.md, assets/
-// und bei Anhaengen <name>.zip. Dazu je Konto <konto>_state.json (Zustand), <konto>_index.jsonl (Duplikat-Index)
+// und bei Anhaengen attachments/ (texts.go; frueher <name>.zip). Dazu je Konto <konto>_state.json (Zustand), <konto>_index.jsonl (Duplikat-Index)
 // und die Dateien des Nachsortierens (<konto>_sortmap.jsonl, _sortlog.jsonl, _sortundone.jsonl).
 package backup
 
@@ -23,6 +23,7 @@ import (
 
 	"mail-tools/internal/jsonx"
 	"mail-tools/internal/lang"
+	"mail-tools/internal/search"
 )
 
 // Index der gesicherten Mails pro Konto: <dataDir>/<konto>_index.jsonl (nur angehaengt, eine Zeile {id, path, at}
@@ -240,7 +241,9 @@ func walkEml(ctx context.Context, root string, out chan<- string, noEml func(dir
 				noEml(dir)
 			}
 			for i := len(sub) - 1; i >= 0; i-- {
-				stack = append(stack, sub[i])
+				if !search.AttachmentsOfLostMail(entries, filepath.Base(sub[i])) {
+					stack = append(stack, sub[i])
+				}
 			}
 		}
 	}

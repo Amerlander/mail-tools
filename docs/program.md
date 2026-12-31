@@ -835,7 +835,7 @@ of a spam rule stands under „Mehr zur Regel“. So a suspicious mail shows its
 and are written for what the others leave (`search.Senders.Passed`). What matches is said by the rules, and by whom the owner knows, of today. Mails in „Gesendet“ and drafts have no such line.
 
 **Attachments of an open mail** open with a click: PDFs, pictures and plain text in a new tab, everything else is downloaded. „Im Backup-Ordner zeigen“
-beside them opens the folder of the mail with the ZIP of its attachments selected. A mail that is not backed up yet has no such button.
+beside them opens the folder with its attachments (in the backup, “The text and the attachments” in [`docs/backup.md`](backup.md)). A mail that is not backed up yet has no such button.
 
 The search also covers the file names of all attachments, and the text in PDF, Office and text files, scans and photos: only those in the owner's own sent mails, from
 confirmed senders, and from people the owner has written to; never those in spam or trash. A process of its own with limits reads them, scans and photos with the text

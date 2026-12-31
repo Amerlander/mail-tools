@@ -25,7 +25,8 @@ import (
 //   - A mail moved in the backup (re-sorting) is moved in the copy as well.
 //   - A mail gone from the backup stays in the copy.
 //   - A file goes into the copy only if it still has its recorded checksum, so a damaged one never gets there.
-//   - If a file with other content is in the way, that one is set aside as „<name>.frueher-<time>“.
+//   - If a file with other content is in the way, that one is set aside as „<name>.frueher-<time>“. Only what the program made from the .eml and makes anew goes: its
+//     text, and the ZIP once the attachments lie there as files (texts.go).
 //
 // The files besides the mails (duplicate index, state and logs of the re-sorting) are brought up to date too: logs only
 // grow; the state is replaced.
@@ -446,7 +447,7 @@ func (u *Upkeep) countPending(ctx context.Context, dataDir string, names []strin
 		}
 		a.Counted, a.Pending = stamp, a.Open
 		for _, m := range states.All() {
-			if max(m.At, m.movedAt) > since {
+			if max(m.since(), m.movedAt) > since { // the copy has a mail of which only the text is new
 				a.Pending++
 			}
 		}
@@ -458,7 +459,8 @@ func (u *Upkeep) countPending(ctx context.Context, dataDir string, names []strin
 type copyRun struct {
 	u            *Upkeep
 	account      string
-	source, root string // account folder in the backup and in the copy
+	source, root string  // account folder in the backup and in the copy
+	states       *States // records of the backup
 	target       *States
 	mu           sync.Mutex
 	held, failed int
@@ -498,7 +500,7 @@ func (u *Upkeep) prepareCopy(ctx context.Context, dataDir, account, dir string, 
 		return nil, err
 	}
 	defer target.Close() // the next line opens it again
-	j.copyRun = &copyRun{u: u, account: account, source: source, root: filepath.Join(dir, account), target: target,
+	j.copyRun = &copyRun{u: u, account: account, source: source, root: filepath.Join(dir, account), states: states, target: target,
 		suffix: ".frueher-" + u.c.Now().Format("20060102-150405")}
 	all := states.All()
 	j.follow(ctx, all)
@@ -564,6 +566,7 @@ func (j *copyJob) copy(ctx context.Context, dataDir, dir string, all *UpkeepProg
 	inner, cancel := context.WithCancel(ctx)
 	defer cancel()
 	defer j.target.Close()
+	defer j.states.Close()
 	j.cancel = cancel
 	all.Account = j.account
 	if len(j.open) > 0 {
@@ -586,6 +589,9 @@ func (j *copyJob) copy(ctx context.Context, dataDir, dir string, all *UpkeepProg
 	}
 	left := 0
 	for _, m := range j.open {
+		if now, ok := j.states.Get(m.Path); ok { // with a text of the owner's
+			m = now
+		}
 		if t, ok := j.target.Get(m.Path); !ok || !sameFiles(m, t) {
 			left++
 		}
@@ -660,7 +666,7 @@ func (r *copyRun) mail(ctx context.Context, m MailState) {
 		return
 	}
 	have, _ := r.target.Get(m.Path)
-	bad := false
+	bad, owned := false, false
 	for _, f := range m.Files {
 		if g, ok := have.file(f.Name); ok && g.Size == f.Size && g.Sum == f.Sum {
 			continue
@@ -672,10 +678,17 @@ func (r *copyRun) mail(ctx context.Context, m MailState) {
 			return
 		}
 		if err != nil || is.Size != f.Size || is.Sum != f.Sum {
-			bad = true
-			continue
+			if err != nil || !isText(f.Name) || !ownText(f, is, b) {
+				bad = true
+				continue
+			}
+			m, f, owned = m.ownedText(is), is, true // the owner changed it since the last check
 		}
-		if err := r.put(filepath.Join(to, filepath.FromSlash(f.Name)), b, f); err != nil {
+		var before *FileState
+		if g, ok := have.file(f.Name); ok && isText(f.Name) && !have.Own {
+			before = &g
+		}
+		if err := r.put(filepath.Join(to, filepath.FromSlash(f.Name)), b, f, before); err != nil {
 			if ctx.Err() == nil {
 				r.fail(err)
 			}
@@ -689,24 +702,55 @@ func (r *copyRun) mail(ctx context.Context, m MailState) {
 		r.u.reportHeld(ctx, r.account, r.source, m)
 		return
 	}
+	if owned && !r.u.touch(ctx, func() { r.states.Saved(m) }) {
+		return
+	}
 	if err := r.target.Saved(m); err != nil {
 		r.fail(err)
+		return
+	}
+	r.dropZip(to, have, m)
+}
+
+// dropZip: the attachments lie beside the text as files now, in the copy as in the backup, so the ZIP the copy has of them goes. Only the one that was copied there.
+func (r *copyRun) dropZip(folder string, had, m MailState) {
+	name := zipOf(had)
+	want, ok := had.file(name)
+	if _, still := m.file(name); !ok || still {
+		return
+	}
+	for _, f := range m.Files { // each of them has just been written, or was there
+		if fi, err := os.Stat(filepath.Join(folder, filepath.FromSlash(f.Name))); err != nil || fi.Size() != f.Size {
+			return
+		}
+	}
+	file := filepath.Join(folder, name)
+	if is, err := sumState(folder, name); err == nil && is.Size == want.Size && is.Sum == want.Sum {
+		os.Remove(file)
+	} else if err == nil {
+		setAside(file, r.suffix)
 	}
 }
 
-// put writes one file. It appears under its name only once it is complete.
-func (r *copyRun) put(file string, b []byte, f FileState) error {
+// put writes one file. It appears under its name only once it is complete. before: a version the program made itself, which goes; every other one is set aside.
+func (r *copyRun) put(file string, b []byte, f FileState, before *FileState) error {
 	if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
 		return err
 	}
 	if fi, err := os.Lstat(file); err == nil {
-		if fi.Size() == f.Size {
-			if is, err := os.ReadFile(file); err == nil && checksum(is) == f.Sum {
-				return nil // there already, only the record is missing
+		is, sum := []byte(nil), ""
+		if fi.Size() == f.Size || before != nil && fi.Size() == before.Size {
+			if is, err = os.ReadFile(file); err == nil {
+				sum = checksum(is)
 			}
 		}
-		if err := setAside(file, r.suffix); err != nil {
-			return err
+		if sum == f.Sum {
+			return nil // there already, only the record is missing
+		}
+		if before == nil || sum != before.Sum {
+			if err := setAside(file, r.suffix); err != nil {
+				return err
+			}
 		}
 	} else if !errors.Is(err, os.ErrNotExist) {
 		return err
