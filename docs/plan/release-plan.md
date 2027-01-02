@@ -1,6 +1,6 @@
 # Plan: a public repository with releases, and updates from them
 
-As of 2026-12-30: the repository, the releases 1.0.0 and 1.0.1 and the product page are public. W1 to W4 are done; the owner still tries the update in an account that has never seen Mail-Tools, and announces the page (“Before publishing”). Open is the first signed release (W5). Basis: a look through all files and the whole history of this repository, and
+As of 2027-01-02: the repository, the releases 1.0.0, 1.0.1 and 1.1.0 (the first signed one) and the product page are public. W1 to W5 are done; the owner still tries the update in an account that has never seen Mail-Tools, and announces the page (“Before publishing”). Basis: a look through all files and the whole history of this repository, and
 Transcribe, which already updates itself from its releases.
 
 ## Goal
@@ -127,10 +127,12 @@ W2 before W3, W3 before W4. W1 stands alone.
 
   Done when: that second step has worked on a computer or in an account that has never seen Mail-Tools. The owner tries that later and closed the workstream without it
   (2026-12-30); until then it is an open point under “Before publishing”.
-- [ ] **W5:** Signed updates (“Decisions”).
+- [x] **W5:** Signed updates (“Decisions”).
   - [x] The program takes only signed releases (`internal/update/sign.go`), and says why it refuses one. `go run ./cmd/demo --update` shows both.
   - [x] `go run ./cmd/release` and a workflow that only makes a draft. Tried with the published 1.0.1: all six files are the same when built here, the app for the Mac but for its seal.
   - [x] The two keys are made (`go run ./cmd/release keys`) and backed up, and the main one is in the vault (owner, 2026-12-31).
-  - [ ] **Owner:** the next release is published this way. 1.0.0 and 1.0.1 still take it, since its files have the same names; from then on every update needs the signature.
+  - [x] **Owner:** the next release is published this way: 1.1.0 (`24c7581`), on 2027-01-01 with `go run ./cmd/release check` and `sign`, signed with the main key. 1.0.0 and 1.0.1 still take it, since its files
+    have the same names; from then on every update needs the signature.
 
-  Done when: an installed 1.0.1 has updated itself to the first signed release.
+  Done when: an installed 1.0.1 has updated itself to the first signed release. It has, on Windows from the public release; so has a test build with a lower version that already checks the signature.
+  The update to 1.1.0 was not tried on a Mac.
